@@ -1,0 +1,6 @@
+@CobraBotPro.API_HostAddress = http://localhost:5187
+
+GET {{CobraBotPro.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
