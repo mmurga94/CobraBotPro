@@ -1,4 +1,4 @@
-﻿namespace CobraBotPro.Domain;
+﻿namespace CobraBotPro.Domain.Entities;
 
 public class AccountsReceivable
 {
@@ -11,9 +11,10 @@ public class AccountsReceivable
         AmountPaid = 0m;
         CreatedAt = DateTime.UtcNow;
         DueDate = dueDate;
+        Paid = false;
     }
 
-    public int Id { get; set; }
+    public int Id { get; private set; }
 
     public int UserId { get; private set; }
 
@@ -29,5 +30,5 @@ public class AccountsReceivable
 
     public DateTime? DueDate { get; private set; }
 
-    public bool IsPaid => AmountPaid >= Amount;
+    public bool Paid { get; private set; }
 }

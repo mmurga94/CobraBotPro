@@ -1,4 +1,4 @@
-﻿namespace CobraBotPro.Domain;
+﻿namespace CobraBotPro.Domain.Entities;
 
 public class User
 {
@@ -9,11 +9,15 @@ public class User
         Email = email;
     }
 
-    public int Id {  get; }
+    private readonly List<AccountsReceivable> _accountsReceivables = [];
+
+    public int Id { get; private set; }
 
     public string FirstName { get; private set; }
 
     public string LastName { get; private set; }
 
     public string Email { get; private set; }
+
+    public IReadOnlyCollection<AccountsReceivable> AccountsReceivables => _accountsReceivables.AsReadOnly();
 }
