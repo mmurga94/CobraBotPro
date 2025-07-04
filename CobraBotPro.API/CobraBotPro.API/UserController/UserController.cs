@@ -5,7 +5,7 @@ using CobraBotPro.Infrastructure;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
-namespace CobraBotPro.API.Controllers;
+namespace CobraBotPro.API.UserController;
 
 [Route("api/users")]
 [ApiController]
