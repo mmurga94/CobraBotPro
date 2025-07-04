@@ -1,14 +1,15 @@
-﻿using CobraBotPro.Domain.Entities;
+﻿using CobraBotPro.API.UserController.QueryParams;
+using CobraBotPro.Application.UserServices.CreateUser.RequestAndHandler;
+using CobraBotPro.Domain.Entities;
 using CobraBotPro.Infrastructure;
+using MediatR;
 using Microsoft.AspNetCore.Mvc;
-
-// For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
 
 namespace CobraBotPro.API.Controllers;
 
 [Route("api/users")]
 [ApiController]
-public class UserController(CobraBotProDbContext dbContext)
+public class UserController(CobraBotProDbContext dbContext, IMediator mediator)
     : ControllerBase
 {
     [HttpGet]
@@ -17,35 +18,16 @@ public class UserController(CobraBotProDbContext dbContext)
         return dbContext.Users;
     }
 
-    // GET api/<ValuesController>/5
-    [HttpGet("{id}")]
-    public string Get(int id)
-    {
-        return "value";
-    }
-
     [HttpPost]
-    public IActionResult Post([FromBody] User user)
+    public async Task<IActionResult> Post([FromBody] CreateUserQueryParam user)
     {
-        if (user == null)
+        await mediator.Send(new CreateUserRequest
         {
-            throw new ArgumentNullException(nameof(user), "User cannot be null");
-        }
-        dbContext.Users.Add(user);
-        dbContext.SaveChanges();
+            FirstName = user.FirstName,
+            LastName = user.LastName,
+            Email = user.Email
+        });
 
         return NoContent();
-    }
-
-    // PUT api/<ValuesController>/5
-    [HttpPut("{id}")]
-    public void Put(int id, [FromBody] string value)
-    {
-    }
-
-    // DELETE api/<ValuesController>/5
-    [HttpDelete("{id}")]
-    public void Delete(int id)
-    {
     }
 }

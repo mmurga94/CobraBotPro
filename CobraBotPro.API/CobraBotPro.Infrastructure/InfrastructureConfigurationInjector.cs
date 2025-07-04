@@ -1,4 +1,7 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using CobraBotPro.Domain.RepositoryInterfaces;
+using CobraBotPro.Infrastructure.UnitOfWorkManagement;
+using CobraBotPro.Infrastructure.UserManagement;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -10,6 +13,9 @@ public static class InfrastructureConfigurationInjector
     {
         services.AddDbContext<CobraBotProDbContext>(options =>
             options.UseNpgsql(configuration.GetConnectionString("db")));
+
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         return services;
     }
