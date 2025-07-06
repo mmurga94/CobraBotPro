@@ -1,0 +1,17 @@
+﻿using CobraBotPro.Application.DebtorServices.GetDebtorsByUser.Models;
+using CobraBotPro.Domain.Entities;
+
+namespace CobraBotPro.Application.DebtorServices.GetDebtorsByUser;
+
+internal static class Mapper
+{
+    internal static GetDebtorsByUserResponse MapToResponseModel(this Debtor response)
+    {
+        return new GetDebtorsByUserResponse
+        {
+            Id = response.Id,
+            FirstName = response.FirstName,
+            LastName = response.LastName
+        };
+    }
+}

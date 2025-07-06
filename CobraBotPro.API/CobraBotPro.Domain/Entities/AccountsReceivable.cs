@@ -1,4 +1,6 @@
-﻿namespace CobraBotPro.Domain.Entities;
+using CobraBotPro.Domain.Extensions;
+
+namespace CobraBotPro.Domain.Entities;
 
 public class AccountsReceivable
 {
@@ -10,7 +12,7 @@ public class AccountsReceivable
         Amount = amount;
         AmountPaid = 0m;
         CreatedAt = DateTime.UtcNow;
-        DueDate = dueDate;
+        DueDate = dueDate.EnsureUtc();
         Paid = false;
     }
 

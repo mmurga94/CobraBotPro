@@ -1,7 +1,7 @@
-﻿using CobraBotPro.API.UserController.QueryParams;
+﻿using CobraBotPro.API.UserController.Dtos;
 using CobraBotPro.Application.UserServices.CreateUser.RequestAndHandler;
-using CobraBotPro.Domain.Entities;
-using CobraBotPro.Infrastructure;
+using CobraBotPro.Application.UserServices.GetUser.Models;
+using CobraBotPro.Application.UserServices.GetUser.RequestAndHandler;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
@@ -9,17 +9,17 @@ namespace CobraBotPro.API.UserController;
 
 [Route("api/users")]
 [ApiController]
-public class UserController(CobraBotProDbContext dbContext, IMediator mediator)
+public class UserController(IMediator mediator)
     : ControllerBase
 {
-    [HttpGet]
-    public IEnumerable<User> Get()
+    [HttpGet("{id}")]
+    public async Task<GetUserResponse> GetUserByIdAsync(int id)
     {
-        return dbContext.Users;
+        return await mediator.Send(new GetUserRequest { Id = id });
     }
 
     [HttpPost]
-    public async Task<IActionResult> Post([FromBody] CreateUserQueryParam user)
+    public async Task<IActionResult> Post([FromBody] CreateUserDto user)
     {
         await mediator.Send(new CreateUserRequest
         {

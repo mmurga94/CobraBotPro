@@ -83,7 +83,12 @@ namespace CobraBotPro.Infrastructure.Migrations
                         .HasMaxLength(35)
                         .HasColumnType("character varying(35)");
 
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("Debtors", (string)null);
                 });
@@ -136,12 +141,25 @@ namespace CobraBotPro.Infrastructure.Migrations
 
             modelBuilder.Entity("CobraBotPro.Domain.Entities.Debtor", b =>
                 {
+                    b.HasOne("CobraBotPro.Domain.Entities.User", "User")
+                        .WithMany("Debtors")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("CobraBotPro.Domain.Entities.Debtor", b =>
+                {
                     b.Navigation("AccountsReceivables");
                 });
 
             modelBuilder.Entity("CobraBotPro.Domain.Entities.User", b =>
                 {
                     b.Navigation("AccountsReceivables");
+
+                    b.Navigation("Debtors");
                 });
 #pragma warning restore 612, 618
         }

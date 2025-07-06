@@ -28,6 +28,11 @@ internal class UserConfiguration : IEntityTypeConfiguration<User>
 
         builder.HasIndex(u => u.Email).IsUnique();
 
+        builder.HasMany(u => u.Debtors)
+            .WithOne(d => d.User)
+            .HasForeignKey(d => d.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
         builder.HasMany(u => u.AccountsReceivables)
             .WithOne()
             .HasForeignKey(ar => ar.UserId)

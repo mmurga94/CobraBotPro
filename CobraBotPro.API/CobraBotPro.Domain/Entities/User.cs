@@ -10,6 +10,7 @@ public class User
     }
 
     private readonly List<AccountsReceivable> _accountsReceivables = [];
+    private readonly List<Debtor> _debtors = [];
 
     public int Id { get; private set; }
 
@@ -20,4 +21,6 @@ public class User
     public string Email { get; private set; }
 
     public IReadOnlyCollection<AccountsReceivable> AccountsReceivables => _accountsReceivables.AsReadOnly();
+
+    public IReadOnlyCollection<Debtor> Debtors => _debtors.AsReadOnly();
 }

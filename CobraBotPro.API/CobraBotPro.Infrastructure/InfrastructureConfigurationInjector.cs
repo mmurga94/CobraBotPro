@@ -1,4 +1,6 @@
 ﻿using CobraBotPro.Domain.RepositoryInterfaces;
+using CobraBotPro.Infrastructure.AccountsReceivableManagement;
+using CobraBotPro.Infrastructure.DebtorManagement;
 using CobraBotPro.Infrastructure.UnitOfWorkManagement;
 using CobraBotPro.Infrastructure.UserManagement;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +17,8 @@ public static class InfrastructureConfigurationInjector
             options.UseNpgsql(configuration.GetConnectionString("db")));
 
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IDebtorRepository, DebtorRepository>();
+        services.AddScoped<IAccountsReceivableRepository, AccountsReceivableRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         return services;
