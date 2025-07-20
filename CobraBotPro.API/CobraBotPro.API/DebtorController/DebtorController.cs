@@ -2,8 +2,6 @@ using CobraBotPro.API.DebtorController.Dto;
 using CobraBotPro.Application.DebtorServices.CreateDebtor.RequestAndHandler;
 using CobraBotPro.Application.DebtorServices.GetDebtorsByUser.Models;
 using CobraBotPro.Application.DebtorServices.GetDebtorsByUser.RequestAndHandler;
-using CobraBotPro.Domain.Entities;
-using CobraBotPro.Infrastructure;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 

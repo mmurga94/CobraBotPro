@@ -1,4 +1,6 @@
-﻿namespace CobraBotPro.Domain.Entities;
+﻿using CobraBotPro.Domain.DebtorAggregate;
+
+namespace CobraBotPro.Domain.Entities;
 
 public class User
 {

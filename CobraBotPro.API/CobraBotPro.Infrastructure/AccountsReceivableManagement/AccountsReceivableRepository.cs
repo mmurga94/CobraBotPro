@@ -7,9 +7,9 @@ namespace CobraBotPro.Infrastructure.AccountsReceivableManagement;
 internal class AccountsReceivableRepository(CobraBotProDbContext dbContext)
     : IAccountsReceivableRepository
 {
-    public async Task CreateAccountsReceivableAsync(AccountsReceivable accountsReceivable)
+    public async Task<AccountsReceivable> CreateAccountsReceivableAsync(AccountsReceivable accountsReceivable)
     {
-        await dbContext.AccountsReceivables.AddAsync(accountsReceivable);
+        return (await dbContext.AccountsReceivables.AddAsync(accountsReceivable)).Entity;
     }
 
     public async Task<IEnumerable<AccountsReceivable>> GetAccountsReceivableByUserIdAsync(int userId)

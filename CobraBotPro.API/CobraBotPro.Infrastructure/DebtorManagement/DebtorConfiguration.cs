@@ -1,4 +1,4 @@
-﻿using CobraBotPro.Domain.Entities;
+﻿using CobraBotPro.Domain.DebtorAggregate;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

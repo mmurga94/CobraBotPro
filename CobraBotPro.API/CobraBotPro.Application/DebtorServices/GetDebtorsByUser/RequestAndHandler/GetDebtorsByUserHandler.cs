@@ -1,5 +1,5 @@
 using CobraBotPro.Application.DebtorServices.GetDebtorsByUser.Models;
-using CobraBotPro.Domain.Entities;
+using CobraBotPro.Domain.DebtorAggregate;
 using CobraBotPro.Domain.RepositoryInterfaces;
 using MediatR;
 

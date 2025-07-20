@@ -1,5 +1,5 @@
 ﻿using CobraBotPro.Application.DebtorServices.GetDebtorsByUser.Models;
-using CobraBotPro.Domain.Entities;
+using CobraBotPro.Domain.DebtorAggregate;
 
 namespace CobraBotPro.Application.DebtorServices.GetDebtorsByUser;
 

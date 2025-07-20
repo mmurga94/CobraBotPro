@@ -1,9 +1,11 @@
-using CobraBotPro.Domain.Entities;
+using CobraBotPro.Domain.DebtorAggregate;
 
 namespace CobraBotPro.Domain.RepositoryInterfaces;
 
 public interface IDebtorRepository
 {
-    Task CreateDebtorAsync(Debtor debtor);
+    Task<Debtor> CreateDebtorAsync(Debtor debtor);
+
+    Task<Debtor?> GetDebtorByIdAync(int  debtorId);
     Task<IEnumerable<Debtor>> GetDebtorsByUserIdAsync(int userId);
 }

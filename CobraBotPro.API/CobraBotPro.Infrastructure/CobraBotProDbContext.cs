@@ -1,4 +1,5 @@
-﻿using CobraBotPro.Domain.Entities;
+﻿using CobraBotPro.Domain.DebtorAggregate;
+using CobraBotPro.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace CobraBotPro.Infrastructure;

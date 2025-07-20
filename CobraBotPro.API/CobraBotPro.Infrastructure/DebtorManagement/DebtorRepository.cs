@@ -1,4 +1,4 @@
-using CobraBotPro.Domain.Entities;
+using CobraBotPro.Domain.DebtorAggregate;
 using CobraBotPro.Domain.RepositoryInterfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,9 +7,15 @@ namespace CobraBotPro.Infrastructure.DebtorManagement;
 internal class DebtorRepository(CobraBotProDbContext dbContext)
     : IDebtorRepository
 {
-    public async Task CreateDebtorAsync(Debtor debtor)
+    public async Task<Debtor> CreateDebtorAsync(Debtor debtor)
     {
-        await dbContext.Debtors.AddAsync(debtor);
+        return (await dbContext.Debtors.AddAsync(debtor)).Entity;
+    }
+
+    public Task<Debtor?> GetDebtorByIdAync(int debtorId)
+    {
+        return dbContext.Debtors
+            .FirstOrDefaultAsync(d => d.Id == debtorId);
     }
 
     public async Task<IEnumerable<Debtor>> GetDebtorsByUserIdAsync(int userId)

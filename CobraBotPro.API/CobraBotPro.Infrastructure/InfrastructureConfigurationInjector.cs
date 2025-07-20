@@ -1,11 +1,16 @@
-﻿using CobraBotPro.Domain.RepositoryInterfaces;
+﻿using CobraBotPro.Application.AgentServices;
+using CobraBotPro.Domain.RepositoryInterfaces;
 using CobraBotPro.Infrastructure.AccountsReceivableManagement;
+using CobraBotPro.Infrastructure.AgentManagement;
+using CobraBotPro.Infrastructure.AgentManagement.Interfaces;
+using CobraBotPro.Infrastructure.AgentManagement.Tools;
 using CobraBotPro.Infrastructure.DebtorManagement;
 using CobraBotPro.Infrastructure.UnitOfWorkManagement;
 using CobraBotPro.Infrastructure.UserManagement;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.SemanticKernel;
 
 namespace CobraBotPro.Infrastructure;
 
@@ -20,7 +25,30 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<IDebtorRepository, DebtorRepository>();
         services.AddScoped<IAccountsReceivableRepository, AccountsReceivableRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IAgentService, AgentService>();
+        services.AddSingleton<IChatHistoryService, ChatHistoryService>();
+        services.AddSingleton<IChatHistoryOptimizer, ChatHistoryReducer>();
+        services.AddScoped<DebtorTools>();
+        services.AddScoped<AccountsReceivableTools>();
 
+
+        services.AddTransient<Kernel>(sp =>
+        {
+            var apiKey = configuration["OpenAI:ApiKey"] 
+            ?? throw new InvalidOperationException("OpenAI API Key is required");
+
+            var kernelBuilder = Kernel.CreateBuilder();
+            kernelBuilder.AddOpenAIChatCompletion(LLMModels.o4Mini, apiKey);
+
+            var debtorPlugin = KernelPluginFactory.CreateFromType<DebtorTools>(
+                             serviceProvider: sp);
+            var accountsReceivablePlugin = KernelPluginFactory.CreateFromType<AccountsReceivableTools>(
+                             serviceProvider: sp);
+
+            kernelBuilder.Plugins.Add(debtorPlugin);
+            kernelBuilder.Plugins.Add(accountsReceivablePlugin);
+            return kernelBuilder.Build();
+        });
         return services;
     }
 }
