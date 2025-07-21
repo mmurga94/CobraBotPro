@@ -5,5 +5,4 @@ namespace CobraBotPro.Application.DebtorServices.GetDebtorsByUser.RequestAndHand
 
 public record GetDebtorsByUserRequest : IRequest<IEnumerable<GetDebtorsByUserResponse>>
 {
-    public required int UserId { get; init; }
 }

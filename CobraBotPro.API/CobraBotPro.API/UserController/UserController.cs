@@ -12,10 +12,10 @@ namespace CobraBotPro.API.UserController;
 public class UserController(IMediator mediator)
     : ControllerBase
 {
-    [HttpGet("{id}")]
-    public async Task<GetUserResponse> GetUserByIdAsync(int id)
+    [HttpGet]
+    public async Task<GetUserResponse> GetUserByIdAsync()
     {
-        return await mediator.Send(new GetUserRequest { Id = id });
+        return await mediator.Send(new GetUserRequest());
     }
 
     [HttpPost]

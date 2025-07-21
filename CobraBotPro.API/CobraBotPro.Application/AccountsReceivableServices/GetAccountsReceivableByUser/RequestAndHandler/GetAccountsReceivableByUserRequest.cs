@@ -5,5 +5,4 @@ namespace CobraBotPro.Application.AccountsReceivableServices.GetAccountsReceivab
 
 public record GetAccountsReceivableByUserRequest : IRequest<IEnumerable<GetAccountsReceivableByUserResponse>>
 {
-    public required int UserId { get; init; }
 }

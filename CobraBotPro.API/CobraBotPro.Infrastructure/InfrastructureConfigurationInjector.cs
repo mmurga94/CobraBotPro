@@ -1,10 +1,12 @@
 ﻿using CobraBotPro.Application.AgentServices;
+using CobraBotPro.Application.Services;
 using CobraBotPro.Domain.RepositoryInterfaces;
 using CobraBotPro.Infrastructure.AccountsReceivableManagement;
 using CobraBotPro.Infrastructure.AgentManagement;
 using CobraBotPro.Infrastructure.AgentManagement.Interfaces;
 using CobraBotPro.Infrastructure.AgentManagement.Tools;
 using CobraBotPro.Infrastructure.DebtorManagement;
+using CobraBotPro.Infrastructure.Services;
 using CobraBotPro.Infrastructure.UnitOfWorkManagement;
 using CobraBotPro.Infrastructure.UserManagement;
 using Microsoft.EntityFrameworkCore;
@@ -30,6 +32,7 @@ public static class InfrastructureConfigurationInjector
         services.AddSingleton<IChatHistoryOptimizer, ChatHistoryReducer>();
         services.AddScoped<DebtorTools>();
         services.AddScoped<AccountsReceivableTools>();
+        services.AddScoped<ICurrentUserService, CurrentUserService>();
 
 
         services.AddTransient<Kernel>(sp =>

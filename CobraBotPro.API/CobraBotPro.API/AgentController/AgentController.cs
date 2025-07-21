@@ -9,13 +9,12 @@ namespace CobraBotPro.API.AgentController;
 public class AgentController(IMediator mediator)
     : ControllerBase
 {
-    [HttpPost("user/{userId}")]
-    public async Task<string> Post([FromBody] string request, int userId)
+    [HttpPost("chat")]
+    public async Task<string> Post([FromBody] string request)
     {
         ChatResponse chatResponse = await mediator.Send(new ChatRequest
         {
-            Message = request,
-            UserId = userId
+            Message = request
         });
         return chatResponse.Response;
     }

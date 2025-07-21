@@ -17,15 +17,13 @@ public class AccountsReceivableTools(IMediator mediator)
     public async Task<CommandResponse<CreateAccountReceivableResponse>> Create_Accounts_Receivable(
           [Description("ID del deudor")] int debtorId,
           [Description("Monto de la deuda")] decimal amount,
-          [Description("Descripción")] string description,
-          [Description("Id del usuario actual")] int userId)
+          [Description("Descripción")] string description)
     {
         var request = new CreateAccountsReceivableRequest
         {
             DebtorId = debtorId,
             Amount = amount,
-            Description = description,
-            UserId = userId
+            Description = description
         };
 
         CommandResponse<CreateAccountReceivableResponse> reponse = await mediator.Send(request);
@@ -33,14 +31,10 @@ public class AccountsReceivableTools(IMediator mediator)
     }
 
     [KernelFunction("list_accounts_by_user")]
-    [Description("Devuelve todas las cuentas por cobrar asociadas a un usuario.")]
-    public async Task<IEnumerable<GetAccountsReceivableByUserResponse>> Get_Accounts_Receivable_By_User(
-          [Description("ID del usuario")] int userId)
+    [Description("Devuelve todas las cuentas por cobrar asociadas al usuario actual.")]
+    public async Task<IEnumerable<GetAccountsReceivableByUserResponse>> Get_Accounts_Receivable_By_User()
     {
-        var request = new GetAccountsReceivableByUserRequest
-        {
-            UserId = userId
-        };
+        var request = new GetAccountsReceivableByUserRequest();
         var accounts = await mediator.Send(request);
         return accounts;
     }

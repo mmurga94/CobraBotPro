@@ -1,5 +1,6 @@
 using CobraBotPro.Application.UserServices.CreateUser.RequestAndHandler;
 using CobraBotPro.Infrastructure;
+using CobraBotPro.API.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -7,6 +8,8 @@ builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<Cr
 builder.Services.ConfigureInfrastructure(builder.Configuration);
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+
+builder.Services.AddHttpContextAccessor();
 
 var app = builder.Build();
 
@@ -16,6 +19,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseMiddleware<UserContextMiddleware>();
 
 app.UseAuthorization();
 

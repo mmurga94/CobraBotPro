@@ -14,13 +14,10 @@ namespace CobraBotPro.API.AccountsReceivableController;
 public class AccountsReceivableController(IMediator mediator)
     : ControllerBase
 {
-    [HttpGet("user/{userId}")]
-    public async Task<IEnumerable<GetAccountsReceivableByUserResponse>> GetByUserId(int userId)
+    [HttpGet]
+    public async Task<IEnumerable<GetAccountsReceivableByUserResponse>> GetByUserId()
     {
-        return await mediator.Send(new GetAccountsReceivableByUserRequest
-        {
-            UserId = userId
-        });
+        return await mediator.Send(new GetAccountsReceivableByUserRequest());
     }
 
     [HttpGet("debtor/{debtorId}")]
@@ -37,7 +34,6 @@ public class AccountsReceivableController(IMediator mediator)
     {
         await mediator.Send(new CreateAccountsReceivableRequest
         {
-            UserId = accountsReceivable.UserId,
             DebtorId = accountsReceivable.DebtorId,
             Description = accountsReceivable.Description,
             Amount = accountsReceivable.Amount,

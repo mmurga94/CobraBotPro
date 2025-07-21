@@ -12,13 +12,10 @@ namespace CobraBotPro.API.DebtorController;
 public class DebtorController(IMediator mediator)
     : ControllerBase
 {
-    [HttpGet("user/{userId}")]
-    public async Task<IEnumerable<GetDebtorsByUserResponse>> GetByUserId(int userId)
+    [HttpGet]
+    public async Task<IEnumerable<GetDebtorsByUserResponse>> GetByUserId()
     {
-        return await mediator.Send(new GetDebtorsByUserRequest
-        {
-            UserId = userId
-        });
+        return await mediator.Send(new GetDebtorsByUserRequest());
     }
 
     [HttpPost]
@@ -27,8 +24,7 @@ public class DebtorController(IMediator mediator)
         await mediator.Send(new CreateDebtorRequest
         {
             FirstName = debtor.FirstName,
-            LastName = debtor.LastName,
-            UserId = debtor.UserId
+            LastName = debtor.LastName
         });
 
         return NoContent();

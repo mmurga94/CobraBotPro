@@ -38,7 +38,7 @@ internal class AgentService(
             }
 
             // Agregar mensaje del usuario
-            history.AddUserMessage($"Usuario ID: {userId}\nConsulta: {message}");
+            history.AddUserMessage(message);
 
             // Reducir historial si es necesario
             var optimizedHistory = chatHistoryOptimizer.ReduceHistory(history);

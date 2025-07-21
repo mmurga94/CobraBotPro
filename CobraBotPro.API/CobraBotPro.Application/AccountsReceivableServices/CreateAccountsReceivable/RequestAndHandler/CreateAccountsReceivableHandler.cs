@@ -1,5 +1,6 @@
 using CobraBotPro.Application.AccountsReceivableServices.CreateAccountsReceivable.Model;
 using CobraBotPro.Application.Common;
+using CobraBotPro.Application.Services;
 using CobraBotPro.Domain.DebtorAggregate;
 using CobraBotPro.Domain.Entities;
 using CobraBotPro.Domain.RepositoryInterfaces;
@@ -11,13 +12,16 @@ public class CreateAccountsReceivableHandler(
     IAccountsReceivableRepository accountsReceivableRepository, 
     IUserRepository userRepository,
     IDebtorRepository debtorRepository,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    ICurrentUserService currentUserService)
     : IRequestHandler<CreateAccountsReceivableRequest, CommandResponse<CreateAccountReceivableResponse>>
 {
     public async Task<CommandResponse<CreateAccountReceivableResponse>> Handle(
         CreateAccountsReceivableRequest request, CancellationToken cancellationToken)
     {
-        User? user = await userRepository.GetUserByIdAsync(request.UserId);
+        var userId = currentUserService.GetCurrentUserId();
+        
+        User? user = await userRepository.GetUserByIdAsync(userId);
 
         if(user is null)
         {
@@ -32,7 +36,7 @@ public class CreateAccountsReceivableHandler(
         }
 
         AccountsReceivable accountsReceivable = new(
-            userId: request.UserId,
+            userId: userId,
             debtorId: request.DebtorId,
             description: request.Description,
             amount: request.Amount,

@@ -14,14 +14,12 @@ public class DebtorTools(IMediator mediator)
     [Description("Crea un nuevo deudor.")]
     public async Task<CommandResponse<CreateDebtorResponse>> Create_Debtor(
           [Description("Nombre del deudor")] string first_Name,
-          [Description("Apellido del deudor")] string last_Name,
-          [Description("ID del usuario actual")] int user_Id)
+          [Description("Apellido del deudor")] string last_Name)
     {
         var request = new CreateDebtorRequest
         {
             FirstName = first_Name,
-            LastName = last_Name,
-            UserId = user_Id
+            LastName = last_Name
         };
 
         CommandResponse<CreateDebtorResponse> response =  await mediator.Send(request);
@@ -30,13 +28,9 @@ public class DebtorTools(IMediator mediator)
 
     [KernelFunction("list_debtors")]
     [Description("Devuelve la lista de deudores del usuario actual.")]
-    public async Task<IEnumerable<GetDebtorsByUserResponse>> List_Debtors(
-          [Description("ID del usuario actual")] int user_Id)
+    public async Task<IEnumerable<GetDebtorsByUserResponse>> List_Debtors()
     {
-        var request = new GetDebtorsByUserRequest
-        {
-            UserId = user_Id
-        };
+        var request = new GetDebtorsByUserRequest();
         var debtors = await mediator.Send(request);
         return debtors;
     }
