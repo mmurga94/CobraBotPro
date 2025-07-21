@@ -1,12 +1,12 @@
+using CobraBotPro.Domain.Common;
 using CobraBotPro.Domain.Extensions;
 
 namespace CobraBotPro.Domain.Entities;
 
-public class AccountsReceivable
+public class AccountsReceivable : IHasUserId
 {
-    public AccountsReceivable(int userId, int debtorId, string description, decimal amount, DateTime? dueDate)
+    public AccountsReceivable(int debtorId, string description, decimal amount, DateTime? dueDate)
     {
-        UserId = userId;
         DebtorId = debtorId;
         Description = description;
         Amount = amount;
@@ -18,7 +18,7 @@ public class AccountsReceivable
 
     public int Id { get; private set; }
 
-    public int UserId { get; private set; }
+    public int UserId { get; set; }
 
     public int DebtorId { get; private set; }
 

@@ -1,10 +1,12 @@
-﻿using CobraBotPro.Domain.DebtorAggregate;
+﻿using CobraBotPro.Application.Services;
+using CobraBotPro.Domain.Common;
+using CobraBotPro.Domain.DebtorAggregate;
 using CobraBotPro.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace CobraBotPro.Infrastructure;
 
-public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options)
+public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options, ICurrentUserService currentUserService)
     : DbContext(options)
 {
     public DbSet<User> Users { get; set; }
@@ -16,5 +18,37 @@ public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CobraBotProDbContext).Assembly);
+        
+        // Global Query Filters por UserId
+        modelBuilder.Entity<Debtor>().HasQueryFilter(d => d.UserId == currentUserService.GetCurrentUserId());
+        modelBuilder.Entity<AccountsReceivable>().HasQueryFilter(ar => ar.UserId == currentUserService.GetCurrentUserId());
+    }
+
+    public override int SaveChanges()
+    {
+        SetUserIdForNewEntities();
+        return base.SaveChanges();
+    }
+
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        SetUserIdForNewEntities();
+        return await base.SaveChangesAsync(cancellationToken);
+    }
+
+    private void SetUserIdForNewEntities()
+    {
+        var currentUserId = currentUserService.GetCurrentUserId();
+        
+        var newEntities = ChangeTracker.Entries()
+            .Where(e => e.State == EntityState.Added)
+            .Where(e => e.Entity is IHasUserId)
+            .ToList();
+            
+        foreach (var entity in newEntities)
+        {
+            var hasUserIdEntity = (IHasUserId)entity.Entity;
+            hasUserIdEntity.UserId = currentUserId;
+        }
     }
 }

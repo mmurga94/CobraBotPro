@@ -1,6 +1,5 @@
 using CobraBotPro.Application.Common;
 using CobraBotPro.Application.DebtorServices.CreateDebtor.Models;
-using CobraBotPro.Application.Services;
 using CobraBotPro.Domain.Common;
 using CobraBotPro.Domain.DebtorAggregate;
 using CobraBotPro.Domain.DebtorAggregate.Enums;
@@ -9,15 +8,13 @@ using MediatR;
 
 namespace CobraBotPro.Application.DebtorServices.CreateDebtor.RequestAndHandler;
 
-public class CreateDebtorHandler(IDebtorRepository debtorRepository, IUnitOfWork unitOfWork, ICurrentUserService currentUserService)
+public class CreateDebtorHandler(IDebtorRepository debtorRepository, IUnitOfWork unitOfWork)
     : IRequestHandler<CreateDebtorRequest, CommandResponse<CreateDebtorResponse>>
 {
     public async Task<CommandResponse<CreateDebtorResponse>> 
         Handle(CreateDebtorRequest request, CancellationToken cancellationToken)
     {
-        var userId = currentUserService.GetCurrentUserId();
-        
-        IEnumerable<Debtor> existingDebtors = await debtorRepository.GetDebtorsByUserIdAsync(userId);
+        IEnumerable<Debtor> existingDebtors = await debtorRepository.GetDebtorsAsync();
 
         if (DebtorExists(existingDebtors, request.FirstName, request.LastName))
         {
@@ -27,8 +24,7 @@ public class CreateDebtorHandler(IDebtorRepository debtorRepository, IUnitOfWork
 
         Result<Debtor,DebtorError> debtorCreateResult = Debtor.Create(
             firstName: request.FirstName,
-            lastName: request.LastName,
-            userId: userId
+            lastName: request.LastName
             );
 
         if (debtorCreateResult.IsFailure)

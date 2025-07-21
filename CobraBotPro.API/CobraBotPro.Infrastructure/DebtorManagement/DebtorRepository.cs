@@ -18,10 +18,8 @@ internal class DebtorRepository(CobraBotProDbContext dbContext)
             .FirstOrDefaultAsync(d => d.Id == debtorId);
     }
 
-    public async Task<IEnumerable<Debtor>> GetDebtorsByUserIdAsync(int userId)
+    public async Task<IEnumerable<Debtor>> GetDebtorsAsync()
     {
-        return await dbContext.Debtors
-            .Where(d => d.UserId == userId)
-            .ToListAsync();
+        return await dbContext.Debtors.ToListAsync();
     }
 }

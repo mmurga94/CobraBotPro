@@ -36,7 +36,6 @@ public class CreateAccountsReceivableHandler(
         }
 
         AccountsReceivable accountsReceivable = new(
-            userId: userId,
             debtorId: request.DebtorId,
             description: request.Description,
             amount: request.Amount,

@@ -12,11 +12,9 @@ internal class AccountsReceivableRepository(CobraBotProDbContext dbContext)
         return (await dbContext.AccountsReceivables.AddAsync(accountsReceivable)).Entity;
     }
 
-    public async Task<IEnumerable<AccountsReceivable>> GetAccountsReceivableByUserIdAsync(int userId)
+    public async Task<IEnumerable<AccountsReceivable>> GetAccountsReceivableAsync()
     {
-        return await dbContext.AccountsReceivables
-            .Where(ar => ar.UserId == userId)
-            .ToListAsync();
+        return await dbContext.AccountsReceivables.ToListAsync();
     }
 
     public async Task<IEnumerable<AccountsReceivable>> GetAccountsReceivableByDebtorIdAsync(int debtorId)

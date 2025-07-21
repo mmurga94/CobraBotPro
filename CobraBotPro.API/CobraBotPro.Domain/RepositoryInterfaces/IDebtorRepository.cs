@@ -5,7 +5,6 @@ namespace CobraBotPro.Domain.RepositoryInterfaces;
 public interface IDebtorRepository
 {
     Task<Debtor> CreateDebtorAsync(Debtor debtor);
-
     Task<Debtor?> GetDebtorByIdAync(int  debtorId);
-    Task<IEnumerable<Debtor>> GetDebtorsByUserIdAsync(int userId);
+    Task<IEnumerable<Debtor>> GetDebtorsAsync();
 }
