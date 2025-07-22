@@ -22,6 +22,9 @@ public class GetAccountsReceivableByDebtorResponse
     [property: JsonPropertyName("amount_paid")]
     public decimal AmountPaid { get; set; }
 
+    [property: JsonPropertyName("balance")]
+    public decimal Balance { get; set; }
+
     [property: JsonPropertyName("created_at")]
     public DateTime CreatedAt { get; set; }
 

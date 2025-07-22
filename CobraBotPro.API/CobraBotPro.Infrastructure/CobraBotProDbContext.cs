@@ -15,6 +15,10 @@ public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options
 
     public DbSet<AccountsReceivable> AccountsReceivables { get; set; }
 
+    public DbSet<Payment> Payments { get; set; }
+
+    public DbSet<PaymentApplication> PaymentApplications { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CobraBotProDbContext).Assembly);
@@ -22,6 +26,8 @@ public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options
         // Global Query Filters por UserId
         modelBuilder.Entity<Debtor>().HasQueryFilter(d => d.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<AccountsReceivable>().HasQueryFilter(ar => ar.UserId == currentUserService.GetCurrentUserId());
+        modelBuilder.Entity<Payment>().HasQueryFilter(p => p.UserId == currentUserService.GetCurrentUserId());
+        modelBuilder.Entity<PaymentApplication>().HasQueryFilter(pa => pa.UserId == currentUserService.GetCurrentUserId());
     }
 
     public override int SaveChanges()

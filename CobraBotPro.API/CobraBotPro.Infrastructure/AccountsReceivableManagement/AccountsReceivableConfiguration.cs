@@ -27,16 +27,10 @@ internal class AccountsReceivableConfiguration : IEntityTypeConfiguration<Accoun
         builder.Property(ar => ar.Amount)
             .IsRequired();
 
-        builder.Property(ar => ar.AmountPaid)
-            .IsRequired();
-
         builder.Property(ar => ar.CreatedAt)
             .IsRequired();
 
         builder.Property(ar => ar.DueDate);
-
-        builder.Property(ar => ar.Paid)
-            .IsRequired();
 
         builder.HasIndex(ar => ar.UserId);
         builder.HasIndex(ar => ar.DebtorId);

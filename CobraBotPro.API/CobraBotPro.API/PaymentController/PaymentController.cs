@@ -1,0 +1,47 @@
+using CobraBotPro.API.PaymentController.Dtos;
+using CobraBotPro.Application.PaymentServices.AddCascadePayment.RequestAndHandler;
+using CobraBotPro.Application.PaymentServices.AddDirectPayment.RequestAndHandler;
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
+
+namespace CobraBotPro.API.PaymentController;
+
+[Route("api/payments")]
+[ApiController]
+public class PaymentController(IMediator mediator) : ControllerBase
+{
+    [HttpPost("cascade")]
+    public async Task<IActionResult> AddCascadePayment([FromBody] AddCascadePaymentDto dto)
+    {
+        var result = await mediator.Send(new AddCascadePaymentRequest
+        {
+            DebtorId = dto.DebtorId,
+            TotalAmount = dto.TotalAmount
+        });
+
+        if (!result.IsSuccess)
+        {
+            return BadRequest(result.ErrorMessage);
+        }
+
+        return Ok(result.Data);
+    }
+
+    [HttpPost("direct")]
+    public async Task<IActionResult> AddDirectPayment([FromBody] AddDirectPaymentDto dto)
+    {
+        var result = await mediator.Send(new AddDirectPaymentRequest
+        {
+            DebtorId = dto.DebtorId,
+            AccountsReceivableId = dto.AccountsReceivableId,
+            Amount = dto.Amount
+        });
+
+        if (!result.IsSuccess)
+        {
+            return BadRequest(result.ErrorMessage);
+        }
+
+        return Ok(result.Data);
+    }
+}

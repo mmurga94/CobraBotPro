@@ -15,6 +15,7 @@ public static class AccountsReceivableMapper
             Description = accountsReceivable.Description,
             Amount = accountsReceivable.Amount,
             AmountPaid = accountsReceivable.AmountPaid,
+            Balance = accountsReceivable.GetBalance(),
             CreatedAt = accountsReceivable.CreatedAt,
             DueDate = accountsReceivable.DueDate,
             Paid = accountsReceivable.Paid
@@ -31,6 +32,7 @@ public static class AccountsReceivableMapper
             Description = accountsReceivable.Description,
             Amount = accountsReceivable.Amount,
             AmountPaid = accountsReceivable.AmountPaid,
+            Balance = accountsReceivable.GetBalance(),
             CreatedAt = accountsReceivable.CreatedAt,
             DueDate = accountsReceivable.DueDate,
             Paid = accountsReceivable.Paid

@@ -1,0 +1,85 @@
+using CobraBotPro.Application.Common;
+using CobraBotPro.Application.PaymentServices.AddCascadePayment.Models;
+using CobraBotPro.Domain.AccountsReceivableAggregate.Enums;
+using CobraBotPro.Domain.Common;
+using CobraBotPro.Domain.Entities;
+using CobraBotPro.Domain.RepositoryInterfaces;
+using MediatR;
+
+namespace CobraBotPro.Application.PaymentServices.AddCascadePayment.RequestAndHandler;
+
+public class AddCascadePaymentHandler(
+    IPaymentRepository paymentRepository,
+    IAccountsReceivableRepository accountsReceivableRepository,
+    IUnitOfWork unitOfWork)
+    : IRequestHandler<AddCascadePaymentRequest, CommandResponse<AddCascadePaymentResponse>>
+{
+    public async Task<CommandResponse<AddCascadePaymentResponse>> Handle(
+        AddCascadePaymentRequest request,
+        CancellationToken cancellationToken)
+    {
+        Payment payment = Payment.CreateCascade(request.DebtorId, request.TotalAmount);
+        
+        IEnumerable<AccountsReceivable> unpaidDebts = await accountsReceivableRepository
+            .GetAccountsReceivableByDebtorIdAsync(request.DebtorId);
+
+        List<AccountsReceivable> orderedDebts = unpaidDebts
+            .Where(ar => !ar.Paid)
+            .OrderBy(ar => ar.CreatedAt)
+            .ToList();
+
+        if (!orderedDebts.Any())
+        {
+            return CommandResponse.Failure<AddCascadePaymentResponse>("No unpaid debts found for this debtor");
+        }
+
+        decimal remainingAmount = request.TotalAmount;
+        List<ApplicationDetail> applications = [];
+
+        foreach (AccountsReceivable debt in orderedDebts)
+        {
+            if (remainingAmount <= 0) break;
+
+            decimal debtBalance = debt.GetBalance();
+            decimal amountToApply = Math.Min(remainingAmount, debtBalance);
+
+            Result<decimal, AccountReceivableError> result = debt.AddPayment(amountToApply);
+
+            if (result.IsFailure)
+            {
+                return CommandResponse.Failure<AddCascadePaymentResponse>(result.Error.GetMessage());
+            }
+
+            PaymentApplication application = PaymentApplication.Create(payment.Id, debt.Id, amountToApply);
+            payment.Applications.Add(application);
+
+            applications.Add(new ApplicationDetail
+            {
+                AccountsReceivableId = debt.Id,
+                AccountDescription = debt.Description,
+                AmountApplied = amountToApply,
+                RemainingBalance = debt.GetBalance()
+            });
+
+            remainingAmount -= amountToApply;
+        }
+
+        if(remainingAmount > 0)
+        {
+            return CommandResponse.Failure<AddCascadePaymentResponse>("Total amount exceeds the sum of unpaid debts");
+        }
+
+        await paymentRepository.CreatePaymentAsync(payment);
+        await unitOfWork.SaveChangesAsync();
+
+        AddCascadePaymentResponse response = new()
+        {
+            PaymentId = payment.Id,
+            TotalAmount = payment.TotalAmount,
+            PaymentDate = payment.PaymentDate,
+            Applications = applications
+        };
+
+        return CommandResponse.Success<AddCascadePaymentResponse>(response);
+    }
+}

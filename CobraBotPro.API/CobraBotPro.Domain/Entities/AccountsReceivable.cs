@@ -1,3 +1,4 @@
+using CobraBotPro.Domain.AccountsReceivableAggregate.Enums;
 using CobraBotPro.Domain.Common;
 using CobraBotPro.Domain.Extensions;
 
@@ -10,9 +11,9 @@ public class AccountsReceivable : IHasUserId
         DebtorId = debtorId;
         Description = description;
         Amount = amount;
-        AmountPaid = 0m;
         CreatedAt = DateTime.UtcNow;
         DueDate = dueDate.EnsureUtc();
+        AmountPaid = 0;
         Paid = false;
     }
 
@@ -28,9 +29,38 @@ public class AccountsReceivable : IHasUserId
 
     public decimal AmountPaid { get; private set; }
 
+    public bool Paid { get; private set; }
+
     public DateTime CreatedAt { get; private set; }
 
     public DateTime? DueDate { get; private set; }
 
-    public bool Paid { get; private set; }
+    public ICollection<PaymentApplication> PaymentApplications { get; set; } = [];
+
+    public decimal GetBalance()
+    {
+        return Amount - AmountPaid;
+    }
+
+    public Result<decimal, AccountReceivableError> AddPayment(decimal payment)
+    {
+        if (Paid)
+        {
+            return Result.Failure<decimal, AccountReceivableError>(AccountReceivableError.PaymentAlreadyMade);
+        }
+
+        if (payment > GetBalance())
+        {
+            return Result.Failure<decimal, AccountReceivableError>(AccountReceivableError.PaymentExceedDebtBalance);
+        }
+
+        AmountPaid += payment;
+
+        if(GetBalance() == 0)
+        {
+            Paid = true;
+        }
+
+        return Result.Success<decimal, AccountReceivableError>(AmountPaid);
+    }
 }

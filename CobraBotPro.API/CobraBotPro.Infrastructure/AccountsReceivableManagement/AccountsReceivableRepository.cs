@@ -21,6 +21,7 @@ internal class AccountsReceivableRepository(CobraBotProDbContext dbContext)
     {
         return await dbContext.AccountsReceivables
             .Where(ar => ar.DebtorId == debtorId)
+            .Include(ar => ar.PaymentApplications)
             .ToListAsync();
     }
 }
