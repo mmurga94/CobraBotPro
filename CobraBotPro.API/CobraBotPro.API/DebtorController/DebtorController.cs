@@ -21,11 +21,16 @@ public class DebtorController(IMediator mediator)
     [HttpPost]
     public async Task<IActionResult> Post([FromBody] CreateDebtorDto debtor)
     {
-        await mediator.Send(new CreateDebtorRequest
+        var result = await mediator.Send(new CreateDebtorRequest
         {
             FirstName = debtor.FirstName,
             LastName = debtor.LastName
         });
+
+        if (result.IsFailure)
+        {
+            return BadRequest(result.ErrorMessage);
+        }
 
         return NoContent();
     }

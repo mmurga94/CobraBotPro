@@ -32,13 +32,18 @@ public class AccountsReceivableController(IMediator mediator)
     [HttpPost]
     public async Task<IActionResult> Post([FromBody] CreateAccountsReceivableDto accountsReceivable)
     {
-        await mediator.Send(new CreateAccountsReceivableRequest
+        var result = await mediator.Send(new CreateAccountsReceivableRequest
         {
             DebtorId = accountsReceivable.DebtorId,
             Description = accountsReceivable.Description,
             Amount = accountsReceivable.Amount,
             DueDate = accountsReceivable.DueDate
         });
+
+        if (result.IsFailure)
+        {
+            return BadRequest(result.ErrorMessage);
+        }
 
         return NoContent();
     }

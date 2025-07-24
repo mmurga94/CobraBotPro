@@ -12,6 +12,8 @@ public class CommandResponse<T>
 
     public bool IsSuccess { get; private set; }
 
+    public bool IsFailure => !IsSuccess;
+
     public string? ErrorMessage { get; private set; }
 }
 
