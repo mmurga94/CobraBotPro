@@ -23,6 +23,7 @@ internal class PaymentRepository(CobraBotProDbContext dbContext) : IPaymentRepos
     public async Task<IEnumerable<Payment>> GetPaymentsByDebtorAsync(int debtorId)
     {
         return await dbContext.Payments
+            .Include(p => p.Debtor)
             .Include(p => p.Applications)
                 .ThenInclude(pa => pa.AccountsReceivable)
             .Where(p => p.DebtorId == debtorId)

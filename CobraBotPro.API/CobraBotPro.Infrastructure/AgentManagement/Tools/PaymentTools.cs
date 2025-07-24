@@ -3,6 +3,10 @@ using CobraBotPro.Application.PaymentServices.AddCascadePayment.Models;
 using CobraBotPro.Application.PaymentServices.AddCascadePayment.RequestAndHandler;
 using CobraBotPro.Application.PaymentServices.AddDirectPayment.Models;
 using CobraBotPro.Application.PaymentServices.AddDirectPayment.RequestAndHandler;
+using CobraBotPro.Application.PaymentServices.GetPaymentApplicationsByPayment.Models;
+using CobraBotPro.Application.PaymentServices.GetPaymentApplicationsByPayment.RequestAndHandler;
+using CobraBotPro.Application.PaymentServices.GetPaymentsByDebtor.Models;
+using CobraBotPro.Application.PaymentServices.GetPaymentsByDebtor.RequestAndHandler;
 using MediatR;
 using Microsoft.SemanticKernel;
 using System.ComponentModel;
@@ -40,6 +44,30 @@ public class PaymentTools(IMediator mediator)
             Amount = amount
         };
 
+        return await mediator.Send(request);
+    }
+
+    [KernelFunction("get_payments_by_debtor")]
+    [Description("Obtiene todos los pagos realizados por un deudor específico.")]
+    public async Task<GetPaymentsByDebtorResponse> Get_Payments_By_Debtor(
+        [Description("ID del deudor para obtener sus pagos")] int debtor_id)
+    {
+        var request = new GetPaymentsByDebtorRequest
+        {
+            DebtorId = debtor_id
+        };
+        return await mediator.Send(request);
+    }
+
+    [KernelFunction("get_payment_details")]
+    [Description("Obtiene los detalles de un pago específico, incluyendo las aplicaciones a cuentas por cobrar.")]
+    public async Task<GetPaymentApplicationsByPaymentResponse> Get_Payment_Details(
+        [Description("ID del pago para obtener sus aplicaciones")] int payment_id)
+    {
+        var request = new GetPaymentApplicationsByPaymentRequest
+        {
+            PaymentId = payment_id
+        };
         return await mediator.Send(request);
     }
 }

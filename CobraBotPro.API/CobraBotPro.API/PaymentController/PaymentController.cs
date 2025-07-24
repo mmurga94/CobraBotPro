@@ -1,6 +1,8 @@
 using CobraBotPro.API.PaymentController.Dtos;
 using CobraBotPro.Application.PaymentServices.AddCascadePayment.RequestAndHandler;
 using CobraBotPro.Application.PaymentServices.AddDirectPayment.RequestAndHandler;
+using CobraBotPro.Application.PaymentServices.GetPaymentApplicationsByPayment.RequestAndHandler;
+using CobraBotPro.Application.PaymentServices.GetPaymentsByDebtor.RequestAndHandler;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
@@ -43,5 +45,27 @@ public class PaymentController(IMediator mediator) : ControllerBase
         }
 
         return Ok(result.Data);
+    }
+
+    [HttpGet("{paymentId}/applications")]
+    public async Task<IActionResult> GetPaymentApplications(int paymentId)
+    {
+        var response = await mediator.Send(new GetPaymentApplicationsByPaymentRequest
+        {
+            PaymentId = paymentId
+        });
+
+        return Ok(response);
+    }
+
+    [HttpGet("debtor/{debtorId}")]
+    public async Task<IActionResult> GetPaymentsByDebtor(int debtorId)
+    {
+        var response = await mediator.Send(new GetPaymentsByDebtorRequest
+        {
+            DebtorId = debtorId
+        });
+
+        return Ok(response);
     }
 }
