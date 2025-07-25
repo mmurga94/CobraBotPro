@@ -1,4 +1,5 @@
-﻿using CobraBotPro.Application.AgentServices.ChatService.Models;
+﻿using CobraBotPro.Application.AgentServices;
+using CobraBotPro.Application.AgentServices.ChatService.Models;
 using CobraBotPro.Application.AgentServices.ChatService.RequestAndHandler;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -6,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace CobraBotPro.API.AgentController;
 [Route("api/agent")]
 [ApiController]
-public class AgentController(IMediator mediator)
+public class AgentController(IMediator mediator, IAudioService audioService)
     : ControllerBase
 {
     [HttpPost("chat")]
@@ -17,5 +18,25 @@ public class AgentController(IMediator mediator)
             Message = request
         });
         return chatResponse.Response;
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Post(IFormFile audioFile)
+    {
+        using Stream stream = audioFile.OpenReadStream();
+        string message = await audioService.GetText(stream, audioFile.FileName);
+
+        if (string.IsNullOrEmpty(message))
+        {
+            return BadRequest("Invalid request");
+        }
+
+        ChatRequest request = new()
+        {
+            Message = message
+        };
+
+        ChatResponse chatResponse = await mediator.Send(request);
+        return Ok(chatResponse.Response);
     }
 }

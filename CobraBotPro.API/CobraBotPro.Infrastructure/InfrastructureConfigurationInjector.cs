@@ -5,6 +5,7 @@ using CobraBotPro.Infrastructure.AccountsReceivableManagement;
 using CobraBotPro.Infrastructure.AgentManagement;
 using CobraBotPro.Infrastructure.AgentManagement.Interfaces;
 using CobraBotPro.Infrastructure.AgentManagement.Tools;
+using CobraBotPro.Infrastructure.AudioManagement;
 using CobraBotPro.Infrastructure.DebtorManagement;
 using CobraBotPro.Infrastructure.PaymentManagement;
 using CobraBotPro.Infrastructure.Services;
@@ -14,6 +15,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.SemanticKernel;
+using OpenAI;
+using OpenAI.Audio;
 
 namespace CobraBotPro.Infrastructure;
 
@@ -36,11 +39,19 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<AccountsReceivableTools>();
         services.AddScoped<PaymentTools>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
+        services.AddScoped<IAudioService, AudioService>();
 
+        services.ConfigureKernelPlugins(configuration);
+        services.ConfigureAudioClient(configuration);
 
+        return services;
+    }
+
+    private static void ConfigureKernelPlugins(this IServiceCollection services, IConfiguration configuration)
+    {
         services.AddTransient<Kernel>(sp =>
         {
-            var apiKey = configuration["OpenAI:ApiKey"] 
+            var apiKey = configuration["OpenAI:ApiKey"]
             ?? throw new InvalidOperationException("OpenAI API Key is required");
 
             var kernelBuilder = Kernel.CreateBuilder();
@@ -58,6 +69,16 @@ public static class InfrastructureConfigurationInjector
             kernelBuilder.Plugins.Add(paymentPlugin);
             return kernelBuilder.Build();
         });
-        return services;
+    }
+
+    private static void ConfigureAudioClient(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddSingleton<AudioClient>(provider => 
+        {
+            var apiKey = configuration["OpenAI:ApiKey"]
+            ?? throw new InvalidOperationException("OpenAI API Key is required");
+            OpenAIClient openAIClient = new OpenAIClient(apiKey);
+            return openAIClient.GetAudioClient(LLMModels.whisper1);
+        });
     }
 }
