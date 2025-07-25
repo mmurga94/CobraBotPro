@@ -9,6 +9,7 @@ export function VoiceDashboard() {
   const dashboardState = useAtomValue(dashboardStateAtom)
 
   const renderDashboard = () => {
+    console.log(dashboardState)
     switch (dashboardState.view) {
       case "welcome":
         return <WelcomeView />
