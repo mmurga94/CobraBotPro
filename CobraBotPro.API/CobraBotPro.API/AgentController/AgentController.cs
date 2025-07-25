@@ -31,12 +31,12 @@ public class AgentController(IMediator mediator, IAudioService audioService)
             return BadRequest("Invalid request");
         }
 
-        ChatRequest request = new()
+        EnhancedChatRequest request = new()
         {
             Message = message
         };
 
-        ChatResponse chatResponse = await mediator.Send(request);
-        return Ok(chatResponse.Response);
+        EnhancedChatResponse chatResponse = await mediator.Send(request);
+        return Ok(chatResponse);
     }
 }

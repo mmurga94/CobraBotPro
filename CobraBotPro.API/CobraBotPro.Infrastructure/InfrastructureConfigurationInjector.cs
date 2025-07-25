@@ -17,6 +17,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.SemanticKernel;
 using OpenAI;
 using OpenAI.Audio;
+using OpenAI.Chat;
 
 namespace CobraBotPro.Infrastructure;
 
@@ -40,9 +41,12 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<PaymentTools>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IAudioService, AudioService>();
+        services.AddScoped<IIntentionAnalyzer, IntentionAnalyzer>();
+        services.AddScoped<IDataParser, LLMDataParser>();
 
         services.ConfigureKernelPlugins(configuration);
         services.ConfigureAudioClient(configuration);
+        services.ConfigureAnalysisClient(configuration);
 
         return services;
     }
@@ -79,6 +83,17 @@ public static class InfrastructureConfigurationInjector
             ?? throw new InvalidOperationException("OpenAI API Key is required");
             OpenAIClient openAIClient = new OpenAIClient(apiKey);
             return openAIClient.GetAudioClient(LLMModels.whisper1);
+        });
+    }
+
+    private static void ConfigureAnalysisClient(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddSingleton<ChatClient>(provider => 
+        {
+            var apiKey = configuration["OpenAI:ApiKey"]
+            ?? throw new InvalidOperationException("OpenAI API Key is required");
+            OpenAIClient openAIClient = new OpenAIClient(apiKey);
+            return openAIClient.GetChatClient(LLMModels.Gpt4_1Nano);
         });
     }
 }
