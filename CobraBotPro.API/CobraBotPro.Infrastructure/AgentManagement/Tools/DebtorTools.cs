@@ -13,13 +13,11 @@ public class DebtorTools(IMediator mediator)
     [KernelFunction("create_debtor")]
     [Description("Crea un nuevo deudor.")]
     public async Task<CommandResponse<CreateDebtorResponse>> Create_Debtor(
-          [Description("Nombre del deudor")] string first_Name,
-          [Description("Apellido del deudor")] string last_Name)
+          [Description("Nombre del deudor")] string name)
     {
         var request = new CreateDebtorRequest
         {
-            FirstName = first_Name,
-            LastName = last_Name
+            Name = name
         };
 
         CommandResponse<CreateDebtorResponse> response =  await mediator.Send(request);

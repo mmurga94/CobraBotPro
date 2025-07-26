@@ -13,13 +13,9 @@ internal class DebtorConfiguration : IEntityTypeConfiguration<Debtor>
         builder.Property(d => d.Id)
             .ValueGeneratedOnAdd();
 
-        builder.Property(d => d.FirstName)
+        builder.Property(d => d.Name)
             .IsRequired()
-            .HasMaxLength(20);
-
-        builder.Property(d => d.LastName)
-            .IsRequired()
-            .HasMaxLength(35);
+            .HasMaxLength(55);
 
         builder.Property(d => d.UserId)
             .IsRequired();

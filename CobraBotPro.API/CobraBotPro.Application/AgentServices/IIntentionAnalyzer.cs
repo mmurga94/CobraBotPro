@@ -4,7 +4,7 @@ namespace CobraBotPro.Application.AgentServices;
 
 public interface IIntentionAnalyzer
 {
-    Task<IntentionResult> AnalyzeIntention(string originalMessage, string agentResponse);
+    Task<IntentionResult> AnalyzeIntention(string originalMessage, string agentResponse, string agentAction);
 }
 
 public class IntentionResult

@@ -10,8 +10,7 @@ internal static class Mapper
         return new GetDebtorsByUserResponse
         {
             Id = response.Id,
-            FirstName = response.FirstName,
-            LastName = response.LastName
+            Name = response.Name
         };
     }
 }

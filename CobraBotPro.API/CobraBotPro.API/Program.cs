@@ -1,9 +1,9 @@
+using CobraBotPro.API.Middleware;
+using CobraBotPro.Application.AgentServices;
 using CobraBotPro.Application.UserServices.CreateUser.RequestAndHandler;
 using CobraBotPro.Infrastructure;
-using CobraBotPro.API.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
-
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<CreateUserRequest>());
 builder.Services.ConfigureInfrastructure(builder.Configuration);
 builder.Services.AddControllers();

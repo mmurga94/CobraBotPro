@@ -20,7 +20,7 @@ public class GetPaymentApplicationsByPaymentHandler(IPaymentRepository paymentRe
             PaymentTotalAmount = payment.TotalAmount,
             PaymentDate = payment.PaymentDate,
             PaymentType = payment.Type.ToString(),
-            DebtorName = $"{payment.Debtor.FirstName} {payment.Debtor.LastName}",
+            DebtorName = $"{payment.Debtor.Name}",
             Applications = payment.Applications.Select(app => new PaymentApplicationDto
             {
                 AccountsReceivableId = app.AccountsReceivableId,

@@ -16,15 +16,14 @@ public class CreateDebtorHandler(IDebtorRepository debtorRepository, IUnitOfWork
     {
         IEnumerable<Debtor> existingDebtors = await debtorRepository.GetDebtorsAsync();
 
-        if (DebtorExists(existingDebtors, request.FirstName, request.LastName))
+        if (DebtorExists(existingDebtors, request.Name))
         {
             return CommandResponse.Failure<CreateDebtorResponse>(
                 "A debtor with the same first and last name already exists for this user.");
         }
 
         Result<Debtor,DebtorError> debtorCreateResult = Debtor.Create(
-            firstName: request.FirstName,
-            lastName: request.LastName
+            name: request.Name
             );
 
         if (debtorCreateResult.IsFailure)
@@ -44,8 +43,8 @@ public class CreateDebtorHandler(IDebtorRepository debtorRepository, IUnitOfWork
     }
 
     private bool DebtorExists(
-        IEnumerable<Debtor> existingDebtors, string firstName, string lastName)
+        IEnumerable<Debtor> existingDebtors, string name)
     {
-        return existingDebtors.Any(d => d.FirstName == firstName && d.LastName == lastName);
+        return existingDebtors.Any(d => d.Name == name);
     }
 }

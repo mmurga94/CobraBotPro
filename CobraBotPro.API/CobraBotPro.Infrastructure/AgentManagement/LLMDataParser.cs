@@ -1,5 +1,6 @@
 using CobraBotPro.Application.AgentServices;
 using CobraBotPro.Application.AgentServices.ChatService.Models;
+using OpenAI;
 using OpenAI.Chat;
 using System.Text.Json;
 
@@ -7,9 +8,9 @@ namespace CobraBotPro.Infrastructure.AgentManagement;
 
 internal class LLMDataParser : IDataParser
 {
-    private readonly ChatClient _chatClient;
+    private readonly OpenAIClient _chatClient;
 
-    public LLMDataParser(ChatClient chatClient)
+    public LLMDataParser(OpenAIClient chatClient)
     {
         _chatClient = chatClient;
     }
@@ -18,8 +19,9 @@ internal class LLMDataParser : IDataParser
     {
         try
         {
+            ChatClient chatClient = _chatClient.GetChatClient(LLMModels.Gpt4_1Nano);
             var prompt = CreateParsingPrompt(actionType, agentResponse, originalMessage);
-            var response = await _chatClient.CompleteChatAsync(prompt);
+            var response = await chatClient.CompleteChatAsync(prompt);
             return ParseResponseByActionType(actionType, response.Value.Content[0].Text);
         }
         catch (Exception)

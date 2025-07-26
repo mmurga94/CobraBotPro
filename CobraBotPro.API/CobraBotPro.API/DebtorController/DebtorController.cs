@@ -23,8 +23,7 @@ public class DebtorController(IMediator mediator)
     {
         var result = await mediator.Send(new CreateDebtorRequest
         {
-            FirstName = debtor.FirstName,
-            LastName = debtor.LastName
+            Name = debtor.Name
         });
 
         if (result.IsFailure)

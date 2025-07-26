@@ -11,6 +11,6 @@ internal class ChatHandler(IAgentService chatService, ICurrentUserService curren
     {
         var userId = currentUserService.GetCurrentUserId();
         var agentResponse = await chatService.ProcessRequest(request.Message, userId);
-        return new ChatResponse { Response = agentResponse.Response };
+        return new ChatResponse { Response = agentResponse?.Response ??  string.Empty };
     }
 }

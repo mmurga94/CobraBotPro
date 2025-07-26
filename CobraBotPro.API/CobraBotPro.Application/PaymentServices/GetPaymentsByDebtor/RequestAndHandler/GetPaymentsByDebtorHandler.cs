@@ -28,7 +28,7 @@ public class GetPaymentsByDebtorHandler(IPaymentRepository paymentRepository)
         return new GetPaymentsByDebtorResponse
         {
             DebtorId = request.DebtorId,
-            DebtorName = $"{firstPayment.Debtor.FirstName} {firstPayment.Debtor.LastName}",
+            DebtorName = $"{firstPayment.Debtor.Name}",
             Payments = paymentsList.Select(payment => new PaymentSummaryDto
             {
                 PaymentId = payment.Id,

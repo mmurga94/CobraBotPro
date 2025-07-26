@@ -1,26 +1,36 @@
 using CobraBotPro.Application.AgentServices;
 using CobraBotPro.Application.AgentServices.ChatService.Models;
+using OpenAI;
 using OpenAI.Chat;
+using System.ClientModel;
 using System.Text.Json;
 
 namespace CobraBotPro.Infrastructure.AgentManagement;
 
 internal class IntentionAnalyzer : IIntentionAnalyzer
 {
-    private readonly ChatClient _chatClient;
+    private readonly OpenAIClient _chatClient;
 
-    public IntentionAnalyzer(ChatClient chatClient)
+    public IntentionAnalyzer(OpenAIClient chatClient)
     {
         _chatClient = chatClient;
     }
 
-    public async Task<IntentionResult> AnalyzeIntention(string originalMessage, string agentResponse)
+    public async Task<IntentionResult> AnalyzeIntention(string originalMessage, string agentResponse, string agentAction)
     {
         try
         {
-            var prompt = CreateAnalysisPrompt(originalMessage, agentResponse);
-            var response = await _chatClient.CompleteChatAsync(prompt);
-            return ParseIntentionResponse(response.Value.Content[0].Text);
+            var prompt = CreateAnalysisPrompt(originalMessage, agentResponse, agentAction);
+            var response = await CompleteChatAsync(prompt, LLMModels.Gpt4_1Nano);
+            IntentionResult intentionResult = ParseIntentionResponse(response.Value.Content[0].Text);
+
+            if(intentionResult.Type == ActionType.ACCION_NO_IDENTIFICADA || intentionResult.Confidence < 0.8)
+            {
+                response = await CompleteChatAsync(prompt, LLMModels.Gpt4_1Mini);
+                intentionResult = ParseIntentionResponse(response.Value.Content[0].Text);
+            }
+
+            return intentionResult;
         }
         catch (Exception)
         {
@@ -33,26 +43,54 @@ internal class IntentionAnalyzer : IIntentionAnalyzer
         }
     }
 
-    private string CreateAnalysisPrompt(string originalMessage, string agentResponse)
+    private string CreateAnalysisPrompt(string originalMessage, string agentResponse, string agentAction)
     {
-        return $@"Usuario pidió: ""{originalMessage}""
-Asistente respondió: ""{agentResponse}""
+        return $@"
+Eres un clasificador de intenciones para CobrabotPro.
+Devuelve SOLO un JSON con ""intention"" y ""confidence"" (0‑1).
 
-Analiza cuál era la INTENCIÓN PRINCIPAL del usuario (no las operaciones técnicas que se ejecutaron).
+### Usuario
+""{originalMessage}""
 
-Opciones disponibles:
-- CONSULTAR_DEUDORES: Quería ver/listar sus deudores
-- CONSULTAR_DEUDAS: Quería ver deudas específicas o todas las deudas
-- CREAR_DEUDA: Quería agregar una nueva deuda a un deudor existente
-- CREAR_DEUDOR: Quería registrar un nuevo deudor únicamente
-- REGISTRAR_PAGO: Quería registrar un pago
-- CREAR_DEUDOR_Y_DEUDA: Quería crear un deudor nuevo Y asignarle una deuda
-- CONSULTAR_PAGOS: Quería ver información de pagos
-- DATA_RETRIEVED: Solo consultó información general
-- ERROR: Hubo algún problema o error
+### Respuesta del asistente
+""{agentResponse}""
 
-Responde ÚNICAMENTE con un JSON válido en este formato:
-{{""intention"": ""CREAR_DEUDA"", ""confidence"": 0.95}}";
+### Acción ejecutada
+""{agentAction}""
+
+### Opciones
+- CONSULTAR_DEUDORES
+- CONSULTAR_DEUDAS
+- CREAR_DEUDA
+- CREAR_DEUDOR
+- REGISTRAR_PAGO
+- CREAR_DEUDOR_Y_DEUDA
+- CONSULTAR_PAGOS
+- DATA_RETRIEVED
+- ACCION_NO_IDENTIFICADA
+- ERROR
+
+### Ejemplos
+1. Usuario: ""Apunta 40 soles a Carlos por almuerzo""
+   {{""intention"":""CREAR_DEUDA"",""confidence"":0.95}}
+2. Usuario: ""Carlos abonó 10 soles de su deuda""
+   {{""intention"":""REGISTRAR_PAGO"",""confidence"":0.95}}
+
+### Formato de salida
+{{""intention"":""<OPCION>"",""confidence"":0.9}}";
+    }
+
+    private async Task<ClientResult<ChatCompletion>> CompleteChatAsync(string prompt, string model)
+    {
+        ChatClient client = _chatClient.GetChatClient(model);
+
+        var opts = new ChatCompletionOptions
+        {
+            Temperature = 0,
+            MaxOutputTokenCount = 64,
+        };
+
+        return await client.CompleteChatAsync([prompt], opts);
     }
 
 
