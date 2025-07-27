@@ -1,6 +1,6 @@
 import { DollarSign } from "lucide-react"
-import { Card, CardContent } from "../../../shared/components/ui/card"
-import { Avatar, AvatarFallback } from "../../../shared/components/ui/avatar"
+import { Card, CardContent } from "../../../../shared/components/ui/card"
+import { Avatar, AvatarFallback } from "../../../../shared/components/ui/avatar"
 
 interface DebtRegistrationCardProps {
   name: string

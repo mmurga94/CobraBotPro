@@ -2,19 +2,16 @@ import { useAtomValue } from 'jotai'
 import { dashboardStateAtom } from '../atoms'
 import { WelcomeView } from './WelcomeView'
 import { ProcessingView } from './ProcessingView'
-import { PersonDebtsView } from './PersonDebtsView'
-import { SummaryView } from './SummaryView'
 import { VoiceButton } from './VoiceButton'
-import { DebtRegistrationCard } from '../../debtors/components/DebtRegistrationCard'
 import { MessageView } from './MessageView/MessageView'
 import { messageViewAtom } from './MessageView/atom'
 
 export function VoiceDashboard() {
   const dashboardState = useAtomValue(dashboardStateAtom)
   const MessageViewState = useAtomValue(messageViewAtom)
-
+  console.log(dashboardState)
   const renderDashboard = () => {
-    console.log(dashboardState)
+
     switch (dashboardState.view) {
       case "mas-informacion":
         return <MessageView message={MessageViewState.message} />
@@ -24,21 +21,6 @@ export function VoiceDashboard() {
 
       case "processing":
         return <ProcessingView />
-
-      case "register":
-        return (
-          <DebtRegistrationCard
-            name={dashboardState.data?.name ?? ""}
-            amount={dashboardState.data?.amount}
-            description={dashboardState.data?.description ?? ""}
-          />
-        )
-
-      case "person_debts":
-        return <PersonDebtsView />
-
-      case "summary":
-        return <SummaryView />
 
       default:
         return <WelcomeView />

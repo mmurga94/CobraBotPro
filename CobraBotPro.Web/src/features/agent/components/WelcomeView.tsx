@@ -1,10 +1,10 @@
 import { User, DollarSign } from "lucide-react"
 import { useAtomValue } from 'jotai'
-import { mockDebtorsAtom } from '../atoms'
+import { DebtorsAtom } from '../atoms'
 
 export function WelcomeView() {
-  const debtors = useAtomValue(mockDebtorsAtom)
-  
+  const debtors = useAtomValue(DebtorsAtom)
+
   const uniqueDebtors = [...new Set(debtors.map((d) => d.name))]
   const totalAmount = debtors.reduce((sum, d) => sum + d.amount, 0)
 
