@@ -1,5 +1,4 @@
 using CobraBotPro.Application.AgentServices.ChatService.Models;
-using CobraBotPro.Application.AgentServices.Models;
 using CobraBotPro.Application.Services;
 using MediatR;
 

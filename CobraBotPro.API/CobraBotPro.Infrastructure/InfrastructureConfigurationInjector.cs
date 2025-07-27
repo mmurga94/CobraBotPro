@@ -43,8 +43,6 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<PaymentTools>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IAudioService, AudioService>();
-        services.AddScoped<IIntentionAnalyzer, IntentionAnalyzer>();
-        services.AddScoped<IDataParser, LLMDataParser>();
         services.AddHttpClient<IAudioService, AudioService>();
 
         services.ConfigureKernelPlugins(configuration);
