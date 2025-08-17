@@ -1,12 +1,10 @@
 import { User, DollarSign } from "lucide-react"
-import { useAtomValue } from 'jotai'
-import { DebtorsAtom } from '../atoms'
 
 export function WelcomeView() {
-  const debtors = useAtomValue(DebtorsAtom)
+  const debtors: any[] = []
 
-  const uniqueDebtors = [...new Set(debtors.map((d) => d.name))]
-  const totalAmount = debtors.reduce((sum, d) => sum + d.amount, 0)
+  const uniqueDebtors = [...new Set(debtors.map((d: any) => d.name))]
+  const totalAmount = debtors.reduce((sum: any, d: any) => sum + d.amount, 0)
 
   return (
     <div className="flex items-center justify-center h-full">

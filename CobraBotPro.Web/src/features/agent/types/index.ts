@@ -6,5 +6,6 @@ export interface DashboardData {
 
 export interface EnhancedChatResponse {
   speechText: string,
+  speech: string,
   success: boolean
 }

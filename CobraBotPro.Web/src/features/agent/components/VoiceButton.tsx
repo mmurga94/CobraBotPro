@@ -24,7 +24,7 @@ export function VoiceButton() {
       return
     }
 
-    setMessageView({ message: response.speechText })
+    setMessageView({ message: response.speechText, speech: response.speech })
     setDashboardState({ view: "mas-informacion" })
   }
 

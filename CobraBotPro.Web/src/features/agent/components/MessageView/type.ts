@@ -1,1 +1,6 @@
-export interface messageViewState { message: string } 
+export interface messageViewState {
+  message: string
+  speech: string
+  audioEnabled?: boolean
+  autoPlay?: boolean
+} 

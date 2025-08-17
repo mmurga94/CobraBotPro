@@ -1,10 +1,13 @@
 import { JotaiProvider } from './app/providers/JotaiProvider'
-import { VoiceDashboard } from './features/agent/components/VoiceDashboard'
+import { AuthProvider } from './app/providers/AuthProvider'
+import { AppRouter } from './app/router/AppRouter'
 
 function App() {
   return (
     <JotaiProvider>
-      <VoiceDashboard />
+      <AuthProvider>
+        <AppRouter />
+      </AuthProvider>
     </JotaiProvider>
   )
 }
