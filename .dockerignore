@@ -1,11 +1,6 @@
 .git
-.github
-**/bin
-**/obj
-**/*.user
-**/*.swp
-**/*.suo
-**/*.pdb
-node_modules
-.vscode
-.idea
+**/bin/
+**/obj/
+**/.vs/
+**/.idea/
+**/*Secrets*.json
