@@ -7,15 +7,15 @@ public class CurrentUserService(IHttpContextAccessor httpContextAccessor) : ICur
 {
     private const string UserIdContextKey = "UserId";
 
-    public int GetCurrentUserId()
+    public Guid GetCurrentUserId()
     {
         var httpContext = httpContextAccessor.HttpContext;
         
-        if (httpContext?.Items.TryGetValue(UserIdContextKey, out var userIdObj) == true && userIdObj is int userId)
+        if (httpContext?.Items.TryGetValue(UserIdContextKey, out var userIdObj) == true && userIdObj is Guid userId)
         {
             return userId;
         }
 
-        throw new UnauthorizedAccessException("User ID not found in request context. Ensure X-User-Id header is provided.");
+        throw new UnauthorizedAccessException("User ID not found in request context. Ensure user is authenticated with a valid JWT token containing user ID claims.");
     }
 }

@@ -7,18 +7,50 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace CobraBotPro.Infrastructure.Migrations
 {
     /// <inheritdoc />
-    public partial class addPayments : Migration
+    public partial class initDb : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropColumn(
-                name: "AmountPaid",
-                table: "AccountsReceivables");
+            migrationBuilder.CreateTable(
+                name: "Debtors",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    Name = table.Column<string>(type: "character varying(55)", maxLength: 55, nullable: false),
+                    UserId = table.Column<Guid>(type: "uuid", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Debtors", x => x.Id);
+                });
 
-            migrationBuilder.DropColumn(
-                name: "Paid",
-                table: "AccountsReceivables");
+            migrationBuilder.CreateTable(
+                name: "AccountsReceivables",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    UserId = table.Column<Guid>(type: "uuid", nullable: false),
+                    DebtorId = table.Column<int>(type: "integer", nullable: false),
+                    Description = table.Column<string>(type: "character varying(60)", maxLength: 60, nullable: false),
+                    Amount = table.Column<decimal>(type: "numeric", nullable: false),
+                    AmountPaid = table.Column<decimal>(type: "numeric", nullable: false),
+                    Paid = table.Column<bool>(type: "boolean", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    DueDate = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_AccountsReceivables", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_AccountsReceivables_Debtors_DebtorId",
+                        column: x => x.DebtorId,
+                        principalTable: "Debtors",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
 
             migrationBuilder.CreateTable(
                 name: "Payments",
@@ -26,7 +58,7 @@ namespace CobraBotPro.Infrastructure.Migrations
                 {
                     Id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    UserId = table.Column<int>(type: "integer", nullable: false),
+                    UserId = table.Column<Guid>(type: "uuid", nullable: false),
                     DebtorId = table.Column<int>(type: "integer", nullable: false),
                     TotalAmount = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false),
                     PaymentDate = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
@@ -49,7 +81,7 @@ namespace CobraBotPro.Infrastructure.Migrations
                 {
                     Id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    UserId = table.Column<int>(type: "integer", nullable: false),
+                    UserId = table.Column<Guid>(type: "uuid", nullable: false),
                     PaymentId = table.Column<int>(type: "integer", nullable: false),
                     AccountsReceivableId = table.Column<int>(type: "integer", nullable: false),
                     AmountApplied = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false),
@@ -71,6 +103,16 @@ namespace CobraBotPro.Infrastructure.Migrations
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_AccountsReceivables_DebtorId",
+                table: "AccountsReceivables",
+                column: "DebtorId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_AccountsReceivables_UserId",
+                table: "AccountsReceivables",
+                column: "UserId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_PaymentApplications_AccountsReceivableId",
@@ -110,21 +152,13 @@ namespace CobraBotPro.Infrastructure.Migrations
                 name: "PaymentApplications");
 
             migrationBuilder.DropTable(
+                name: "AccountsReceivables");
+
+            migrationBuilder.DropTable(
                 name: "Payments");
 
-            migrationBuilder.AddColumn<decimal>(
-                name: "AmountPaid",
-                table: "AccountsReceivables",
-                type: "numeric",
-                nullable: false,
-                defaultValue: 0m);
-
-            migrationBuilder.AddColumn<bool>(
-                name: "Paid",
-                table: "AccountsReceivables",
-                type: "boolean",
-                nullable: false,
-                defaultValue: false);
+            migrationBuilder.DropTable(
+                name: "Debtors");
         }
     }
 }

@@ -12,7 +12,7 @@ internal class AgentService(
     IChatHistoryOptimizer chatHistoryOptimizer) : IAgentService
 {
     private readonly IChatCompletionService ChatCompletionService = kernel.GetRequiredService<IChatCompletionService>();
-    public async Task<AgentResponse> ProcessRequest(string message, int userId)
+    public async Task<AgentResponse> ProcessRequest(string message, Guid userId)
     {
         try
         {
@@ -26,8 +26,8 @@ Eres el asistente de CobrabotPro.
 
 REGLAS
 1. Si la instrucción no es clara o faltan datos para usar tus herramientas, pregunta breve para aclarar.
-2. Antes de ejecutar cualquier acción para crear, confirma al usuario en una frase lo que vas a realizar.
-3. Para leer no pidas permiso, si te dicen registrar a Miguel 30 soles, mira si miguel existe, no preguntes si existe.
+2. Antes de ejecutar cualquier acción para crear o registrar algo como un deudor, pago o deuda, etc. confirma al usuario en una frase lo que vas a realizar y los datos a registrar.
+3. Para leer datos no pidas permiso o preguntes, si te dicen registrar a Miguel 30 soles, y tienes que buscar si miguel existe, buscalo y no preguntes si existe.
 4. No muestres detalles tecnicos como el ID.
 5. Muestra en un formato amigable y profesional, como si fuera un mensaje de WhatsApp.
 ";

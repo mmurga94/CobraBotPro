@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace CobraBotPro.Infrastructure.Migrations
 {
     [DbContext(typeof(CobraBotProDbContext))]
-    [Migration("20250725225712_removeLastName")]
-    partial class removeLastName
+    [Migration("20250816051203_initDb")]
+    partial class initDb
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -38,12 +38,10 @@ namespace CobraBotPro.Infrastructure.Migrations
                         .HasMaxLength(55)
                         .HasColumnType("character varying(55)");
 
-                    b.Property<int>("UserId")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("UserId");
 
                     b.ToTable("Debtors", (string)null);
                 });
@@ -79,8 +77,8 @@ namespace CobraBotPro.Infrastructure.Migrations
                     b.Property<bool>("Paid")
                         .HasColumnType("boolean");
 
-                    b.Property<int>("UserId")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
@@ -113,8 +111,8 @@ namespace CobraBotPro.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<int>("UserId")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
@@ -148,8 +146,8 @@ namespace CobraBotPro.Infrastructure.Migrations
                     b.Property<int>("PaymentId")
                         .HasColumnType("integer");
 
-                    b.Property<int>("UserId")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
@@ -162,59 +160,11 @@ namespace CobraBotPro.Infrastructure.Migrations
                     b.ToTable("PaymentApplications", (string)null);
                 });
 
-            modelBuilder.Entity("CobraBotPro.Domain.Entities.User", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<string>("FirstName")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
-
-                    b.Property<string>("LastName")
-                        .IsRequired()
-                        .HasMaxLength(35)
-                        .HasColumnType("character varying(35)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Email")
-                        .IsUnique();
-
-                    b.ToTable("Users", (string)null);
-                });
-
-            modelBuilder.Entity("CobraBotPro.Domain.DebtorAggregate.Debtor", b =>
-                {
-                    b.HasOne("CobraBotPro.Domain.Entities.User", "User")
-                        .WithMany("Debtors")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("User");
-                });
-
             modelBuilder.Entity("CobraBotPro.Domain.Entities.AccountsReceivable", b =>
                 {
                     b.HasOne("CobraBotPro.Domain.DebtorAggregate.Debtor", null)
                         .WithMany("AccountsReceivables")
                         .HasForeignKey("DebtorId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("CobraBotPro.Domain.Entities.User", null)
-                        .WithMany("AccountsReceivables")
-                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -262,13 +212,6 @@ namespace CobraBotPro.Infrastructure.Migrations
             modelBuilder.Entity("CobraBotPro.Domain.Entities.Payment", b =>
                 {
                     b.Navigation("Applications");
-                });
-
-            modelBuilder.Entity("CobraBotPro.Domain.Entities.User", b =>
-                {
-                    b.Navigation("AccountsReceivables");
-
-                    b.Navigation("Debtors");
                 });
 #pragma warning restore 612, 618
         }

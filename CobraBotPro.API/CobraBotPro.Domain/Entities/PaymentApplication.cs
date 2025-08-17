@@ -8,7 +8,7 @@ public class PaymentApplication : IHasUserId
 
     public int Id { get; private set; }
     
-    public int UserId { get; set; }
+    public Guid UserId { get; set; }
     
     public int PaymentId { get; private set; }
     

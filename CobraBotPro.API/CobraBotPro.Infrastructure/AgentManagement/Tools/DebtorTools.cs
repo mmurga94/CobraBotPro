@@ -10,9 +10,9 @@ using System.ComponentModel;
 namespace CobraBotPro.Infrastructure.AgentManagement.Tools;
 public class DebtorTools(IMediator mediator)
 {
-    [KernelFunction("create_debtor")]
+    [KernelFunction("add_debtor")]
     [Description("Crea un nuevo deudor.")]
-    public async Task<CommandResponse<CreateDebtorResponse>> Create_Debtor(
+    public async Task<CommandResponse<CreateDebtorResponse>> Add_Debtor(
           [Description("Nombre del deudor")] string name)
     {
         var request = new CreateDebtorRequest

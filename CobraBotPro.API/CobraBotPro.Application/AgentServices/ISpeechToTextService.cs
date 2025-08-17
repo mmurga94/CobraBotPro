@@ -1,5 +1,5 @@
 ﻿namespace CobraBotPro.Application.AgentServices;
-public interface IAudioService
+public interface ISpeechToTextService
 {
     Task<string> GetText(Stream audioFile, string fileName);
 }

@@ -10,7 +10,7 @@ public class Payment : IHasUserId
 
     public int Id { get; private set; }
     
-    public int UserId { get; set; }
+    public Guid UserId { get; set; }
     
     public int DebtorId { get; private set; }
     

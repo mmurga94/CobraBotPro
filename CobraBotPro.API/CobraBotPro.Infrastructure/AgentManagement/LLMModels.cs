@@ -7,4 +7,6 @@ internal static class LLMModels
     internal const string o4Mini = "o4-mini";
     internal const string whisper1 = "whisper-1";
     internal const string whisper3large = "whisper-v3-turbo";
+    internal const string gpt5_mini = "gpt-5-mini";
+    internal const string gpt5_nano = "gpt-5-nano";
 }

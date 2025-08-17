@@ -24,7 +24,7 @@ public class CreateDebtorHandler(IDebtorRepository debtorRepository, IUnitOfWork
 
         Result<Debtor,DebtorError> debtorCreateResult = Debtor.Create(
             name: request.Name
-            );
+        );
 
         if (debtorCreateResult.IsFailure)
         {

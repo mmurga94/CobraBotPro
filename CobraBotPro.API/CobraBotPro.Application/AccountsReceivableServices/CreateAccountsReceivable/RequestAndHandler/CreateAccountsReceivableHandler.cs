@@ -9,25 +9,14 @@ using MediatR;
 namespace CobraBotPro.Application.AccountsReceivableServices.CreateAccountsReceivable.RequestAndHandler;
 
 public class CreateAccountsReceivableHandler(
-    IAccountsReceivableRepository accountsReceivableRepository, 
-    IUserRepository userRepository,
+    IAccountsReceivableRepository accountsReceivableRepository,
     IDebtorRepository debtorRepository,
-    IUnitOfWork unitOfWork,
-    ICurrentUserService currentUserService)
+    IUnitOfWork unitOfWork)
     : IRequestHandler<CreateAccountsReceivableRequest, CommandResponse<CreateAccountReceivableResponse>>
 {
     public async Task<CommandResponse<CreateAccountReceivableResponse>> Handle(
         CreateAccountsReceivableRequest request, CancellationToken cancellationToken)
     {
-        var userId = currentUserService.GetCurrentUserId();
-        
-        User? user = await userRepository.GetUserByIdAsync(userId);
-
-        if(user is null)
-        {
-            return CommandResponse.Failure<CreateAccountReceivableResponse>("User doesn't exists");
-        }
-
         Debtor? debtor = await debtorRepository.GetDebtorByIdAync(request.DebtorId);
 
         if(debtor is null)

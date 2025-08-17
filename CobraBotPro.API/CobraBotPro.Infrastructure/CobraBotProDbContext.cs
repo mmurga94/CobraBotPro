@@ -9,8 +9,6 @@ namespace CobraBotPro.Infrastructure;
 public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options, ICurrentUserService currentUserService)
     : DbContext(options)
 {
-    public DbSet<User> Users { get; set; }
-
     public DbSet<Debtor> Debtors { get; set; }
 
     public DbSet<AccountsReceivable> AccountsReceivables { get; set; }

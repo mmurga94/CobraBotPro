@@ -8,7 +8,7 @@ public class GetAccountsReceivableByUserResponse
     public int Id { get; set; }
 
     [property: JsonPropertyName("user_id")]
-    public int UserId { get; set; }
+    public Guid UserId { get; set; }
 
     [property: JsonPropertyName("debtor_id")]
     public int DebtorId { get; set; }

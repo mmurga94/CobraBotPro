@@ -7,7 +7,8 @@ namespace CobraBotPro.Application.AgentServices.ChatService.RequestAndHandler;
 
 internal class EnhancedChatHandler(
     IAgentService agentService,
-    ICurrentUserService currentUserService)
+    ICurrentUserService currentUserService,
+    IInterpreterService interpreterService)
     : IRequestHandler<EnhancedChatRequest, EnhancedChatResponse>
 {
     public async Task<EnhancedChatResponse> Handle(EnhancedChatRequest request, CancellationToken cancellationToken)
@@ -18,10 +19,13 @@ internal class EnhancedChatHandler(
 
             AgentResponse agentResult = await agentService.ProcessRequest(request.Message, userId);
 
+            string speechText = await interpreterService.GetTextToSpeech(agentResult.Response);
+
             return new EnhancedChatResponse
             {
                 SpeechText = agentResult.Response,
-                Success = agentResult.Success
+                Success = agentResult.Success,
+                Speech = speechText,
             };
         }
         catch (Exception)

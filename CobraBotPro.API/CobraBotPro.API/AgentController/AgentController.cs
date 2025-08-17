@@ -2,12 +2,14 @@
 using CobraBotPro.Application.AgentServices.ChatService.Models;
 using CobraBotPro.Application.AgentServices.ChatService.RequestAndHandler;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CobraBotPro.API.AgentController;
 [Route("api/agent")]
 [ApiController]
-public class AgentController(IMediator mediator, IAudioService audioService)
+[Authorize]
+public class AgentController(IMediator mediator, ISpeechToTextService audioService)
     : ControllerBase
 {
     [HttpPost("chat")]

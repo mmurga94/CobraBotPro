@@ -12,9 +12,9 @@ using System.ComponentModel;
 namespace CobraBotPro.Infrastructure.AgentManagement.Tools;
 public class AccountsReceivableTools(IMediator mediator)
 {
-    [KernelFunction("create_accounts_receivable")]
-    [Description("Crea una nueva cuenta por cobrar para un deudor.")]
-    public async Task<CommandResponse<CreateAccountReceivableResponse>> Create_Accounts_Receivable(
+    [KernelFunction("add_accounts_receivable")]
+    [Description("Registra una nueva cuenta por cobrar para un deudor.")]
+    public async Task<CommandResponse<CreateAccountReceivableResponse>> Add_Accounts_Receivable(
           [Description("ID del deudor")] int debtorId,
           [Description("Monto de la deuda")] decimal amount,
           [Description("Descripción")] string description,

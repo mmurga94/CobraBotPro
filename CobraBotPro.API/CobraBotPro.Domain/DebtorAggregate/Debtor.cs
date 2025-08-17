@@ -17,9 +17,7 @@ public class Debtor : IHasUserId
 
     public string Name { get; private set; }
 
-    public int UserId { get; set; }
-
-    public User User { get; private set; } = null!;
+    public Guid UserId { get; set; }
 
     public IReadOnlyCollection<AccountsReceivable> AccountsReceivables => _accountsReceivables.AsReadOnly();
 

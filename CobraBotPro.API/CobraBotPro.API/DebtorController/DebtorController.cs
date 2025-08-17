@@ -3,12 +3,14 @@ using CobraBotPro.Application.DebtorServices.CreateDebtor.RequestAndHandler;
 using CobraBotPro.Application.DebtorServices.GetDebtorsByUser.Models;
 using CobraBotPro.Application.DebtorServices.GetDebtorsByUser.RequestAndHandler;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CobraBotPro.API.DebtorController;
 
 [Route("api/debtors")]
 [ApiController]
+[Authorize]
 public class DebtorController(IMediator mediator)
     : ControllerBase
 {

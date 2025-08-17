@@ -20,11 +20,6 @@ internal class DebtorConfiguration : IEntityTypeConfiguration<Debtor>
         builder.Property(d => d.UserId)
             .IsRequired();
 
-        builder.HasOne(d => d.User)
-            .WithMany(u => u.Debtors)
-            .HasForeignKey(d => d.UserId)
-            .OnDelete(DeleteBehavior.Cascade);
-
         builder.HasMany(d => d.AccountsReceivables)
             .WithOne()
             .HasForeignKey(ar => ar.DebtorId)

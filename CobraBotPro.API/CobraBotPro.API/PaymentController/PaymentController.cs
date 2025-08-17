@@ -4,12 +4,14 @@ using CobraBotPro.Application.PaymentServices.AddDirectPayment.RequestAndHandler
 using CobraBotPro.Application.PaymentServices.GetPaymentApplicationsByPayment.RequestAndHandler;
 using CobraBotPro.Application.PaymentServices.GetPaymentsByDebtor.RequestAndHandler;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CobraBotPro.API.PaymentController;
 
 [Route("api/payments")]
 [ApiController]
+[Authorize]
 public class PaymentController(IMediator mediator) : ControllerBase
 {
     [HttpPost("cascade")]

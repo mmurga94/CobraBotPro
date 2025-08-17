@@ -1,13 +1,12 @@
 ﻿using CobraBotPro.Application.AgentServices;
 using CobraBotPro.Infrastructure.AgentManagement;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Options;
 using System.Net.Http.Headers;
 using System.Text.Json;
 
 namespace CobraBotPro.Infrastructure.AudioManagement;
-internal class AudioService(HttpClient httpClient, IConfiguration configuration) 
-    : IAudioService
+internal class SpeechToTextService(HttpClient httpClient, IConfiguration configuration) 
+    : ISpeechToTextService
 {
     private readonly string apiKey = configuration["Whisper:ApiKey"] ?? throw new InvalidOperationException("Whisper API Key is required");
     private readonly string endpoint = configuration["Whisper:Endpoint"] ?? throw new InvalidOperationException("Whisper Endpoint Key is required");

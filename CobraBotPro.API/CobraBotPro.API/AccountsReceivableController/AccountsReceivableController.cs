@@ -5,12 +5,14 @@ using CobraBotPro.Application.AccountsReceivableServices.GetAccountsReceivableBy
 using CobraBotPro.Application.AccountsReceivableServices.GetAccountsReceivableByUser.Models;
 using CobraBotPro.Application.AccountsReceivableServices.GetAccountsReceivableByUser.RequestAndHandler;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CobraBotPro.API.AccountsReceivableController;
 
 [Route("api/accounts-receivable")]
 [ApiController]
+[Authorize]
 public class AccountsReceivableController(IMediator mediator)
     : ControllerBase
 {

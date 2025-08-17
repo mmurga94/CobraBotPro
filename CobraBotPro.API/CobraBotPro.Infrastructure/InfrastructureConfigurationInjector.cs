@@ -10,15 +10,12 @@ using CobraBotPro.Infrastructure.DebtorManagement;
 using CobraBotPro.Infrastructure.PaymentManagement;
 using CobraBotPro.Infrastructure.Services;
 using CobraBotPro.Infrastructure.UnitOfWorkManagement;
-using CobraBotPro.Infrastructure.UserManagement;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using Microsoft.SemanticKernel;
 using OpenAI;
 using OpenAI.Audio;
-using OpenAI.Chat;
 
 
 namespace CobraBotPro.Infrastructure;
@@ -30,7 +27,6 @@ public static class InfrastructureConfigurationInjector
         services.AddDbContext<CobraBotProDbContext>(options =>
             options.UseNpgsql(configuration.GetConnectionString("db")));
 
-        services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IDebtorRepository, DebtorRepository>();
         services.AddScoped<IAccountsReceivableRepository, AccountsReceivableRepository>();
         services.AddScoped<IPaymentRepository, PaymentRepository>();
@@ -42,8 +38,9 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<AccountsReceivableTools>();
         services.AddScoped<PaymentTools>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
-        services.AddScoped<IAudioService, AudioService>();
-        services.AddHttpClient<IAudioService, AudioService>();
+        services.AddScoped<ISpeechToTextService, SpeechToTextService>();
+        services.AddScoped<IInterpreterService, InterpreterService>();
+        services.AddHttpClient<ISpeechToTextService, SpeechToTextService>();
 
         services.ConfigureKernelPlugins(configuration);
         services.ConfigureAudioClient(configuration);
@@ -60,7 +57,7 @@ public static class InfrastructureConfigurationInjector
             ?? throw new InvalidOperationException("OpenAI API Key is required");
 
             var kernelBuilder = Kernel.CreateBuilder();
-            kernelBuilder.AddOpenAIChatCompletion(LLMModels.o4Mini, apiKey);
+            kernelBuilder.AddOpenAIChatCompletion(LLMModels.Gpt4_1Mini, apiKey);
 
             var debtorPlugin = KernelPluginFactory.CreateFromType<DebtorTools>(
                              serviceProvider: sp);
