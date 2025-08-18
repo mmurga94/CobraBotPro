@@ -23,6 +23,13 @@ builder.Services.AddAuthentication().AddJwtBearer(options =>
     };
 });
 
+string allowedOrigin = builder.Configuration["FrontendOrigin"] ?? string.Empty;
+builder.Services.AddCors(o => o.AddPolicy("frontendOnly", p =>
+    p.WithOrigins(allowedOrigin)
+     .AllowAnyHeader()
+     .AllowAnyMethod()
+));
+
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
@@ -34,6 +41,8 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
+
+app.UseCors("FrontendOrigin");
 
 app.UseHttpsRedirection();
 
