@@ -42,7 +42,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.UseCors("FrontendOrigin");
+app.UseCors("frontendOnly");
 
 app.UseHttpsRedirection();
 
