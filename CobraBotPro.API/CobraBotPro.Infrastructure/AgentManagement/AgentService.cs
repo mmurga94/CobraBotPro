@@ -8,8 +8,7 @@ using Microsoft.SemanticKernel.Connectors.OpenAI;
 namespace CobraBotPro.Infrastructure.AgentManagement;
 internal class AgentService(
     Kernel kernel,
-    IChatHistoryService chatHistoryService,
-    IChatHistoryOptimizer chatHistoryOptimizer) : IAgentService
+    IChatHistoryService chatHistoryService) : IAgentService
 {
     private readonly IChatCompletionService ChatCompletionService = kernel.GetRequiredService<IChatCompletionService>();
     public async Task<AgentResponse> ProcessRequest(string message, Guid userId)
@@ -33,7 +32,7 @@ REGLAS
 ";
 
             string sessionId = $"user-{userId}";
-            ChatHistory history = chatHistoryService.GetOrCreateHistory(sessionId);
+            ChatHistory history = await chatHistoryService.GetOrCreateHistoryAsync(sessionId);
 
             // Solo agregar system message si es nueva conversación
             if (history.Count == 0)
@@ -44,12 +43,9 @@ REGLAS
             // Agregar mensaje del usuario
             history.AddUserMessage(message);
 
-            // Reducir historial si es necesario
-            ChatHistory optimizedHistory = chatHistoryOptimizer.ReduceHistory(history);
-
             // Optimizado: usar respuesta directa en lugar de streaming
             ChatMessageContent result = await ChatCompletionService
-                .GetChatMessageContentAsync(optimizedHistory, executionSettings, kernel: kernel);
+                .GetChatMessageContentAsync(history, executionSettings, kernel: kernel);
 
             AgentResponse responseContent = new() { Response = result.Content ?? string.Empty, Success = true};
 
