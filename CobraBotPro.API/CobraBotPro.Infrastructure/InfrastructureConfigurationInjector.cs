@@ -33,7 +33,6 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IAgentService, AgentService>();
         services.AddSingleton<IChatHistoryService, ChatHistoryService>();
-        services.AddSingleton<IChatHistoryOptimizer, ChatHistoryReducer>();
         services.AddScoped<DebtorTools>();
         services.AddScoped<AccountsReceivableTools>();
         services.AddScoped<PaymentTools>();
