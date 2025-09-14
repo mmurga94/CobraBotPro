@@ -120,3 +120,7 @@ src/.vs/config/applicationhost.config
 
 # Api
 appsettings.Development.json
+
+# Docker Compose local secrets
+.env
+docker-compose.yml

@@ -32,8 +32,8 @@ REGLAS
 5. Muestra en un formato amigable y profesional, como si fuera un mensaje de WhatsApp.
 ";
 
-            var sessionId = $"user-{userId}";
-            var history = chatHistoryService.GetOrCreateHistory(sessionId);
+            string sessionId = $"user-{userId}";
+            ChatHistory history = chatHistoryService.GetOrCreateHistory(sessionId);
 
             // Solo agregar system message si es nueva conversación
             if (history.Count == 0)
@@ -45,10 +45,10 @@ REGLAS
             history.AddUserMessage(message);
 
             // Reducir historial si es necesario
-            var optimizedHistory = chatHistoryOptimizer.ReduceHistory(history);
+            ChatHistory optimizedHistory = chatHistoryOptimizer.ReduceHistory(history);
 
             // Optimizado: usar respuesta directa en lugar de streaming
-            var result = await ChatCompletionService
+            ChatMessageContent result = await ChatCompletionService
                 .GetChatMessageContentAsync(optimizedHistory, executionSettings, kernel: kernel);
 
             AgentResponse responseContent = new() { Response = result.Content ?? string.Empty, Success = true};
