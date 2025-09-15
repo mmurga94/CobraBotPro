@@ -5,7 +5,7 @@ public static class DebtorErrorExtensions
     {
         return error switch
         {
-            DebtorError.InvalidName => "First Shouldn't be empty",
+            DebtorError.InvalidName => "Name Shouldn't be empty",
             _ => string.Empty
         };
     }

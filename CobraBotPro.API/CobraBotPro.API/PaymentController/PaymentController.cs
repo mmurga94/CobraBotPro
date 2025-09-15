@@ -1,3 +1,4 @@
+using CobraBotPro.API.Common;
 using CobraBotPro.API.PaymentController.Dtos;
 using CobraBotPro.Application.PaymentServices.AddCascadePayment.RequestAndHandler;
 using CobraBotPro.Application.PaymentServices.AddDirectPayment.RequestAndHandler;
@@ -23,9 +24,9 @@ public class PaymentController(IMediator mediator) : ControllerBase
             TotalAmount = dto.TotalAmount
         });
 
-        if (!result.IsSuccess)
+        if (result.IsFailure)
         {
-            return BadRequest(result.ErrorMessage);
+            return result.GetErrorResponse();
         }
 
         return Ok(result.Data);
@@ -41,9 +42,9 @@ public class PaymentController(IMediator mediator) : ControllerBase
             Amount = dto.Amount
         });
 
-        if (!result.IsSuccess)
+        if (result.IsFailure)
         {
-            return BadRequest(result.ErrorMessage);
+            return result.GetErrorResponse();
         }
 
         return Ok(result.Data);

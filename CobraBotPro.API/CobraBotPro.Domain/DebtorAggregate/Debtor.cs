@@ -30,4 +30,16 @@ public class Debtor : IHasUserId
 
         return Result.Success<Debtor, DebtorError>(new Debtor(name));
     }
+
+    public Result<bool, DebtorError> UpdateName(string name)
+    {
+        if (string.IsNullOrEmpty(name))
+        {
+            return Result.Failure<bool, DebtorError>(DebtorError.InvalidName);
+        }
+
+        Name = name;
+
+        return Result.Success<bool, DebtorError>(true);
+    }
 }

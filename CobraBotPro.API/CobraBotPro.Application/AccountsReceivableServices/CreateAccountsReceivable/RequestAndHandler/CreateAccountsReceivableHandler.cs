@@ -1,6 +1,6 @@
 using CobraBotPro.Application.AccountsReceivableServices.CreateAccountsReceivable.Model;
 using CobraBotPro.Application.Common;
-using CobraBotPro.Application.Services;
+using CobraBotPro.Application.Enums;
 using CobraBotPro.Domain.DebtorAggregate;
 using CobraBotPro.Domain.Entities;
 using CobraBotPro.Domain.RepositoryInterfaces;
@@ -21,7 +21,7 @@ public class CreateAccountsReceivableHandler(
 
         if(debtor is null)
         {
-            return CommandResponse.Failure<CreateAccountReceivableResponse>("Debtor doesn't exists");
+            return CommandResponse.Failure<CreateAccountReceivableResponse>("Debtor doesn't exists", ErrorType.NotFound);
         }
 
         AccountsReceivable accountsReceivable = new(

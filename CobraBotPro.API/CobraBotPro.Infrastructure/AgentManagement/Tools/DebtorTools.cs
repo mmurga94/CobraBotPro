@@ -3,6 +3,7 @@ using CobraBotPro.Application.DebtorServices.CreateDebtor.Models;
 using CobraBotPro.Application.DebtorServices.CreateDebtor.RequestAndHandler;
 using CobraBotPro.Application.DebtorServices.GetDebtorsByUser.Models;
 using CobraBotPro.Application.DebtorServices.GetDebtorsByUser.RequestAndHandler;
+using CobraBotPro.Application.DebtorServices.UpdateDebtor.RequestAndHandler;
 using MediatR;
 using Microsoft.SemanticKernel;
 using System.ComponentModel;
@@ -31,5 +32,17 @@ public class DebtorTools(IMediator mediator)
         var request = new GetDebtorsByUserRequest();
         var debtors = await mediator.Send(request);
         return debtors;
+    }
+
+    [KernelFunction("update_debtor")]
+    [Description("Actualiza los datos de un deudor existente.")]
+    public async Task<CommandResponse<Unit>> Update_Debtor(
+        [Description("ID del deudor")] int debtorId,
+        [Description("Nuevo nombre del deudor")] string newName)
+    {
+        UpdateDebtorRequest request = new UpdateDebtorRequest { Id = debtorId, Name = newName };
+
+        CommandResponse<Unit> response = await mediator.Send(request);
+        return response;
     }
 }

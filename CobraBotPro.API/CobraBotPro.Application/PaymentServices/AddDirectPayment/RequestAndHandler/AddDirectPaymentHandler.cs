@@ -1,4 +1,5 @@
 using CobraBotPro.Application.Common;
+using CobraBotPro.Application.Enums;
 using CobraBotPro.Application.PaymentServices.AddDirectPayment.Models;
 using CobraBotPro.Domain.AccountsReceivableAggregate.Enums;
 using CobraBotPro.Domain.Common;
@@ -23,14 +24,14 @@ public class AddDirectPaymentHandler(
 
         if (targetDebt == null)
         {
-            return CommandResponse.Failure<AddDirectPaymentResponse>("Accounts receivable not found");
+            return CommandResponse.Failure<AddDirectPaymentResponse>("Accounts receivable not found", ErrorType.NotFound);
         }
 
         Result<decimal, AccountReceivableError> result = targetDebt.AddPayment(request.Amount);
 
         if(result.IsFailure)
         {
-            return CommandResponse.Failure<AddDirectPaymentResponse>(result.Error.GetMessage());
+            return CommandResponse.Failure<AddDirectPaymentResponse>(result.Error.GetMessage(), ErrorType.BadRequest);
         }
 
         var payment = Payment.CreateDirect(request.DebtorId, request.Amount);

@@ -1,4 +1,5 @@
 using CobraBotPro.Application.Common;
+using CobraBotPro.Application.Enums;
 using CobraBotPro.Application.PaymentServices.AddCascadePayment.Models;
 using CobraBotPro.Domain.AccountsReceivableAggregate.Enums;
 using CobraBotPro.Domain.Common;
@@ -30,7 +31,7 @@ public class AddCascadePaymentHandler(
 
         if (!orderedDebts.Any())
         {
-            return CommandResponse.Failure<AddCascadePaymentResponse>("No unpaid debts found for this debtor");
+            return CommandResponse.Failure<AddCascadePaymentResponse>("No unpaid debts found for this debtor", ErrorType.BadRequest);
         }
 
         decimal remainingAmount = request.TotalAmount;
@@ -47,7 +48,7 @@ public class AddCascadePaymentHandler(
 
             if (result.IsFailure)
             {
-                return CommandResponse.Failure<AddCascadePaymentResponse>(result.Error.GetMessage());
+                return CommandResponse.Failure<AddCascadePaymentResponse>(result.Error.GetMessage(), ErrorType.BadRequest);
             }
 
             PaymentApplication application = PaymentApplication.Create(payment.Id, debt.Id, amountToApply);
@@ -66,7 +67,7 @@ public class AddCascadePaymentHandler(
 
         if(remainingAmount > 0)
         {
-            return CommandResponse.Failure<AddCascadePaymentResponse>("Total amount exceeds the sum of unpaid debts");
+            return CommandResponse.Failure<AddCascadePaymentResponse>("Total amount exceeds the sum of unpaid debts", ErrorType.BadRequest);
         }
 
         await paymentRepository.CreatePaymentAsync(payment);

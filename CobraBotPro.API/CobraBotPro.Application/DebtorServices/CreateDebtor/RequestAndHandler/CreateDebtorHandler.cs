@@ -1,5 +1,6 @@
 using CobraBotPro.Application.Common;
 using CobraBotPro.Application.DebtorServices.CreateDebtor.Models;
+using CobraBotPro.Application.Enums;
 using CobraBotPro.Domain.Common;
 using CobraBotPro.Domain.DebtorAggregate;
 using CobraBotPro.Domain.DebtorAggregate.Enums;
@@ -19,7 +20,7 @@ public class CreateDebtorHandler(IDebtorRepository debtorRepository, IUnitOfWork
         if (DebtorExists(existingDebtors, request.Name))
         {
             return CommandResponse.Failure<CreateDebtorResponse>(
-                "A debtor with the same first and last name already exists for this user.");
+                "A debtor with the same first and last name already exists for this user.", ErrorType.BadRequest);
         }
 
         Result<Debtor,DebtorError> debtorCreateResult = Debtor.Create(
@@ -28,7 +29,7 @@ public class CreateDebtorHandler(IDebtorRepository debtorRepository, IUnitOfWork
 
         if (debtorCreateResult.IsFailure)
         {
-            return CommandResponse.Failure<CreateDebtorResponse>(debtorCreateResult.Error.GetMessage());
+            return CommandResponse.Failure<CreateDebtorResponse>(debtorCreateResult.Error.GetMessage(), ErrorType.BadRequest);
         }
 
         Debtor createdDebtor = await debtorRepository.CreateDebtorAsync(debtorCreateResult.Entity!);
