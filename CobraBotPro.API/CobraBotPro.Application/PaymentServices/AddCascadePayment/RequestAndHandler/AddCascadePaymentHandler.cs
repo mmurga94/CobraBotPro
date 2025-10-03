@@ -19,6 +19,11 @@ public class AddCascadePaymentHandler(
         AddCascadePaymentRequest request,
         CancellationToken cancellationToken)
     {
+        if (request.TotalAmount <= 0)
+        {
+            return CommandResponse.Failure<AddCascadePaymentResponse>("Payment amount must be greater than zero", ErrorType.BadRequest);
+        }
+
         Payment payment = Payment.CreateCascade(request.DebtorId, request.TotalAmount);
         
         IEnumerable<AccountsReceivable> unpaidDebts = await accountsReceivableRepository
@@ -26,7 +31,7 @@ public class AddCascadePaymentHandler(
 
         List<AccountsReceivable> orderedDebts = unpaidDebts
             .Where(ar => !ar.Paid)
-            .OrderBy(ar => ar.CreatedAt)
+            .OrderBy(ar => ar.DueDate)
             .ToList();
 
         if (!orderedDebts.Any())

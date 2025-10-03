@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 17
-VisualStudioVersion = 17.14.36221.1
+# Visual Studio Version 18
+VisualStudioVersion = 18.0.11018.127 d18.0
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CobraBotPro.API", "CobraBotPro.API\CobraBotPro.API.csproj", "{5B42B2CB-B51A-47F8-BA2D-ED11A7F44420}"
 EndProject
@@ -10,6 +10,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CobraBotPro.Infrastructure", "CobraBotPro.Infrastructure\CobraBotPro.Infrastructure.csproj", "{E10F7500-965F-4A8F-9BEF-2B995D32C1FF}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CobraBotPro.Application", "CobraBotPro.Application\CobraBotPro.Application.csproj", "{3F323584-526F-45E9-BE5A-B833061980E8}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CobraBotPro.Application.Tests", "CobraBotPro.Tests\CobraBotPro.Application.Tests.csproj", "{DD19863D-A7F7-483A-8541-C2E82748CCE5}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -33,6 +35,10 @@ Global
 		{3F323584-526F-45E9-BE5A-B833061980E8}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{3F323584-526F-45E9-BE5A-B833061980E8}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{3F323584-526F-45E9-BE5A-B833061980E8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DD19863D-A7F7-483A-8541-C2E82748CCE5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DD19863D-A7F7-483A-8541-C2E82748CCE5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DD19863D-A7F7-483A-8541-C2E82748CCE5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DD19863D-A7F7-483A-8541-C2E82748CCE5}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

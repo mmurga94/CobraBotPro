@@ -2,7 +2,15 @@
   "permissions": {
     "allow": [
       "Bash(mkdir:*)",
-      "Bash(dotnet build)"
+      "Bash(dotnet build)",
+      "Bash(dotnet test:*)",
+      "Bash(echo $PATH)",
+      "Bash(/mnt/c/Program Files/dotnet/dotnet --version)",
+      "Read(//mnt/c/Program Files/dotnet/**)",
+      "Bash(\"/mnt/c/Program Files/dotnet/dotnet.exe\" --version)",
+      "Bash(\"/mnt/c/Program Files/dotnet/dotnet.exe\" test --filter \"FullyQualifiedName~AddCascadePaymentHandlerTests\")",
+      "Bash(\"/mnt/c/Program Files/dotnet/dotnet.exe\" build CobraBotPro.Tests/CobraBotPro.Tests.csproj)",
+      "Bash(\"/mnt/c/Program Files/dotnet/dotnet.exe\" test CobraBotPro.Tests/CobraBotPro.Application.Tests.csproj --filter \"FullyQualifiedName~AddCascadePaymentHandlerTests\")"
     ],
     "deny": [],
     "additionalDirectories": [
