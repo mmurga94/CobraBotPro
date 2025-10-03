@@ -20,23 +20,23 @@ export const UserProfile = () => {
     : user.email
 
   return (
-    <div className="flex items-center gap-3 p-4 bg-white rounded-lg border shadow-sm">
-      <div className="flex items-center gap-2 flex-1">
-        <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
-          <User className="w-4 h-4 text-blue-600" />
+    <div className="flex items-center gap-3 p-3 bg-gray-800 rounded-lg border border-gray-700">
+      <div className="flex items-center gap-2 flex-1 min-w-0">
+        <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center flex-shrink-0">
+          <User className="w-4 h-4 text-white" />
         </div>
-        <div className="flex flex-col">
-          <span className="text-sm font-medium text-gray-900">{displayName}</span>
-          <span className="text-xs text-gray-500">{user.email}</span>
+        <div className="flex flex-col min-w-0">
+          <span className="text-sm font-medium text-white truncate">{displayName}</span>
+          <span className="text-xs text-gray-400 truncate">{user.email}</span>
         </div>
       </div>
-      
+
       <Button
         variant="outline"
         size="sm"
         onClick={handleSignOut}
         disabled={loading}
-        className="flex items-center gap-1"
+        className="flex items-center gap-1 flex-shrink-0 border-gray-600 text-gray-300 hover:text-white hover:bg-gray-700"
       >
         <LogOut className="w-3 h-3" />
         {loading ? 'Saliendo...' : 'Salir'}

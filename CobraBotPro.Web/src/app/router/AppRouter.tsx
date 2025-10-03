@@ -2,6 +2,8 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthGuard } from '../../features/auth/components/AuthGuard'
 import { LoginPage } from '../../features/auth/pages/LoginPage'
 import { VoiceDashboard } from '../../features/agent/components/VoiceDashboard'
+import { DebtorsPage } from '../../features/debtors/pages/DebtorsPage'
+import { Layout } from '../../shared/components/layout/Layout'
 
 export const AppRouter = () => {
   return (
@@ -9,22 +11,35 @@ export const AppRouter = () => {
       <Routes>
         {/* Public routes */}
         <Route path="/login" element={<LoginPage />} />
-        
+
         {/* Protected routes */}
         <Route
-          path="/dashboard"
+          path="/bot"
           element={
             <AuthGuard>
-              <VoiceDashboard />
+              <Layout>
+                <VoiceDashboard />
+              </Layout>
             </AuthGuard>
           }
         />
-        
+
+        <Route
+          path="/deudores"
+          element={
+            <AuthGuard>
+              <Layout>
+                <DebtorsPage />
+              </Layout>
+            </AuthGuard>
+          }
+        />
+
         {/* Default route */}
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
-        
-        {/* Catch all - redirect to dashboard */}
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/" element={<Navigate to="/bot" replace />} />
+
+        {/* Catch all - redirect to bot */}
+        <Route path="*" element={<Navigate to="/bot" replace />} />
       </Routes>
     </BrowserRouter>
   )

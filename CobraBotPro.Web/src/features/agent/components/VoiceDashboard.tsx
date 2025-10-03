@@ -5,7 +5,6 @@ import { ProcessingView } from './ProcessingView'
 import { VoiceButton } from './VoiceButton'
 import { MessageView } from './MessageView/MessageView'
 import { messageViewAtom } from './MessageView/atom'
-import { UserProfile } from '../../auth/components/UserProfile'
 
 export function VoiceDashboard() {
   const dashboardState = useAtomValue(dashboardStateAtom)
@@ -29,12 +28,7 @@ export function VoiceDashboard() {
   }
 
   return (
-    <div className="h-screen bg-black flex flex-col">
-      {/* User Profile Header */}
-      <div className="p-4 bg-gray-900 border-b border-gray-800">
-        <UserProfile />
-      </div>
-
+    <div className="h-full bg-black flex flex-col">
       <div className="flex-1 overflow-y-auto">
         {renderDashboard()}
       </div>
