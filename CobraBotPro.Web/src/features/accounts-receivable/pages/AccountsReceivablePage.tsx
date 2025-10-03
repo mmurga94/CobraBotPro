@@ -1,0 +1,74 @@
+import { DollarSign, Loader2, AlertCircle } from 'lucide-react'
+import { useAccountsReceivable } from '../hooks/useAccountsReceivable'
+import { SummaryCards } from '../components/SummaryCards'
+import { AccountCard } from '../components/AccountCard'
+
+export function AccountsReceivablePage() {
+  const { data: accounts, isLoading, isError, error } = useAccountsReceivable()
+
+  if (isLoading) {
+    return (
+      <div className="h-full flex items-center justify-center bg-black">
+        <div className="text-center">
+          <Loader2 className="w-12 h-12 text-blue-500 animate-spin mx-auto mb-4" />
+          <p className="text-gray-400">Cargando cuentas por cobrar...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (isError) {
+    return (
+      <div className="h-full flex items-center justify-center bg-black">
+        <div className="text-center">
+          <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
+          <h2 className="text-xl font-bold text-white mb-2">Error al cargar cuentas</h2>
+          <p className="text-gray-400">{error?.message || 'Ocurrió un error desconocido'}</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (!accounts || accounts.length === 0) {
+    return (
+      <div className="h-full flex items-center justify-center bg-black">
+        <div className="text-center">
+          <div className="w-24 h-24 bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-6">
+            <DollarSign className="w-12 h-12 text-gray-400" />
+          </div>
+          <h1 className="text-3xl font-bold text-white mb-3">No hay cuentas por cobrar</h1>
+          <p className="text-gray-400 text-lg">Comienza registrando tu primera cuenta</p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="h-full bg-black overflow-auto">
+      <div className="max-w-7xl mx-auto p-6 pt-16 md:pt-6">
+        {/* Header */}
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-white mb-2">Cuentas por Cobrar</h1>
+          <p className="text-gray-400">
+            {accounts.length} {accounts.length === 1 ? 'cuenta registrada' : 'cuentas registradas'}
+          </p>
+        </div>
+
+        {/* Summary Cards */}
+        <div className="mb-8">
+          <SummaryCards accounts={accounts} />
+        </div>
+
+        {/* Accounts List */}
+        <div>
+          <h2 className="text-xl font-semibold text-white mb-4">Detalle de Cuentas</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {accounts.map((account) => (
+              <AccountCard key={account.account_receivable_id} account={account} />
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

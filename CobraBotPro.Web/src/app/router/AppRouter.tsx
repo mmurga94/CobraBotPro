@@ -3,6 +3,7 @@ import { AuthGuard } from '../../features/auth/components/AuthGuard'
 import { LoginPage } from '../../features/auth/pages/LoginPage'
 import { VoiceDashboard } from '../../features/agent/components/VoiceDashboard'
 import { DebtorsPage } from '../../features/debtors/pages/DebtorsPage'
+import { AccountsReceivablePage } from '../../features/accounts-receivable/pages/AccountsReceivablePage'
 import { Layout } from '../../shared/components/layout/Layout'
 
 export const AppRouter = () => {
@@ -30,6 +31,17 @@ export const AppRouter = () => {
             <AuthGuard>
               <Layout>
                 <DebtorsPage />
+              </Layout>
+            </AuthGuard>
+          }
+        />
+
+        <Route
+          path="/cuentas-por-cobrar"
+          element={
+            <AuthGuard>
+              <Layout>
+                <AccountsReceivablePage />
               </Layout>
             </AuthGuard>
           }

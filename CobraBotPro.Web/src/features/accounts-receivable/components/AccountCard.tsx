@@ -1,0 +1,82 @@
+import { Calendar, User, AlertCircle } from 'lucide-react'
+import { Card, CardContent } from '../../../shared/components/ui/card'
+import { Badge } from '../../../shared/components/ui/badge'
+import type { AccountReceivable } from '../types'
+import { getAccountStatus, getDaysOverdue } from '../types'
+
+interface AccountCardProps {
+  account: AccountReceivable
+}
+
+export function AccountCard({ account }: AccountCardProps) {
+  const status = getAccountStatus(account)
+  const daysOverdue = getDaysOverdue(account)
+
+  const statusConfig = {
+    paid: { label: 'Pagada', className: 'bg-green-600 hover:bg-green-600' },
+    overdue: { label: 'Vencida', className: 'bg-red-600 hover:bg-red-600' },
+    'due-soon': { label: 'Por Vencer', className: 'bg-yellow-600 hover:bg-yellow-600' },
+    current: { label: 'Al Día', className: 'bg-blue-600 hover:bg-blue-600' },
+  }
+
+  const formatDate = (date: string | null) => {
+    if (!date) return 'Sin fecha'
+    return new Date(date).toLocaleDateString('es-PE', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    })
+  }
+
+  return (
+    <Card className="bg-gray-800 border-gray-700 hover:border-gray-600 transition-colors">
+      <CardContent className="p-4">
+        {/* Header */}
+        <div className="flex items-start justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <User className="w-4 h-4 text-gray-400" />
+            <span className="text-sm text-gray-400">Deudor #{account.debtor_id}</span>
+          </div>
+          <Badge className={statusConfig[status].className}>
+            {statusConfig[status].label}
+          </Badge>
+        </div>
+
+        {/* Description */}
+        <h3 className="font-semibold text-white mb-3 truncate">
+          {account.description || 'Sin descripción'}
+        </h3>
+
+        {/* Amounts */}
+        <div className="space-y-2 mb-3">
+          <div className="flex justify-between text-sm">
+            <span className="text-gray-400">Monto original:</span>
+            <span className="text-white font-medium">S/ {account.amount.toFixed(2)}</span>
+          </div>
+          <div className="flex justify-between text-sm">
+            <span className="text-gray-400">Pagado:</span>
+            <span className="text-green-400 font-medium">S/ {account.amount_paid.toFixed(2)}</span>
+          </div>
+          <div className="flex justify-between text-sm border-t border-gray-700 pt-2">
+            <span className="text-gray-400 font-medium">Saldo pendiente:</span>
+            <span className="text-yellow-400 font-bold">S/ {account.balance.toFixed(2)}</span>
+          </div>
+        </div>
+
+        {/* Due date and overdue warning */}
+        <div className="flex items-center justify-between text-sm text-gray-400">
+          <div className="flex items-center gap-1">
+            <Calendar className="w-4 h-4" />
+            <span>Vence: {formatDate(account.due_date)}</span>
+          </div>
+          {daysOverdue > 0 && (
+            <div className="flex items-center gap-1 text-red-400">
+              <AlertCircle className="w-4 h-4" />
+              <span className="font-medium">{daysOverdue}d atraso</span>
+            </div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
