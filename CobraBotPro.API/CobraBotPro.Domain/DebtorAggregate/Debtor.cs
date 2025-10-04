@@ -42,4 +42,6 @@ public class Debtor : IHasUserId
 
         return Result.Success<bool, DebtorError>(true);
     }
+
+    public decimal TotalDebt => _accountsReceivables.Sum(ar => ar.GetBalance());
 }

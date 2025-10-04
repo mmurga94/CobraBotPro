@@ -12,6 +12,6 @@ public class GetAccountsReceivableByDebtorHandler(IAccountsReceivableRepository 
     public async Task<IEnumerable<GetAccountsReceivableByDebtorResponse>> Handle(GetAccountsReceivableByDebtorRequest request, CancellationToken cancellationToken)
     {
         IEnumerable<AccountsReceivable> accountsReceivables = await accountsReceivableRepository.GetAccountsReceivableByDebtorIdAsync(request.DebtorId);
-        return accountsReceivables.Select(ar => ar.MapToDebtorResponseModel());
+        return accountsReceivables.Select(ar => ar.MapToDebtorResponseModel()).OrderBy(ar => ar.DueDate);
     }
 }

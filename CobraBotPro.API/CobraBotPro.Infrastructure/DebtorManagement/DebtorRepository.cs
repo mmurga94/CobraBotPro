@@ -20,6 +20,9 @@ internal class DebtorRepository(CobraBotProDbContext dbContext)
 
     public async Task<IEnumerable<Debtor>> GetDebtorsAsync()
     {
-        return await dbContext.Debtors.ToListAsync();
+        return await dbContext
+            .Debtors
+            .Include(debtor => debtor.AccountsReceivables)
+            .ToListAsync();
     }
 }

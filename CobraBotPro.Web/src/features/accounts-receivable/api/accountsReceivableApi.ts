@@ -5,4 +5,8 @@ export const accountsReceivableApi = {
   getAccountsReceivable: async (): Promise<AccountReceivable[]> => {
     return apiClient.get<AccountReceivable[]>('/accounts-receivable')
   },
+
+  getAccountsByDebtor: async (debtorId: number): Promise<AccountReceivable[]> => {
+    return apiClient.get<AccountReceivable[]>(`/accounts-receivable/debtor/${debtorId}`)
+  },
 }
