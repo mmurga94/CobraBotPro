@@ -12,9 +12,9 @@ internal class DebtorRepository(CobraBotProDbContext dbContext)
         return (await dbContext.Debtors.AddAsync(debtor)).Entity;
     }
 
-    public Task<Debtor?> GetDebtorByIdAync(int debtorId)
+    public async Task<Debtor?> GetDebtorByIdAync(int debtorId)
     {
-        return dbContext.Debtors
+        return await dbContext.Debtors
             .FirstOrDefaultAsync(d => d.Id == debtorId);
     }
 

@@ -50,7 +50,18 @@ class ApiClient {
       throw new Error(`HTTP error! status: ${response.status}`)
     }
 
-    return response.json()
+    // Manejar respuestas sin contenido (204 No Content)
+    if (response.status === 204 || response.headers.get('content-length') === '0') {
+      return undefined as T
+    }
+
+    // Verificar si la respuesta tiene contenido JSON
+    const contentType = response.headers.get('content-type')
+    if (contentType && contentType.includes('application/json')) {
+      return response.json()
+    }
+
+    return undefined as T
   }
 
   async get<T>(endpoint: string, headers?: Record<string, string>): Promise<T> {
