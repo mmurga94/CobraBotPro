@@ -1,4 +1,4 @@
-import { User, ChevronRight } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { Card, CardContent } from '../../../shared/components/ui/card'
 import { Avatar, AvatarFallback } from '../../../shared/components/ui/avatar'
