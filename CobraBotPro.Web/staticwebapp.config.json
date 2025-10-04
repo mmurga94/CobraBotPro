@@ -4,7 +4,9 @@
         "exclude": ["*.{svg,png,jpg,gif}","*.{css,scss}","*.js"]
     },
     "mimeTypes": {
-        ".js": "text/javascript",
-        ".mjs": "text/javascript"
+      ".js": "application/javascript",
+      ".mjs": "application/javascript",
+      ".wasm": "application/wasm",
+      ".json": "application/json"
     }
 }
