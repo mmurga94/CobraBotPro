@@ -5,6 +5,8 @@ using CobraBotPro.Application.DebtorServices.CreateDebtor.Models;
 using CobraBotPro.Application.DebtorServices.CreateDebtor.RequestAndHandler;
 using CobraBotPro.Application.DebtorServices.GetDebtorsByUser.Models;
 using CobraBotPro.Application.DebtorServices.GetDebtorsByUser.RequestAndHandler;
+using CobraBotPro.Application.DebtorServices.GetWhatsAppMessage.Models;
+using CobraBotPro.Application.DebtorServices.GetWhatsAppMessage.RequestAndHandler;
 using CobraBotPro.Application.DebtorServices.UpdateDebtor.RequestAndHandler;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -27,7 +29,11 @@ public class DebtorController(IMediator mediator)
     [HttpPost]
     public async Task<IActionResult> Post([FromBody] CreateDebtorDto debtor)
     {
-        CreateDebtorRequest request = new() { Name = debtor.Name };
+        CreateDebtorRequest request = new()
+        {
+            Name = debtor.Name,
+            Phone = debtor.Phone
+        };
 
         CommandResponse<CreateDebtorResponse> result = await mediator.Send(request);
 
@@ -45,7 +51,8 @@ public class DebtorController(IMediator mediator)
         UpdateDebtorRequest request = new()
         {
             Id = debtor.Id,
-            Name = debtor.Name
+            Name = debtor.Name,
+            Phone = debtor.Phone
         };
 
         CommandResponse<Unit> result = await mediator.Send(request);
@@ -56,5 +63,21 @@ public class DebtorController(IMediator mediator)
         }
 
         return NoContent();
+    }
+
+    [HttpGet("{debtorId}/whatsapp-message")]
+    public async Task<ActionResult<GetWhatsAppMessageResponse>> GetWhatsAppMessage(
+        int debtorId,
+        [FromQuery] DateOnly? dueDate)
+    {
+        GetWhatsAppMessageRequest request = new()
+        {
+            DebtorId = debtorId,
+            DueDate = dueDate
+        };
+
+        GetWhatsAppMessageResponse result = await mediator.Send(request);
+
+        return Ok(result);
     }
 }

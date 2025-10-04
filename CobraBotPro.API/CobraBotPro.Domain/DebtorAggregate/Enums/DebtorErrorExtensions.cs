@@ -6,7 +6,7 @@ public static class DebtorErrorExtensions
         return error switch
         {
             DebtorError.InvalidName => "Name Shouldn't be empty",
-            _ => string.Empty
+            _ => "Invalid Entity"
         };
     }
 }

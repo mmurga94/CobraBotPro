@@ -24,15 +24,16 @@ public class CreateDebtorHandler(IDebtorRepository debtorRepository, IUnitOfWork
         }
 
         Result<Debtor,DebtorError> debtorCreateResult = Debtor.Create(
-            name: request.Name
+            name: request.Name,
+            phone: request.Phone
         );
 
-        if (debtorCreateResult.IsFailure)
+        if (debtorCreateResult.IsFailure || debtorCreateResult.Entity is null)
         {
             return CommandResponse.Failure<CreateDebtorResponse>(debtorCreateResult.Error.GetMessage(), ErrorType.BadRequest);
         }
 
-        Debtor createdDebtor = await debtorRepository.CreateDebtorAsync(debtorCreateResult.Entity!);
+        Debtor createdDebtor = await debtorRepository.CreateDebtorAsync(debtorCreateResult.Entity);
         await unitOfWork.SaveChangesAsync();
 
         return CommandResponse.Success(

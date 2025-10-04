@@ -4,6 +4,7 @@ import { ArrowLeft, User, Loader2, AlertCircle, DollarSign, X } from 'lucide-rea
 import { useAccountsByDebtor } from '../../accounts-receivable/hooks/useAccountsByDebtor'
 import { AccountCard } from '../../accounts-receivable/components/AccountCard'
 import { useDebtors } from '../hooks/useDebtors'
+import { WhatsAppButton } from '../components/WhatsAppButton'
 import { Button } from '../../../shared/components/ui/button'
 import { Input } from '../../../shared/components/ui/input'
 
@@ -95,15 +96,24 @@ export function DebtorDetailPage() {
   return (
     <div className="h-full bg-black overflow-auto">
       <div className="max-w-7xl mx-auto p-6 pt-16 md:pt-6">
-        {/* Back button */}
-        <Button
-          variant="outline"
-          onClick={() => navigate('/deudores')}
-          className="mb-6 border-gray-700 text-gray-300 hover:bg-gray-800"
-        >
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Volver
-        </Button>
+        {/* Back button and WhatsApp */}
+        <div className="flex items-center justify-between mb-6">
+          <Button
+            variant="outline"
+            onClick={() => navigate('/deudores')}
+            className="border-gray-700 text-gray-300 hover:bg-gray-800"
+          >
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Volver
+          </Button>
+          {debtor?.phone && (
+            <WhatsAppButton
+              debtorId={Number(debtorId)}
+              selectedDate={selectedDate || undefined}
+              hasPhone={!!debtor?.phone}
+            />
+          )}
+        </div>
 
         {/* Debtor header */}
         <div className="flex items-center gap-4 mb-8 bg-gray-800 p-6 rounded-lg border border-gray-700">

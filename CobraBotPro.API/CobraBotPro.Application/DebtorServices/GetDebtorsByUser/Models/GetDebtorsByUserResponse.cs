@@ -9,6 +9,9 @@ public class GetDebtorsByUserResponse
     [property: JsonPropertyName("name")]
     public string Name { get; init; } = string.Empty;
 
+    [property: JsonPropertyName("phone")]
+    public string? Phone { get; init; }
+
     [property: JsonPropertyName("total_debt")]
     public decimal TotalDebt {  get; init; }
 }

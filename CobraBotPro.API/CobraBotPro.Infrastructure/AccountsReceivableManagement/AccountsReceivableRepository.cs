@@ -23,7 +23,8 @@ internal class AccountsReceivableRepository(CobraBotProDbContext dbContext)
         return await dbContext.AccountsReceivables
             .Where(ar => 
                 ar.DebtorId == getByDebtorIdParams.DebtorId &&
-                (!getByDebtorIdParams.DueDate.HasValue || ar.DueDate <= getByDebtorIdParams.DueDate))
+                (!getByDebtorIdParams.DueDate.HasValue || ar.DueDate <= getByDebtorIdParams.DueDate) &&
+                (!getByDebtorIdParams.IsPaid.HasValue || ar.Paid == getByDebtorIdParams.IsPaid))
             .ToListAsync();
     }
 }

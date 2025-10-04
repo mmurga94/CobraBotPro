@@ -7,4 +7,5 @@ namespace CobraBotPro.Application.DebtorServices.CreateDebtor.RequestAndHandler;
 public record CreateDebtorRequest : IRequest<CommandResponse<CreateDebtorResponse>>
 {
     public required string Name { get; init; }
+    public string? Phone { get; init; }
 }

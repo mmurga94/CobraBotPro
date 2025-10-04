@@ -6,9 +6,10 @@ namespace CobraBotPro.Domain.DebtorAggregate;
 
 public class Debtor : IHasUserId
 {
-    private Debtor(string name)
+    private Debtor(string name, string? phone)
     {
         Name = name;
+        Phone = phone;
     }
 
     private readonly List<AccountsReceivable> _accountsReceivables = [];
@@ -17,21 +18,23 @@ public class Debtor : IHasUserId
 
     public string Name { get; private set; }
 
+    public string? Phone { get; private set; }
+
     public Guid UserId { get; set; }
 
     public IReadOnlyCollection<AccountsReceivable> AccountsReceivables => _accountsReceivables.AsReadOnly();
 
-    public static Result<Debtor, DebtorError> Create(string name)
+    public static Result<Debtor, DebtorError> Create(string name, string? phone)
     {
         if (string.IsNullOrEmpty(name))
         {
             return Result.Failure<Debtor, DebtorError>(DebtorError.InvalidName);
         }
 
-        return Result.Success<Debtor, DebtorError>(new Debtor(name));
+        return Result.Success<Debtor, DebtorError>(new Debtor(name, phone));
     }
 
-    public Result<bool, DebtorError> UpdateName(string name)
+    public Result<bool, DebtorError> Update(string name, string? phone)
     {
         if (string.IsNullOrEmpty(name))
         {
@@ -39,6 +42,7 @@ public class Debtor : IHasUserId
         }
 
         Name = name;
+        Phone = phone;
 
         return Result.Success<bool, DebtorError>(true);
     }

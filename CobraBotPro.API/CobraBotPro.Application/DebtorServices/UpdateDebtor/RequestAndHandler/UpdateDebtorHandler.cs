@@ -20,7 +20,7 @@ internal class UpdateDebtorHandler(IDebtorRepository debtorRepository, IUnitOfWo
             return CommandResponse.Failure<Unit>("Debtor not found.", ErrorType.NotFound);
         }
 
-        Result<bool, DebtorError> result = debtor.UpdateName(request.Name);
+        Result<bool, DebtorError> result = debtor.Update(request.Name, request.Phone);
 
         if(result.IsFailure)
         {

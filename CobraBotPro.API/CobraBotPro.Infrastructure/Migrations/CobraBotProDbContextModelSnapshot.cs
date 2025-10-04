@@ -35,6 +35,9 @@ namespace CobraBotPro.Infrastructure.Migrations
                         .HasMaxLength(55)
                         .HasColumnType("character varying(55)");
 
+                    b.Property<string>("Phone")
+                        .HasColumnType("text");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 

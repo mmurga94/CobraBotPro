@@ -11,6 +11,7 @@ internal static class Mapper
         {
             Id = response.Id,
             Name = response.Name,
+            Phone = response.Phone,
             TotalDebt = response.TotalDebt,
         };
     }

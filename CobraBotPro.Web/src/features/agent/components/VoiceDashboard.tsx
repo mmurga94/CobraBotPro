@@ -9,7 +9,7 @@ import { messageViewAtom } from './MessageView/atom'
 export function VoiceDashboard() {
   const dashboardState = useAtomValue(dashboardStateAtom)
   const MessageViewState = useAtomValue(messageViewAtom)
-  console.log(dashboardState)
+
   const renderDashboard = () => {
 
     switch (dashboardState.view) {
