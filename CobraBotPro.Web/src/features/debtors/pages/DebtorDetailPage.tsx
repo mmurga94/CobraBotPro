@@ -4,7 +4,10 @@ import { ArrowLeft, User, Loader2, AlertCircle, DollarSign, X } from 'lucide-rea
 import { useAccountsByDebtor } from '../../accounts-receivable/hooks/useAccountsByDebtor'
 import { AccountCard } from '../../accounts-receivable/components/AccountCard'
 import { useDebtors } from '../hooks/useDebtors'
+import { useUpdateDebtor } from '../hooks/useUpdateDebtor'
 import { WhatsAppButton } from '../components/WhatsAppButton'
+import { DebtorEditForm } from '../components/DebtorEditForm'
+import { DebtorInfoHeader } from '../components/DebtorInfoHeader'
 import { Button } from '../../../shared/components/ui/button'
 import { Input } from '../../../shared/components/ui/input'
 
@@ -12,10 +15,31 @@ export function DebtorDetailPage() {
   const { debtorId } = useParams<{ debtorId: string }>()
   const navigate = useNavigate()
   const [selectedDate, setSelectedDate] = useState<string>('')
+  const [isEditing, setIsEditing] = useState(false)
   const { data: debtors } = useDebtors()
   const { data: accounts, isLoading, isError, error } = useAccountsByDebtor(Number(debtorId), selectedDate || undefined)
+  const updateDebtor = useUpdateDebtor()
 
   const debtor = debtors?.find(d => d.debtor_id === Number(debtorId))
+
+  const handleEditClick = () => {
+    setIsEditing(true)
+  }
+
+  const handleCancelEdit = () => {
+    setIsEditing(false)
+  }
+
+  const handleSaveEdit = async (name: string, phone?: string) => {
+    if (debtor) {
+      await updateDebtor.mutateAsync({
+        id: debtor.debtor_id,
+        name,
+        phone
+      })
+      setIsEditing(false)
+    }
+  }
 
   const filteredTotalDebt = useMemo(() => {
     if (!accounts || !selectedDate) return null
@@ -120,22 +144,24 @@ export function DebtorDetailPage() {
           <div className="w-16 h-16 bg-blue-600 rounded-full flex items-center justify-center">
             <User className="w-8 h-8 text-white" />
           </div>
-          <div>
-            <h1 className="text-3xl font-bold text-white mb-2">{debtor?.name || `Deudor #${debtorId}`}</h1>
-            {selectedDate && (
-              <p className="text-sm text-blue-400 mb-1">Con vencimiento: {formatDateDisplay(selectedDate)}</p>
-            )}
-            <p className="text-gray-400">
-              {accounts.length} {accounts.length === 1 ? 'cuenta' : 'cuentas'}
-            </p>
-            <p className="text-gray-400">
-              {selectedDate && filteredTotalDebt !== null ? (
-                <>Deuda: S/ {filteredTotalDebt.toFixed(2)}</>
-              ) : (
-                <>Deuda total: S/ {debtor?.total_debt.toFixed(2) || '0.00'}</>
-              )}
-            </p>
-          </div>
+          {isEditing && debtor ? (
+            <DebtorEditForm
+              initialName={debtor.name}
+              initialPhone={debtor.phone}
+              onSave={handleSaveEdit}
+              onCancel={handleCancelEdit}
+              isLoading={updateDebtor.isPending}
+            />
+          ) : (
+            <DebtorInfoHeader
+              debtorName={debtor?.name || `Deudor #${debtorId}`}
+              accountCount={accounts?.length || 0}
+              totalDebt={selectedDate && filteredTotalDebt !== null ? filteredTotalDebt : (debtor?.total_debt || 0)}
+              selectedDate={selectedDate || undefined}
+              formatDateDisplay={formatDateDisplay}
+              onEdit={handleEditClick}
+            />
+          )}
         </div>
 
         {/* Accounts list */}

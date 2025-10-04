@@ -12,6 +12,10 @@ export const debtorApi = {
     return apiClient.get<Debtor[]>('/debtors')
   },
 
+  updateDebtor: async (id: number, name: string, phone?: string): Promise<void> => {
+    return apiClient.put<void>('/debtors', { id, name, phone })
+  },
+
   getWhatsAppMessage: async (debtorId: number, dueDate?: string): Promise<WhatsAppMessageResponse> => {
     const params = dueDate ? `?dueDate=${dueDate}` : ''
     return apiClient.get<WhatsAppMessageResponse>(`/debtors/${debtorId}/whatsapp-message${params}`)
