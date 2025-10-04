@@ -5,5 +5,5 @@ public class CreateAccountsReceivableDto
     public required int DebtorId { get; init; }
     public required string Description { get; init; }
     public required decimal Amount { get; init; }
-    public DateTime? DueDate { get; init; }
+    public DateOnly? DueDate { get; init; }
 }

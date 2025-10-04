@@ -29,7 +29,7 @@ public class GetAccountsReceivableByUserResponse
     public DateTime CreatedAt { get; set; }
 
     [property: JsonPropertyName("due_date")]
-    public DateTime? DueDate { get; set; }
+    public DateOnly? DueDate { get; set; }
 
     [property: JsonPropertyName("paid")]
     public bool Paid { get; set; }

@@ -1,3 +1,4 @@
+using CobraBotPro.Domain.AccountsReceivableManagement.Params;
 using CobraBotPro.Domain.Entities;
 using CobraBotPro.Domain.RepositoryInterfaces;
 using Moq;
@@ -29,7 +30,7 @@ public class AddCascadePaymentFixture
         int debtorId,
         string description,
         decimal amount,
-        DateTime? dueDate,
+        DateOnly? dueDate,
         decimal amountPaid = 0,
         bool paid = false)
     {
@@ -49,7 +50,7 @@ public class AddCascadePaymentFixture
     public void SetupGetAccountsReceivableByDebtorId(int debtorId, IEnumerable<AccountsReceivable> accounts)
     {
         AccountsReceivableRepository
-            .Setup(x => x.GetAccountsReceivableByDebtorIdAsync(debtorId))
+            .Setup(x => x.GetAccountsReceivableByDebtorIdAsync(It.IsAny<GetByDebtorIdParams>()))
             .ReturnsAsync(accounts);
     }
 

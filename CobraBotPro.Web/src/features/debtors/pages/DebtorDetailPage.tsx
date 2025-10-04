@@ -1,17 +1,34 @@
+import { useState, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { ArrowLeft, User, Loader2, AlertCircle, DollarSign } from 'lucide-react'
+import { ArrowLeft, User, Loader2, AlertCircle, DollarSign, X } from 'lucide-react'
 import { useAccountsByDebtor } from '../../accounts-receivable/hooks/useAccountsByDebtor'
 import { AccountCard } from '../../accounts-receivable/components/AccountCard'
 import { useDebtors } from '../hooks/useDebtors'
 import { Button } from '../../../shared/components/ui/button'
+import { Input } from '../../../shared/components/ui/input'
 
 export function DebtorDetailPage() {
   const { debtorId } = useParams<{ debtorId: string }>()
   const navigate = useNavigate()
+  const [selectedDate, setSelectedDate] = useState<string>('')
   const { data: debtors } = useDebtors()
-  const { data: accounts, isLoading, isError, error } = useAccountsByDebtor(Number(debtorId))
+  const { data: accounts, isLoading, isError, error } = useAccountsByDebtor(Number(debtorId), selectedDate || undefined)
 
   const debtor = debtors?.find(d => d.debtor_id === Number(debtorId))
+
+  const filteredTotalDebt = useMemo(() => {
+    if (!accounts || !selectedDate) return null
+    return accounts.reduce((sum, account) => sum + account.balance, 0)
+  }, [accounts, selectedDate])
+
+  const formatDateDisplay = (dateStr: string) => {
+    const [year, month, day] = dateStr.split('-').map(Number)
+    return new Date(year, month - 1, day).toLocaleDateString('es-PE', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    })
+  }
 
   if (isLoading) {
     return (
@@ -94,17 +111,47 @@ export function DebtorDetailPage() {
             <User className="w-8 h-8 text-white" />
           </div>
           <div>
-            <h1 className="text-3xl font-bold text-white">{debtor?.name || `Deudor #${debtorId}`}</h1>
+            <h1 className="text-3xl font-bold text-white mb-2">{debtor?.name || `Deudor #${debtorId}`}</h1>
+            {selectedDate && (
+              <p className="text-sm text-blue-400 mb-1">Con vencimiento: {formatDateDisplay(selectedDate)}</p>
+            )}
             <p className="text-gray-400">
-              {accounts.length} {accounts.length === 1 ? 'cuenta' : 'cuentas'} •
-              Deuda total: S/ {debtor?.total_debt.toFixed(2) || '0.00'}
+              {accounts.length} {accounts.length === 1 ? 'cuenta' : 'cuentas'}
+            </p>
+            <p className="text-gray-400">
+              {selectedDate && filteredTotalDebt !== null ? (
+                <>Deuda: S/ {filteredTotalDebt.toFixed(2)}</>
+              ) : (
+                <>Deuda total: S/ {debtor?.total_debt.toFixed(2) || '0.00'}</>
+              )}
             </p>
           </div>
         </div>
 
         {/* Accounts list */}
         <div>
-          <h2 className="text-xl font-semibold text-white mb-4">Cuentas por Cobrar</h2>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xl font-semibold text-white">Cuentas por Cobrar</h2>
+            <div className="flex items-center gap-2">
+              <Input
+                type="date"
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+                className="w-auto bg-gray-800 border-gray-700 text-white"
+                placeholder="Filtrar por fecha de vencimiento"
+              />
+              {selectedDate && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSelectedDate('')}
+                  className="border-gray-700 text-gray-300 hover:bg-gray-800"
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              )}
+            </div>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {accounts.map((account) => (
               <AccountCard key={account.account_receivable_id} account={account} />

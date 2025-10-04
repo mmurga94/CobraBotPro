@@ -6,4 +6,6 @@ namespace CobraBotPro.Application.AccountsReceivableServices.GetAccountsReceivab
 public record GetAccountsReceivableByDebtorRequest : IRequest<IEnumerable<GetAccountsReceivableByDebtorResponse>>
 {
     public required int DebtorId { get; init; }
+
+    public DateOnly? DueDate { get; init; }
 }

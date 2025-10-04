@@ -21,7 +21,8 @@ export function AccountCard({ account }: AccountCardProps) {
 
   const formatDate = (date: string | null) => {
     if (!date) return 'Sin fecha'
-    return new Date(date).toLocaleDateString('es-PE', {
+    const [year, month, day] = date.split('-').map(Number)
+    return new Date(year, month - 1, day).toLocaleDateString('es-PE', {
       year: 'numeric',
       month: 'short',
       day: 'numeric',

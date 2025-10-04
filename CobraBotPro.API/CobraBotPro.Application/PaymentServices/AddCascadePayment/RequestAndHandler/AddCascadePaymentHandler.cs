@@ -2,6 +2,7 @@ using CobraBotPro.Application.Common;
 using CobraBotPro.Application.Enums;
 using CobraBotPro.Application.PaymentServices.AddCascadePayment.Models;
 using CobraBotPro.Domain.AccountsReceivableAggregate.Enums;
+using CobraBotPro.Domain.AccountsReceivableManagement.Params;
 using CobraBotPro.Domain.Common;
 using CobraBotPro.Domain.Entities;
 using CobraBotPro.Domain.RepositoryInterfaces;
@@ -27,7 +28,7 @@ public class AddCascadePaymentHandler(
         Payment payment = Payment.CreateCascade(request.DebtorId, request.TotalAmount);
         
         IEnumerable<AccountsReceivable> unpaidDebts = await accountsReceivableRepository
-            .GetAccountsReceivableByDebtorIdAsync(request.DebtorId);
+            .GetAccountsReceivableByDebtorIdAsync(new GetByDebtorIdParams { DebtorId = request.DebtorId });
 
         List<AccountsReceivable> orderedDebts = unpaidDebts
             .Where(ar => !ar.Paid)

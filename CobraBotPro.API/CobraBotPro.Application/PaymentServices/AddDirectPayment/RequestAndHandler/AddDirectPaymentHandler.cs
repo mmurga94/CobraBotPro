@@ -5,6 +5,7 @@ using CobraBotPro.Domain.AccountsReceivableAggregate.Enums;
 using CobraBotPro.Domain.Common;
 using CobraBotPro.Domain.Entities;
 using CobraBotPro.Domain.RepositoryInterfaces;
+using CobraBotPro.Domain.AccountsReceivableManagement.Params;
 using MediatR;
 
 namespace CobraBotPro.Application.PaymentServices.AddDirectPayment.RequestAndHandler;
@@ -19,7 +20,8 @@ public class AddDirectPaymentHandler(
         AddDirectPaymentRequest request,
         CancellationToken cancellationToken)
     {
-        var debts = await accountsReceivableRepository.GetAccountsReceivableByDebtorIdAsync(request.DebtorId);
+        IEnumerable<AccountsReceivable> debts = await accountsReceivableRepository.GetAccountsReceivableByDebtorIdAsync(
+            new GetByDebtorIdParams { DebtorId = request.DebtorId });
         AccountsReceivable? targetDebt = debts.FirstOrDefault(ar => ar.Id == request.AccountsReceivableId);
 
         if (targetDebt == null)

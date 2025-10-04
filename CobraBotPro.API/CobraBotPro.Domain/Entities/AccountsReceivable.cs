@@ -6,13 +6,13 @@ namespace CobraBotPro.Domain.Entities;
 
 public class AccountsReceivable : IHasUserId
 {
-    public AccountsReceivable(int debtorId, string description, decimal amount, DateTime? dueDate)
+    public AccountsReceivable(int debtorId, string description, decimal amount, DateOnly? dueDate)
     {
         DebtorId = debtorId;
         Description = description;
         Amount = amount;
         CreatedAt = DateTime.UtcNow;
-        DueDate = dueDate.EnsureUtc();
+        DueDate = dueDate;
         AmountPaid = 0;
         Paid = false;
     }
@@ -33,7 +33,7 @@ public class AccountsReceivable : IHasUserId
 
     public DateTime CreatedAt { get; private set; }
 
-    public DateTime? DueDate { get; private set; }
+    public DateOnly? DueDate { get; private set; }
 
     public ICollection<PaymentApplication> PaymentApplications { get; set; } = [];
 

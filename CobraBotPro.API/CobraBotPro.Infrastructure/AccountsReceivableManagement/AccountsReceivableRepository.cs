@@ -1,3 +1,4 @@
+using CobraBotPro.Domain.AccountsReceivableManagement.Params;
 using CobraBotPro.Domain.Entities;
 using CobraBotPro.Domain.RepositoryInterfaces;
 using Microsoft.EntityFrameworkCore;
@@ -17,10 +18,12 @@ internal class AccountsReceivableRepository(CobraBotProDbContext dbContext)
         return await dbContext.AccountsReceivables.ToListAsync();
     }
 
-    public async Task<IEnumerable<AccountsReceivable>> GetAccountsReceivableByDebtorIdAsync(int debtorId)
+    public async Task<IEnumerable<AccountsReceivable>> GetAccountsReceivableByDebtorIdAsync(GetByDebtorIdParams getByDebtorIdParams)
     {
         return await dbContext.AccountsReceivables
-            .Where(ar => ar.DebtorId == debtorId)
+            .Where(ar => 
+                ar.DebtorId == getByDebtorIdParams.DebtorId &&
+                (!getByDebtorIdParams.DueDate.HasValue || ar.DueDate <= getByDebtorIdParams.DueDate))
             .ToListAsync();
     }
 }

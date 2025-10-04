@@ -37,7 +37,7 @@ public class AddCascadePaymentHandlerTests : IClassFixture<AddCascadePaymentFixt
             debtorId: debtorId,
             description: "Invoice 001",
             amount: 100m,
-            dueDate: DateTime.UtcNow.AddDays(-5));
+            dueDate: DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-5)));
 
         _fixture.SetupGetAccountsReceivableByDebtorId(debtorId, new[] { debt });
         _fixture.SetupCreatePayment();
@@ -78,7 +78,7 @@ public class AddCascadePaymentHandlerTests : IClassFixture<AddCascadePaymentFixt
             debtorId: debtorId,
             description: "Invoice 001",
             amount: 100m,
-            dueDate: DateTime.UtcNow.AddDays(-5));
+            dueDate: DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-5)));
 
         _fixture.SetupGetAccountsReceivableByDebtorId(debtorId, new[] { debt });
         _fixture.SetupCreatePayment();
@@ -114,21 +114,21 @@ public class AddCascadePaymentHandlerTests : IClassFixture<AddCascadePaymentFixt
             debtorId: debtorId,
             description: "Invoice 001 - Oldest",
             amount: 100m,
-            dueDate: DateTime.UtcNow.AddDays(-10));
+            dueDate: DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-10)));
 
         var debt2 = _fixture.CreateAccountsReceivable(
             id: 2,
             debtorId: debtorId,
             description: "Invoice 002 - Middle",
             amount: 100m,
-            dueDate: DateTime.UtcNow.AddDays(-5));
+            dueDate: DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-5)));
 
         var debt3 = _fixture.CreateAccountsReceivable(
             id: 3,
             debtorId: debtorId,
             description: "Invoice 003 - Newest",
             amount: 100m,
-            dueDate: DateTime.UtcNow.AddDays(-1));
+            dueDate: DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-1)));
 
         _fixture.SetupGetAccountsReceivableByDebtorId(debtorId, new[] { debt3, debt1, debt2 }); // Unordered
         _fixture.SetupCreatePayment();
@@ -175,21 +175,21 @@ public class AddCascadePaymentHandlerTests : IClassFixture<AddCascadePaymentFixt
             debtorId: debtorId,
             description: "Invoice 001",
             amount: 100m,
-            dueDate: DateTime.UtcNow.AddDays(-10));
+            dueDate: DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-10)));
 
         var debt2 = _fixture.CreateAccountsReceivable(
             id: 2,
             debtorId: debtorId,
             description: "Invoice 002",
             amount: 100m,
-            dueDate: DateTime.UtcNow.AddDays(-5));
+            dueDate: DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-5)));
 
         var debt3 = _fixture.CreateAccountsReceivable(
             id: 3,
             debtorId: debtorId,
             description: "Invoice 003",
             amount: 100m,
-            dueDate: DateTime.UtcNow.AddDays(-1));
+            dueDate: DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-1)));
 
         _fixture.SetupGetAccountsReceivableByDebtorId(debtorId, new[] { debt1, debt2, debt3 });
         _fixture.SetupCreatePayment();
@@ -224,7 +224,7 @@ public class AddCascadePaymentHandlerTests : IClassFixture<AddCascadePaymentFixt
             debtorId: debtorId,
             description: "Invoice 001",
             amount: 100m,
-            dueDate: DateTime.UtcNow.AddDays(-5),
+            dueDate: DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-5)),
             amountPaid: 100m,
             paid: true);
 
@@ -286,14 +286,14 @@ public class AddCascadePaymentHandlerTests : IClassFixture<AddCascadePaymentFixt
             debtorId: debtorId,
             description: "Invoice 001",
             amount: 100m,
-            dueDate: DateTime.UtcNow.AddDays(-10));
+            dueDate: DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-10)));
 
         var debt2 = _fixture.CreateAccountsReceivable(
             id: 2,
             debtorId: debtorId,
             description: "Invoice 002",
             amount: 100m,
-            dueDate: DateTime.UtcNow.AddDays(-5));
+            dueDate: DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-5)));
 
         _fixture.SetupGetAccountsReceivableByDebtorId(debtorId, new[] { debt1, debt2 });
 
@@ -328,7 +328,7 @@ public class AddCascadePaymentHandlerTests : IClassFixture<AddCascadePaymentFixt
             debtorId: debtorId,
             description: "Invoice 001",
             amount: 100m,
-            dueDate: DateTime.UtcNow.AddDays(-10),
+            dueDate: DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-10)),
             amountPaid: 50m); // Already paid 50
 
         var debt2 = _fixture.CreateAccountsReceivable(
@@ -336,7 +336,7 @@ public class AddCascadePaymentHandlerTests : IClassFixture<AddCascadePaymentFixt
             debtorId: debtorId,
             description: "Invoice 002",
             amount: 100m,
-            dueDate: DateTime.UtcNow.AddDays(-5));
+            dueDate: DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-5)));
 
         _fixture.SetupGetAccountsReceivableByDebtorId(debtorId, new[] { debt1, debt2 });
         _fixture.SetupCreatePayment();
@@ -380,7 +380,7 @@ public class AddCascadePaymentHandlerTests : IClassFixture<AddCascadePaymentFixt
             debtorId: debtorId,
             description: "Invoice 001 - Paid",
             amount: 100m,
-            dueDate: DateTime.UtcNow.AddDays(-10),
+            dueDate: DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-10)),
             amountPaid: 100m,
             paid: true);
 
@@ -389,7 +389,7 @@ public class AddCascadePaymentHandlerTests : IClassFixture<AddCascadePaymentFixt
             debtorId: debtorId,
             description: "Invoice 002 - Unpaid",
             amount: 100m,
-            dueDate: DateTime.UtcNow.AddDays(-5));
+            dueDate: DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-5)));
 
         _fixture.SetupGetAccountsReceivableByDebtorId(debtorId, new[] { paidDebt, unpaidDebt });
         _fixture.SetupCreatePayment();
@@ -484,7 +484,7 @@ public class AddCascadePaymentHandlerTests : IClassFixture<AddCascadePaymentFixt
             debtorId: debtorId,
             description: "Invoice 002 - Has due date",
             amount: 100m,
-            dueDate: DateTime.UtcNow.AddDays(-5));
+            dueDate: DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-5)));
 
         _fixture.SetupGetAccountsReceivableByDebtorId(debtorId, new[] { debt1, debt2 });
         _fixture.SetupCreatePayment();
@@ -513,7 +513,7 @@ public class AddCascadePaymentHandlerTests : IClassFixture<AddCascadePaymentFixt
         // Arrange
         int debtorId = 1;
         decimal paymentAmount = 150m;
-        var sameDueDate = DateTime.UtcNow.AddDays(-5);
+        var sameDueDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-5));
 
         var debt1 = _fixture.CreateAccountsReceivable(
             id: 1,
@@ -566,16 +566,16 @@ public class AddCascadePaymentHandlerTests : IClassFixture<AddCascadePaymentFixt
             debtorId: debtorId,
             description: "Invoice 001",
             amount: 0.02m,
-            dueDate: DateTime.UtcNow.AddDays(-5));
+            dueDate: DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-5)));
 
         var debt2 = _fixture.CreateAccountsReceivable(
             id: 2,
             debtorId: debtorId,
             description: "Invoice 002",
             amount: 0.02m,
-            dueDate: DateTime.UtcNow.AddDays(-3));
+            dueDate: DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-3)));
 
-        _fixture.SetupGetAccountsReceivableByDebtorId(debtorId, new[] { debt1, debt2 });
+        _fixture.SetupGetAccountsReceivableByDebtorId(debtorId, [debt1, debt2]);
         _fixture.SetupCreatePayment();
         _fixture.SetupSaveChanges();
 
@@ -612,9 +612,9 @@ public class AddCascadePaymentHandlerTests : IClassFixture<AddCascadePaymentFixt
             debtorId: debtorId,
             description: "Invoice 001",
             amount: 100m,
-            dueDate: DateTime.UtcNow.AddDays(-5));
+            dueDate: DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-5)));
 
-        _fixture.SetupGetAccountsReceivableByDebtorId(debtorId, new[] { debt });
+        _fixture.SetupGetAccountsReceivableByDebtorId(debtorId, [debt]);
         _fixture.PaymentRepository
             .Setup(x => x.CreatePaymentAsync(It.IsAny<Payment>()))
             .Callback<Payment>(p => capturedPayment = p)
