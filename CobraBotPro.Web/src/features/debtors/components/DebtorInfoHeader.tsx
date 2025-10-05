@@ -1,20 +1,14 @@
-import { Pencil } from 'lucide-react'
+import { Pencil, Phone } from 'lucide-react'
 
 interface DebtorInfoHeaderProps {
   debtorName: string
-  accountCount: number
-  totalDebt: number
-  selectedDate?: string
-  formatDateDisplay?: (date: string) => string
+  phone?: string
   onEdit: () => void
 }
 
 export function DebtorInfoHeader({
   debtorName,
-  accountCount,
-  totalDebt,
-  selectedDate,
-  formatDateDisplay,
+  phone,
   onEdit
 }: DebtorInfoHeaderProps) {
   return (
@@ -29,21 +23,12 @@ export function DebtorInfoHeader({
           <Pencil className="w-5 h-5" />
         </button>
       </div>
-      {selectedDate && formatDateDisplay && (
-        <p className="text-sm text-blue-400 mb-1">
-          Con vencimiento: {formatDateDisplay(selectedDate)}
-        </p>
+      {phone && (
+        <div className="flex items-center gap-2 text-gray-400">
+          <Phone className="w-4 h-4" />
+          <span>{phone}</span>
+        </div>
       )}
-      <p className="text-gray-400">
-        {accountCount} {accountCount === 1 ? 'cuenta' : 'cuentas'}
-      </p>
-      <p className="text-gray-400">
-        {selectedDate ? (
-          <>Deuda: S/ {totalDebt.toFixed(2)}</>
-        ) : (
-          <>Deuda total: S/ {totalDebt.toFixed(2)}</>
-        )}
-      </p>
     </div>
   )
 }

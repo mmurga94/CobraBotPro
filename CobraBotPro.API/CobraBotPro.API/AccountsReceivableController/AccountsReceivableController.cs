@@ -23,12 +23,16 @@ public class AccountsReceivableController(IMediator mediator)
     }
 
     [HttpGet("debtor/{debtorId}")]
-    public async Task<IEnumerable<GetAccountsReceivableByDebtorResponse>> GetByDebtorId(int debtorId, [FromQuery] DateOnly? dueDate)
+    public async Task<IEnumerable<GetAccountsReceivableByDebtorResponse>> GetByDebtorId(
+        int debtorId, 
+        [FromQuery] DateOnly? dueDate,
+        bool? paid)
     {
         return await mediator.Send(new GetAccountsReceivableByDebtorRequest
         {
             DebtorId = debtorId,
-            DueDate = dueDate
+            DueDate = dueDate,
+            Paid = paid
         });
     }
 

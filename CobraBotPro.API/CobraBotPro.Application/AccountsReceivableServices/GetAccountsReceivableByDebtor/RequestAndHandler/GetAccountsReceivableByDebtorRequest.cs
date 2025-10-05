@@ -8,4 +8,6 @@ public record GetAccountsReceivableByDebtorRequest : IRequest<IEnumerable<GetAcc
     public required int DebtorId { get; init; }
 
     public DateOnly? DueDate { get; init; }
+
+    public bool? Paid {  get; init; }
 }

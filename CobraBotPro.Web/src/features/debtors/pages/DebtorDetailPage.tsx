@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { ArrowLeft, User, Loader2, AlertCircle, DollarSign, X } from 'lucide-react'
+import { ArrowLeft, User, Loader2, AlertCircle, DollarSign } from 'lucide-react'
 import { useAccountsByDebtor } from '../../accounts-receivable/hooks/useAccountsByDebtor'
 import { AccountCard } from '../../accounts-receivable/components/AccountCard'
 import { useDebtors } from '../hooks/useDebtors'
@@ -8,16 +8,26 @@ import { useUpdateDebtor } from '../hooks/useUpdateDebtor'
 import { WhatsAppButton } from '../components/WhatsAppButton'
 import { DebtorEditForm } from '../components/DebtorEditForm'
 import { DebtorInfoHeader } from '../components/DebtorInfoHeader'
+import { DebtorAccountsSummary } from '../components/DebtorAccountsSummary'
+import { DebtorFilters } from '../components/DebtorFilters'
 import { Button } from '../../../shared/components/ui/button'
-import { Input } from '../../../shared/components/ui/input'
+
+type PaymentFilter = 'unpaid' | 'paid' | 'all'
 
 export function DebtorDetailPage() {
   const { debtorId } = useParams<{ debtorId: string }>()
   const navigate = useNavigate()
   const [selectedDate, setSelectedDate] = useState<string>('')
+  const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>('unpaid')
   const [isEditing, setIsEditing] = useState(false)
-  const { data: debtors } = useDebtors()
-  const { data: accounts, isLoading, isError, error } = useAccountsByDebtor(Number(debtorId), selectedDate || undefined)
+  const { data: debtors, isLoading: isLoadingDebtors } = useDebtors()
+
+  const paidParam = paymentFilter === 'all' ? undefined : paymentFilter === 'paid'
+  const { data: accounts, isFetching, isError, error } = useAccountsByDebtor(
+    Number(debtorId),
+    selectedDate || undefined,
+    paidParam
+  )
   const updateDebtor = useUpdateDebtor()
 
   const debtor = debtors?.find(d => d.debtor_id === Number(debtorId))
@@ -42,9 +52,9 @@ export function DebtorDetailPage() {
   }
 
   const filteredTotalDebt = useMemo(() => {
-    if (!accounts || !selectedDate) return null
+    if (!accounts) return 0
     return accounts.reduce((sum, account) => sum + account.balance, 0)
-  }, [accounts, selectedDate])
+  }, [accounts])
 
   const formatDateDisplay = (dateStr: string) => {
     const [year, month, day] = dateStr.split('-').map(Number)
@@ -55,7 +65,8 @@ export function DebtorDetailPage() {
     })
   }
 
-  if (isLoading) {
+  // Solo mostrar loader de pantalla completa en carga inicial (sin data previa)
+  if (isLoadingDebtors) {
     return (
       <div className="h-full flex items-center justify-center bg-black">
         <div className="text-center">
@@ -83,40 +94,8 @@ export function DebtorDetailPage() {
       </div>
     )
   }
-
-  if (!accounts || accounts.length === 0) {
-    return (
-      <div className="h-full bg-black overflow-auto">
-        <div className="max-w-7xl mx-auto p-6 pt-16 md:pt-6">
-          <Button
-            variant="outline"
-            onClick={() => navigate('/deudores')}
-            className="mb-6 border-gray-700 text-gray-300 hover:bg-gray-800"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Volver
-          </Button>
-
-          <div className="flex items-center gap-4 mb-8 bg-gray-800 p-6 rounded-lg border border-gray-700">
-            <div className="w-16 h-16 bg-blue-600 rounded-full flex items-center justify-center">
-              <User className="w-8 h-8 text-white" />
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold text-white">{debtor?.name || `Deudor #${debtorId}`}</h1>
-              <p className="text-gray-400">Deuda total: S/ {debtor?.total_debt.toFixed(2) || '0.00'}</p>
-            </div>
-          </div>
-
-          <div className="flex flex-col items-center justify-center py-12">
-            <DollarSign className="w-16 h-16 text-gray-600 mb-4" />
-            <h2 className="text-xl font-bold text-white mb-2">Sin cuentas registradas</h2>
-            <p className="text-gray-400">Este deudor no tiene cuentas por cobrar</p>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
+  console.log(debtor?.total_debt)
+  console.log(filteredTotalDebt)
   return (
     <div className="h-full bg-black overflow-auto">
       <div className="max-w-7xl mx-auto p-6 pt-16 md:pt-6">
@@ -139,8 +118,8 @@ export function DebtorDetailPage() {
           )}
         </div>
 
-        {/* Debtor header */}
-        <div className="flex items-center gap-4 mb-8 bg-gray-800 p-6 rounded-lg border border-gray-700">
+        {/* Debtor header - FIXED */}
+        <div className="flex items-center gap-4 mb-6 bg-gray-800 p-6 rounded-lg border border-gray-700">
           <div className="w-16 h-16 bg-blue-600 rounded-full flex items-center justify-center">
             <User className="w-8 h-8 text-white" />
           </div>
@@ -155,44 +134,49 @@ export function DebtorDetailPage() {
           ) : (
             <DebtorInfoHeader
               debtorName={debtor?.name || `Deudor #${debtorId}`}
-              accountCount={accounts?.length || 0}
-              totalDebt={selectedDate && filteredTotalDebt !== null ? filteredTotalDebt : (debtor?.total_debt || 0)}
-              selectedDate={selectedDate || undefined}
-              formatDateDisplay={formatDateDisplay}
+              phone={debtor?.phone}
               onEdit={handleEditClick}
             />
           )}
         </div>
 
+        {/* Accounts summary - DYNAMIC */}
+        <DebtorAccountsSummary
+          accountCount={accounts?.length || 0}
+          totalDebt={filteredTotalDebt}
+          selectedDate={selectedDate || undefined}
+          formatDateDisplay={formatDateDisplay}
+        />
+
+        {/* Filters - ALWAYS VISIBLE */}
+        <DebtorFilters
+          paymentFilter={paymentFilter}
+          onPaymentFilterChange={setPaymentFilter}
+          selectedDate={selectedDate}
+          onDateChange={setSelectedDate}
+          onClearDate={() => setSelectedDate('')}
+        />
+
         {/* Accounts list */}
         <div>
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-semibold text-white">Cuentas por Cobrar</h2>
-            <div className="flex items-center gap-2">
-              <Input
-                type="date"
-                value={selectedDate}
-                onChange={(e) => setSelectedDate(e.target.value)}
-                className="w-auto bg-gray-800 border-gray-700 text-white"
-                placeholder="Filtrar por fecha de vencimiento"
-              />
-              {selectedDate && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setSelectedDate('')}
-                  className="border-gray-700 text-gray-300 hover:bg-gray-800"
-                >
-                  <X className="w-4 h-4" />
-                </Button>
-              )}
+          <h2 className="text-xl font-semibold text-white mb-4">Cuentas por Cobrar</h2>
+          {isFetching ? (
+            <div className="flex justify-center py-12">
+              <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
             </div>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {accounts.map((account) => (
-              <AccountCard key={account.account_receivable_id} account={account} />
-            ))}
-          </div>
+          ) : accounts && accounts.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {accounts.map((account) => (
+                <AccountCard key={account.account_receivable_id} account={account} />
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center py-12 bg-gray-800 rounded-lg border border-gray-700">
+              <DollarSign className="w-16 h-16 text-gray-600 mb-4" />
+              <h3 className="text-lg font-bold text-white mb-2">Sin cuentas</h3>
+              <p className="text-gray-400">No hay cuentas con los filtros seleccionados</p>
+            </div>
+          )}
         </div>
       </div>
     </div>
