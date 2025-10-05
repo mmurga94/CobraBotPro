@@ -1,15 +1,17 @@
 import { useState, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { ArrowLeft, User, Loader2, AlertCircle, DollarSign } from 'lucide-react'
+import { ArrowLeft, User, Loader2, AlertCircle, DollarSign, Trash2 } from 'lucide-react'
 import { useAccountsByDebtor } from '../../accounts-receivable/hooks/useAccountsByDebtor'
 import { AccountCard } from '../../accounts-receivable/components/AccountCard'
 import { useDebtors } from '../hooks/useDebtors'
 import { useUpdateDebtor } from '../hooks/useUpdateDebtor'
+import { useDeleteDebtor } from '../hooks/useDeleteDebtor'
 import { WhatsAppButton } from '../components/WhatsAppButton'
 import { DebtorEditForm } from '../components/DebtorEditForm'
 import { DebtorInfoHeader } from '../components/DebtorInfoHeader'
 import { DebtorAccountsSummary } from '../components/DebtorAccountsSummary'
 import { DebtorFilters } from '../components/DebtorFilters'
+import { DeleteDebtorDialog } from '../components/DeleteDebtorDialog'
 import { Button } from '../../../shared/components/ui/button'
 
 type PaymentFilter = 'unpaid' | 'paid' | 'all'
@@ -20,6 +22,7 @@ export function DebtorDetailPage() {
   const [selectedDate, setSelectedDate] = useState<string>('')
   const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>('unpaid')
   const [isEditing, setIsEditing] = useState(false)
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const { data: debtors, isLoading: isLoadingDebtors } = useDebtors()
 
   const paidParam = paymentFilter === 'all' ? undefined : paymentFilter === 'paid'
@@ -29,6 +32,7 @@ export function DebtorDetailPage() {
     paidParam
   )
   const updateDebtor = useUpdateDebtor()
+  const deleteDebtor = useDeleteDebtor()
 
   const debtor = debtors?.find(d => d.debtor_id === Number(debtorId))
 
@@ -48,6 +52,16 @@ export function DebtorDetailPage() {
         phone
       })
       setIsEditing(false)
+    }
+  }
+
+  const handleDeleteClick = () => {
+    setIsDeleteDialogOpen(true)
+  }
+
+  const handleDeleteConfirm = () => {
+    if (debtor) {
+      deleteDebtor.mutate(debtor.debtor_id)
     }
   }
 
@@ -99,16 +113,26 @@ export function DebtorDetailPage() {
   return (
     <div className="h-full bg-black overflow-auto">
       <div className="max-w-7xl mx-auto p-6 pt-16 md:pt-6">
-        {/* Back button and WhatsApp */}
+        {/* Back button, Delete button and WhatsApp */}
         <div className="flex items-center justify-between mb-6">
-          <Button
-            variant="outline"
-            onClick={() => navigate('/deudores')}
-            className="border-gray-700 text-gray-300 hover:bg-gray-800"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Volver
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={() => navigate('/deudores')}
+              className="border-gray-700 text-gray-300 hover:bg-gray-800"
+            >
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Volver
+            </Button>
+            <Button
+              variant="outline"
+              onClick={handleDeleteClick}
+              className="border-red-700 text-red-400 hover:bg-red-900/20"
+            >
+              <Trash2 className="w-4 h-4 mr-2" />
+              Eliminar
+            </Button>
+          </div>
           {debtor?.phone && (
             <WhatsAppButton
               debtorId={Number(debtorId)}
@@ -179,6 +203,15 @@ export function DebtorDetailPage() {
           )}
         </div>
       </div>
+
+      {/* Delete Dialog */}
+      <DeleteDebtorDialog
+        debtorName={debtor?.name || `Deudor #${debtorId}`}
+        isOpen={isDeleteDialogOpen}
+        onClose={() => setIsDeleteDialogOpen(false)}
+        onConfirm={handleDeleteConfirm}
+        isLoading={deleteDebtor.isPending}
+      />
     </div>
   )
 }

@@ -20,4 +20,8 @@ export const debtorApi = {
     const params = dueDate ? `?dueDate=${dueDate}` : ''
     return apiClient.get<WhatsAppMessageResponse>(`/debtors/${debtorId}/whatsapp-message${params}`)
   },
+
+  deleteDebtor: async (debtorId: number): Promise<void> => {
+    return apiClient.delete<void>(`/debtors?debtorId=${debtorId}`)
+  },
 }

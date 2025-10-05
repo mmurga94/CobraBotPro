@@ -12,6 +12,13 @@ internal class DebtorRepository(CobraBotProDbContext dbContext)
         return (await dbContext.Debtors.AddAsync(debtor)).Entity;
     }
 
+    public async Task DeleteDebtor(int debtorId)
+    {
+        await dbContext.Debtors
+            .Where(d => d.Id == debtorId)
+            .ExecuteDeleteAsync();
+    }
+
     public async Task<Debtor?> GetDebtorByIdAync(int debtorId)
     {
         return await dbContext.Debtors

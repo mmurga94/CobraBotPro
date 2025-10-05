@@ -3,6 +3,7 @@ using CobraBotPro.API.DebtorController.Dto;
 using CobraBotPro.Application.Common;
 using CobraBotPro.Application.DebtorServices.CreateDebtor.Models;
 using CobraBotPro.Application.DebtorServices.CreateDebtor.RequestAndHandler;
+using CobraBotPro.Application.DebtorServices.DeleteDebtor.RequestAndHandler;
 using CobraBotPro.Application.DebtorServices.GetDebtorsByUser.Models;
 using CobraBotPro.Application.DebtorServices.GetDebtorsByUser.RequestAndHandler;
 using CobraBotPro.Application.DebtorServices.GetWhatsAppMessage.Models;
@@ -56,6 +57,22 @@ public class DebtorController(IMediator mediator)
         };
 
         CommandResponse<Unit> result = await mediator.Send(request);
+
+        if (result.IsFailure)
+        {
+            return result.GetErrorResponse();
+        }
+
+        return NoContent();
+    }
+
+    [HttpDelete]
+    public async Task<IActionResult> Delete([FromQuery] int debtorId)
+    {
+        CommandResponse<Unit> result = await mediator.Send(new DeleteDebtorRequest
+        {
+            DebtorId = debtorId
+        });
 
         if (result.IsFailure)
         {
