@@ -8,6 +8,9 @@ export { UserProfile } from './components/UserProfile'
 export { useAuth } from './hooks/useAuth'
 export { useAuthState } from './hooks/useAuthState'
 
+// Atoms
+export { userAtom, sessionAtom, isAuthenticatedAtom, authLoadingAtom } from './atoms/authAtoms'
+
 // Types
 export type { AuthState, LoginCredentials, SignUpCredentials, AuthContextType } from './types/authTypes'
 

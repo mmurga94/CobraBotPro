@@ -6,7 +6,11 @@
       "Bash(npm run build:*)",
       "Bash(npm run lint)",
       "Bash(cat:*)",
-      "Bash(grep:*)"
+      "Bash(grep:*)",
+      "WebSearch",
+      "WebFetch(domain:docs.lemonsqueezy.com)",
+      "WebFetch(domain:stackoverflow.com)",
+      "Bash(dotnet build)"
     ],
     "deny": []
   }

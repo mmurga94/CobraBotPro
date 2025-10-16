@@ -25,7 +25,7 @@ export function VoiceButton() {
     }
 
     setMessageView({ message: response.speechText, speech: response.speech })
-    setDashboardState({ view: "mas-informacion" })
+    setDashboardState({ view: "bot-message" })
   }
 
   const handleVoiceToggle = async () => {
