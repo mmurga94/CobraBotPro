@@ -17,6 +17,8 @@ public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options
 
     public DbSet<PaymentApplication> PaymentApplications { get; set; }
 
+    public DbSet<Subscription> Subscriptions { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CobraBotProDbContext).Assembly);
@@ -26,6 +28,7 @@ public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options
         modelBuilder.Entity<AccountsReceivable>().HasQueryFilter(ar => ar.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<Payment>().HasQueryFilter(p => p.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<PaymentApplication>().HasQueryFilter(pa => pa.UserId == currentUserService.GetCurrentUserId());
+        modelBuilder.Entity<Subscription>().HasQueryFilter(s => s.UserId == currentUserService.GetCurrentUserId());
     }
 
     public override int SaveChanges()
@@ -43,12 +46,12 @@ public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options
     private void SetUserIdForNewEntities()
     {
         var currentUserId = currentUserService.GetCurrentUserId();
-        
+
         var newEntities = ChangeTracker.Entries()
             .Where(e => e.State == EntityState.Added)
             .Where(e => e.Entity is IHasUserId)
             .ToList();
-            
+
         foreach (var entity in newEntities)
         {
             var hasUserIdEntity = (IHasUserId)entity.Entity;

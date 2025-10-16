@@ -2,12 +2,12 @@ using CobraBotPro.Application.Common;
 using CobraBotPro.Application.Enums;
 using CobraBotPro.Application.PaymentServices.AddCascadePayment.Models;
 using CobraBotPro.Application.PaymentServices.AddCascadePayment.RequestAndHandler;
+using CobraBotPro.Application.Tests.Fixtures;
 using CobraBotPro.Domain.Entities;
-using CobraBotPro.Tests.Fixtures;
 using FluentAssertions;
 using Moq;
 
-namespace CobraBotPro.Tests.PaymentServices;
+namespace CobraBotPro.Application.Tests.PaymentServices;
 
 public class AddCascadePaymentHandlerTests : IClassFixture<AddCascadePaymentFixture>
 {

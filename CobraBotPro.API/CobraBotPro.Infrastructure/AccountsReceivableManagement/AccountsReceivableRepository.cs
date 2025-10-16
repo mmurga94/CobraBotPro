@@ -1,6 +1,6 @@
-using CobraBotPro.Domain.AccountsReceivableManagement.Params;
 using CobraBotPro.Domain.Entities;
 using CobraBotPro.Domain.RepositoryInterfaces;
+using CobraBotPro.Domain.RepositoryInterfaces.Params;
 using Microsoft.EntityFrameworkCore;
 
 namespace CobraBotPro.Infrastructure.AccountsReceivableManagement;

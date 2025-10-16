@@ -1,9 +1,9 @@
-using CobraBotPro.Domain.AccountsReceivableManagement.Params;
 using CobraBotPro.Domain.Entities;
 using CobraBotPro.Domain.RepositoryInterfaces;
+using CobraBotPro.Domain.RepositoryInterfaces.Params;
 using Moq;
 
-namespace CobraBotPro.Tests.Fixtures;
+namespace CobraBotPro.Application.Tests.Fixtures;
 
 public class AddCascadePaymentFixture
 {

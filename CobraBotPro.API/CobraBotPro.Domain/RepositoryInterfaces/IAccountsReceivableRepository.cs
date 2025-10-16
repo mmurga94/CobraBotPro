@@ -1,5 +1,5 @@
 using CobraBotPro.Domain.Entities;
-using CobraBotPro.Domain.AccountsReceivableManagement.Params;
+using CobraBotPro.Domain.RepositoryInterfaces.Params;
 
 namespace CobraBotPro.Domain.RepositoryInterfaces;
 

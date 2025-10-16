@@ -1,8 +1,8 @@
 using CobraBotPro.Application.DebtorServices.GetWhatsAppMessage.Models;
-using CobraBotPro.Domain.AccountsReceivableManagement.Params;
 using CobraBotPro.Domain.DebtorAggregate;
 using CobraBotPro.Domain.Entities;
 using CobraBotPro.Domain.RepositoryInterfaces;
+using CobraBotPro.Domain.RepositoryInterfaces.Params;
 using MediatR;
 
 namespace CobraBotPro.Application.DebtorServices.GetWhatsAppMessage.RequestAndHandler;
