@@ -8,15 +8,16 @@ namespace CobraBotPro.Infrastructure.AudioManagement;
 internal class SpeechToTextService(HttpClient httpClient, IConfiguration configuration) 
     : ISpeechToTextService
 {
-    private readonly string apiKey = configuration["Whisper:ApiKey"] ?? throw new InvalidOperationException("Whisper API Key is required");
-    private readonly string endpoint = configuration["Whisper:Endpoint"] ?? throw new InvalidOperationException("Whisper Endpoint Key is required");
+    private readonly string apiKey = configuration["Fireworks:ApiKey"] ?? throw new InvalidOperationException("Fireworks API Key is required");
+    private readonly string endpoint = configuration["Fireworks:Endpoint"] ?? throw new InvalidOperationException("Fireworks Endpoint Key is required");
 
     public async Task<string> GetText(Stream audioFile, string fileName)
     {
         using MultipartFormDataContent content = new()
         {
             { new StringContent(LLMModels.whisper3large), "model" },
-            { new StreamContent(audioFile), "file", fileName }
+            { new StreamContent(audioFile), "file", fileName },
+            { new StringContent("es"), "language" }
         };
 
         httpClient.DefaultRequestHeaders.Authorization =

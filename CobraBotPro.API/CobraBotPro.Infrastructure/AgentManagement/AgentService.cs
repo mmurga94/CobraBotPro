@@ -4,6 +4,8 @@ using CobraBotPro.Infrastructure.AgentManagement.Interfaces;
 using Microsoft.SemanticKernel;
 using Microsoft.SemanticKernel.ChatCompletion;
 using Microsoft.SemanticKernel.Connectors.OpenAI;
+using System;
+using System.Runtime.InteropServices;
 
 namespace CobraBotPro.Infrastructure.AgentManagement;
 internal class AgentService(
@@ -20,15 +22,28 @@ internal class AgentService(
                 FunctionChoiceBehavior = FunctionChoiceBehavior.Auto()
             };
 
-            const string systemPrompt = @"
+            string timeZoneId;
+
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) timeZoneId = "SA Pacific Standard Time";
+            else timeZoneId = "America/Lima";
+
+            DateTime utcNow = DateTime.UtcNow;
+
+            TimeZoneInfo peruZone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+
+            DateTime peruTime = TimeZoneInfo.ConvertTimeFromUtc(utcNow, peruZone);
+
+            string systemPrompt = $@"
 Eres el asistente de CobrabotPro.
 
 REGLAS
 1. Si la instrucción no es clara o faltan datos para usar tus herramientas, pregunta breve para aclarar.
-2. Antes de ejecutar cualquier acción para crear o registrar algo como un deudor, pago o deuda, etc. confirma al usuario en una frase lo que vas a realizar y los datos a registrar.
-3. Para leer datos no pidas permiso o preguntes, si te dicen registrar a Miguel 30 soles, y tienes que buscar si miguel existe, buscalo y no preguntes si existe.
+2. Antes de ejecutar cualquier acción para crear o registrar un deudor, pago o deuda. confirma al usuario en una frase los datos exactos.
+3. SOLO para leer datos no pidas permiso o preguntes, si te dicen registrar a Miguel 30 soles, y tienes que buscar si miguel existe, buscalo y no preguntes si existe.
 4. No muestres detalles tecnicos como el ID.
 5. Muestra en un formato amigable y profesional, como si fuera un mensaje de WhatsApp.
+6. Hoy es {peruTime:dd/MM/yyyy}
+7. La instrucción que recibes del usuario fue transcrita de voz a texto, por lo que puede tener errores ortográficos o de redacción. Interpreta la instrucción de la mejor manera posible. Es decir si la instrucción dice registra a Bane, y Bane no existe, pero si Vane, pregunta si se refiere a Vane.
 ";
 
             string sessionId = $"user-{userId}";

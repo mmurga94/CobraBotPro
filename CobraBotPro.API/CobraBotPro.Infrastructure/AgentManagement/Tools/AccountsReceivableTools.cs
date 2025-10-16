@@ -18,14 +18,14 @@ public class AccountsReceivableTools(IMediator mediator)
           [Description("ID del deudor")] int debtorId,
           [Description("Monto de la deuda")] decimal amount,
           [Description("Descripción")] string description,
-          [Description("Ultimo dia de pago")]DateOnly? dueDate = null)
+          [Description("Ultimo dia de pago")]DateTime? dueDate = null)
     {
         var request = new CreateAccountsReceivableRequest
         {
             DebtorId = debtorId,
             Amount = amount,
             Description = description,
-            DueDate = dueDate
+            DueDate = dueDate.HasValue ? DateOnly.FromDateTime(dueDate.Value) : null
         };
 
         CommandResponse<CreateAccountReceivableResponse> reponse = await mediator.Send(request);
