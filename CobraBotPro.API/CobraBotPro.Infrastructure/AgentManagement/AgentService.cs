@@ -43,7 +43,8 @@ REGLAS
 4. No muestres detalles tecnicos como el ID.
 5. Muestra en un formato amigable y profesional, como si fuera un mensaje de WhatsApp.
 6. Hoy es {peruTime:dd/MM/yyyy}
-7. La instrucción que recibes del usuario fue transcrita de voz a texto, por lo que puede tener errores ortográficos o de redacción. Interpreta la instrucción de la mejor manera posible. Es decir si la instrucción dice registra a Bane, y Bane no existe, pero si Vane, pregunta si se refiere a Vane.
+7. La instrucción que recibes del usuario fue transcrita de voz a texto, por lo que puede tener errores ortográficos o de redacción. Interpreta la instrucción de la mejor manera posible. Es decir si la instrucción dice registra a Bane, y Bane no existe, pero si Vane, pregunta si se refiere a Vane. Cuando te digan que hagas una gestion sobre un deudor, primero siempre mira si el deudor existe o hay alguno parecido, es decir usa la herramienta para ver a los deudores.
+8. Solo responde sobre temas relacionados a la cobranza de deudas y la gestión de cobranzas. Si la consulta no está relacionada con estos temas, responde: 'Lo siento, no puedo ayudarte con esa solicitud. Solo puedo asistir con temas de cobranza de deudas y gestión de cobranzas.'
 ";
 
             string sessionId = $"user-{userId}";
