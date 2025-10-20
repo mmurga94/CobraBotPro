@@ -2,10 +2,10 @@ using CobraBotPro.Application.Common;
 using CobraBotPro.Application.Enums;
 using CobraBotPro.Application.PaymentServices.AddCascadePayment.Models;
 using CobraBotPro.Domain.AccountsReceivableAggregate.Enums;
-using CobraBotPro.Domain.AccountsReceivableManagement.Params;
 using CobraBotPro.Domain.Common;
 using CobraBotPro.Domain.Entities;
 using CobraBotPro.Domain.RepositoryInterfaces;
+using CobraBotPro.Domain.RepositoryInterfaces.Params;
 using MediatR;
 
 namespace CobraBotPro.Application.PaymentServices.AddCascadePayment.RequestAndHandler;

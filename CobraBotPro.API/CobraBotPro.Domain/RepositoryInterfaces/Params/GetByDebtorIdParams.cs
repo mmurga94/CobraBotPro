@@ -1,4 +1,4 @@
-﻿namespace CobraBotPro.Domain.AccountsReceivableManagement.Params;
+﻿namespace CobraBotPro.Domain.RepositoryInterfaces.Params;
 
 public class GetByDebtorIdParams
 {

@@ -5,15 +5,22 @@ import { ProcessingView } from './ProcessingView'
 import { VoiceButton } from './VoiceButton'
 import { MessageView } from './MessageView/MessageView'
 import { messageViewAtom } from './MessageView/atom'
+import { isPremiumAtom } from '../../subscription'
+import { PaywallBanner } from '../../subscription'
 
 export function VoiceDashboard() {
+  const isPremium = useAtomValue(isPremiumAtom)
   const dashboardState = useAtomValue(dashboardStateAtom)
   const MessageViewState = useAtomValue(messageViewAtom)
+
+  if (!isPremium) {
+    return <PaywallBanner />
+  }
 
   const renderDashboard = () => {
 
     switch (dashboardState.view) {
-      case "mas-informacion":
+      case "bot-message":
         return <MessageView message={MessageViewState.message} speech={MessageViewState.speech} />
 
       case "welcome":

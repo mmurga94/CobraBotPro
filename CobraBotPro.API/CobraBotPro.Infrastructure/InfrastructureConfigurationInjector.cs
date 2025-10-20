@@ -9,6 +9,7 @@ using CobraBotPro.Infrastructure.AudioManagement;
 using CobraBotPro.Infrastructure.DebtorManagement;
 using CobraBotPro.Infrastructure.PaymentManagement;
 using CobraBotPro.Infrastructure.Services;
+using CobraBotPro.Infrastructure.SubscriptionManagement;
 using CobraBotPro.Infrastructure.UnitOfWorkManagement;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -30,8 +31,12 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<IDebtorRepository, DebtorRepository>();
         services.AddScoped<IAccountsReceivableRepository, AccountsReceivableRepository>();
         services.AddScoped<IPaymentRepository, PaymentRepository>();
+        services.AddScoped<ISubscriptionRepository, SubscriptionRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IAgentService, AgentService>();
+        services.AddScoped<ISubscriptionService, SubscriptionService>();
+        services.AddScoped<LemonSqueezyWebhookService>();
+        services.AddScoped<WebhookSignatureValidator>();
         services.AddSingleton<IChatHistoryService, ChatHistoryService>();
         services.AddScoped<DebtorTools>();
         services.AddScoped<AccountsReceivableTools>();
@@ -40,6 +45,7 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<ISpeechToTextService, SpeechToTextService>();
         services.AddScoped<IInterpreterService, InterpreterService>();
         services.AddHttpClient<ISpeechToTextService, SpeechToTextService>();
+        services.AddHttpClient<ILemonSqueezyApiService, LemonSqueezyApiService>();
 
         services.ConfigureKernelPlugins(configuration);
         services.ConfigureAudioClient(configuration);

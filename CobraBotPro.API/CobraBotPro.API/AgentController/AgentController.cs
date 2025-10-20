@@ -1,4 +1,5 @@
-﻿using CobraBotPro.Application.AgentServices;
+﻿using CobraBotPro.API.Attributes;
+using CobraBotPro.Application.AgentServices;
 using CobraBotPro.Application.AgentServices.ChatService.Models;
 using CobraBotPro.Application.AgentServices.ChatService.RequestAndHandler;
 using MediatR;
@@ -23,6 +24,7 @@ public class AgentController(IMediator mediator, ISpeechToTextService audioServi
     }
 
     [HttpPost]
+    [RequirePremium]
     public async Task<IActionResult> Post(IFormFile audioFile)
     {
         using Stream stream = audioFile.OpenReadStream();
