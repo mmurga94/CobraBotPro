@@ -21,7 +21,9 @@ public class GetSubscriptionStatusHandler(
             return new GetSubscriptionStatusResponse
             {
                 IsActive = false,
-                Status = SubscriptionStatus.None
+                Status = SubscriptionStatus.None,
+                CanPerformAction = true,
+                RemainingWaitSeconds = 0
             };
         }
 
@@ -29,7 +31,9 @@ public class GetSubscriptionStatusHandler(
         {
             IsActive = subscription.IsActive(),
             CurrentPeriodEnd = subscription.CurrentPeriodEnd,
-            Status = subscription.Status
+            Status = subscription.Status,
+            CanPerformAction = subscription.CanPerformAction(),
+            RemainingWaitSeconds = subscription.GetRemainingWaitSeconds()
         };
     }
 }

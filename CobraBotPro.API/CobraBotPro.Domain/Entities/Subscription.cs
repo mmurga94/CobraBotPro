@@ -25,4 +25,19 @@ public class Subscription : IHasUserId
         (Status == SubscriptionStatus.Active ||
          Status == SubscriptionStatus.Cancelled ||
          Status == SubscriptionStatus.OnTrial);
+
+    public bool CanPerformAction()
+    {
+        var lastActionTime = UpdatedAt > CreatedAt ? UpdatedAt : CreatedAt;
+        var threeMinutesAgo = DateTime.UtcNow.AddMinutes(-3);
+        return lastActionTime < threeMinutesAgo;
+    }
+
+    public int GetRemainingWaitSeconds()
+    {
+        var lastActionTime = UpdatedAt > CreatedAt ? UpdatedAt : CreatedAt;
+        var canActAt = lastActionTime.AddMinutes(3);
+        var remaining = canActAt - DateTime.UtcNow;
+        return remaining.TotalSeconds > 0 ? (int)remaining.TotalSeconds : 0;
+    }
 }
