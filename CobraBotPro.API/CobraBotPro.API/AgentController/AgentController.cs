@@ -10,7 +10,10 @@ namespace CobraBotPro.API.AgentController;
 [Route("api/agent")]
 [ApiController]
 [Authorize]
-public class AgentController(IMediator mediator, ISpeechToTextService audioService)
+public class AgentController(
+    IMediator mediator,
+    ISpeechToTextService audioService,
+    IAudioValidationService audioValidationService)
     : ControllerBase
 {
     [HttpPost("chat")]
@@ -28,6 +31,18 @@ public class AgentController(IMediator mediator, ISpeechToTextService audioServi
     public async Task<IActionResult> Post(IFormFile audioFile)
     {
         using Stream stream = audioFile.OpenReadStream();
+
+        // Validar duración del audio (máximo 1 minuto)
+        var validationResult = await audioValidationService.ValidateAudioDuration(
+            stream,
+            audioFile.FileName,
+            TimeSpan.FromMinutes(1));
+
+        if (!validationResult.IsValid)
+        {
+            return BadRequest(new { error = validationResult.ErrorMessage });
+        }
+
         string message = await audioService.GetText(stream, audioFile.FileName);
 
         if (string.IsNullOrEmpty(message))
