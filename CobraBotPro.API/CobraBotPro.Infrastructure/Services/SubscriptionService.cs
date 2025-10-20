@@ -5,9 +5,9 @@ namespace CobraBotPro.Infrastructure.Services;
 
 public class SubscriptionService(ISubscriptionRepository repository) : ISubscriptionService
 {
-    public async Task<bool> HasActivePremiumAsync(Guid userId)
+    public async Task<bool> HasActivePremiumAsync()
     {
-        var subscription = await repository.GetByUserIdAsync(userId);
+        var subscription = await repository.GetByUserIdAsync();
         return subscription?.IsActive() ?? false;
     }
 }

@@ -1,8 +1,8 @@
 using CobraBotPro.Application.AccountsReceivableServices.GetAccountsReceivableByDebtor.Models;
 using CobraBotPro.Application.AccountsReceivableServices.GetAccountsReceivableByUser.Models;
-using CobraBotPro.Domain.AccountsReceivableManagement.Params;
 using CobraBotPro.Domain.Entities;
 using CobraBotPro.Domain.RepositoryInterfaces;
+using CobraBotPro.Domain.RepositoryInterfaces.Params;
 using MediatR;
 
 namespace CobraBotPro.Application.AccountsReceivableServices.GetAccountsReceivableByDebtor.RequestAndHandler;

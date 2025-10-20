@@ -3,7 +3,6 @@ using System.Text.Json;
 using CobraBotPro.Infrastructure.SubscriptionManagement;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
 
 namespace CobraBotPro.API.WebhookController;
 

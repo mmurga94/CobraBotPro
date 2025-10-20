@@ -16,8 +16,7 @@ public class RequirePremiumAttribute : ActionFilterAttribute
         var currentUserService = context.HttpContext.RequestServices
             .GetRequiredService<ICurrentUserService>();
 
-        var userId = currentUserService.GetCurrentUserId();
-        var hasPremium = await subscriptionService.HasActivePremiumAsync(userId);
+        var hasPremium = await subscriptionService.HasActivePremiumAsync();
 
         if (!hasPremium)
         {

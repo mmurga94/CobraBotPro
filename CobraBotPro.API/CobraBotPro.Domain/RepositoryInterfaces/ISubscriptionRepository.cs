@@ -4,7 +4,7 @@ namespace CobraBotPro.Domain.RepositoryInterfaces;
 
 public interface ISubscriptionRepository
 {
-    Task<Subscription?> GetByUserIdAsync(Guid userId);
+    Task<Subscription?> GetByUserIdAsync();
     Task<Subscription?> GetByLemonSqueezyIdAsync(string lemonSqueezyId);
     Task UpsertAsync(Subscription subscription);
 }

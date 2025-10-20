@@ -5,7 +5,7 @@ using CobraBotPro.Domain.AccountsReceivableAggregate.Enums;
 using CobraBotPro.Domain.Common;
 using CobraBotPro.Domain.Entities;
 using CobraBotPro.Domain.RepositoryInterfaces;
-using CobraBotPro.Domain.AccountsReceivableManagement.Params;
+using CobraBotPro.Domain.RepositoryInterfaces.Params;
 using MediatR;
 
 namespace CobraBotPro.Application.PaymentServices.AddDirectPayment.RequestAndHandler;

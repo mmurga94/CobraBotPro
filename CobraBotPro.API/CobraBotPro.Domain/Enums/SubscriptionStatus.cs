@@ -2,6 +2,7 @@ namespace CobraBotPro.Domain.Enums;
 
 public enum SubscriptionStatus
 {
+    None,
     Active,
     OnTrial,
     Cancelled,

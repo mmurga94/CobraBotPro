@@ -6,10 +6,11 @@ namespace CobraBotPro.Infrastructure.SubscriptionManagement;
 
 public class SubscriptionRepository(CobraBotProDbContext context) : ISubscriptionRepository
 {
-    public async Task<Subscription?> GetByUserIdAsync(Guid userId)
+    public async Task<Subscription?> GetByUserIdAsync()
     {
         return await context.Subscriptions
-            .FirstOrDefaultAsync(s => s.UserId == userId);
+            .OrderByDescending(s => s.CreatedAt)
+            .FirstOrDefaultAsync();
     }
 
     public async Task<Subscription?> GetByLemonSqueezyIdAsync(string lemonSqueezyId)

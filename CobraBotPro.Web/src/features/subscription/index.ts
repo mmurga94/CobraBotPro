@@ -1,5 +1,6 @@
 // Components
 export { PaywallBanner } from './components/PaywallBanner'
+export { SubscriptionManagementCard } from './components/SubscriptionManagementCard'
 
 // Atoms
 export { subscriptionStatusAtom, isPremiumAtom, isLoadingSubscriptionAtom } from './atoms/subscriptionAtom'
@@ -18,3 +19,4 @@ export type { SubscriptionStatusResponse } from './types'
 
 // Pages
 export { SubscriptionSuccessPage } from './pages/SubscriptionSuccessPage'
+export { SubscriptionManagePage } from './pages/SubscriptionManagePage'

@@ -1,5 +1,15 @@
 export interface SubscriptionStatusResponse {
   isActive: boolean
   currentPeriodEnd?: string
-  status: 'Active' | 'Cancelled' | 'PastDue' | 'Expired'
+  status: 'None' | 'Active' | 'Cancelled' | 'PastDue' | 'Expired'
+}
+
+export interface CancelSubscriptionResponse {
+  success: boolean
+  message: string
+}
+
+export interface ResumeSubscriptionResponse {
+  success: boolean
+  message: string
 }

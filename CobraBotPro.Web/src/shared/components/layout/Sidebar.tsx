@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { Bot, Users, X, ChevronLeft, ChevronRight, DollarSign } from 'lucide-react'
+import { Bot, Users, X, ChevronLeft, ChevronRight, DollarSign, CreditCard } from 'lucide-react'
 import { UserProfile } from '../../../features/auth/components/UserProfile'
 import { useState } from 'react'
 
@@ -7,6 +7,7 @@ const navItems = [
   { to: '/bot', icon: Bot, label: 'Bot' },
   { to: '/deudores', icon: Users, label: 'Deudores' },
   { to: '/cuentas-por-cobrar', icon: DollarSign, label: 'Cuentas por Cobrar' },
+  { to: '/subscription/manage', icon: CreditCard, label: 'Mi Suscripción' },
 ]
 
 interface SidebarProps {

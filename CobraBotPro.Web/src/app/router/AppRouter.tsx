@@ -5,7 +5,7 @@ import { VoiceDashboard } from '../../features/agent/components/VoiceDashboard'
 import { DebtorsPage } from '../../features/debtors/pages/DebtorsPage'
 import { DebtorDetailPage } from '../../features/debtors/pages/DebtorDetailPage'
 import { AccountsReceivablePage } from '../../features/accounts-receivable/pages/AccountsReceivablePage'
-import { SubscriptionSuccessPage } from '../../features/subscription/pages/SubscriptionSuccessPage'
+import { SubscriptionSuccessPage, SubscriptionManagePage } from '../../features/subscription'
 import { Layout } from '../../shared/components/layout/Layout'
 
 export const AppRouter = () => {
@@ -21,6 +21,17 @@ export const AppRouter = () => {
           element={
             <AuthGuard>
               <SubscriptionSuccessPage />
+            </AuthGuard>
+          }
+        />
+
+        <Route
+          path="/subscription/manage"
+          element={
+            <AuthGuard>
+              <Layout>
+                <SubscriptionManagePage />
+              </Layout>
             </AuthGuard>
           }
         />

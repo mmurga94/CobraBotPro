@@ -20,7 +20,9 @@ public class Subscription : IHasUserId
     public DateTime UpdatedAt { get; set; }
 
     public bool IsActive() =>
-        Status == SubscriptionStatus.Active &&
         CurrentPeriodEnd.HasValue &&
-        CurrentPeriodEnd.Value > DateTime.UtcNow;
+        CurrentPeriodEnd.Value > DateTime.UtcNow &&
+        (Status == SubscriptionStatus.Active ||
+         Status == SubscriptionStatus.Cancelled ||
+         Status == SubscriptionStatus.OnTrial);
 }

@@ -45,6 +45,7 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<ISpeechToTextService, SpeechToTextService>();
         services.AddScoped<IInterpreterService, InterpreterService>();
         services.AddHttpClient<ISpeechToTextService, SpeechToTextService>();
+        services.AddHttpClient<ILemonSqueezyApiService, LemonSqueezyApiService>();
 
         services.ConfigureKernelPlugins(configuration);
         services.ConfigureAudioClient(configuration);
