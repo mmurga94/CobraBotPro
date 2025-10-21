@@ -15,12 +15,12 @@ export function VoiceButton() {
   const setMessageView = useSetAtom(messageViewAtom);
   const setDashboardState = useSetAtom(dashboardStateAtom)
   const [isProcessing, setIsProcessing] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const { startRecording, stopRecording, error: recordingError } = useVoiceRecording()
 
   const processAgentResponse = (response: EnhancedChatResponse) => {
     if (!response.success) {
-      setError(response.speechText)
+      setMessageView({ message: response.speechText, speech: response.speechText, isError: true })
+      setDashboardState({ view: "bot-message" })
       return
     }
 
@@ -40,12 +40,13 @@ export function VoiceButton() {
           const response: EnhancedChatResponse = await agentApi.sendAudio(audioFile)
           processAgentResponse(response)
         } else {
-          setError("No se pudo grabar audio")
+          setMessageView({ message: "No se pudo grabar el audio", speech: "No se pudo grabar el audio", isError: true })
+          setDashboardState({ view: "bot-message" })
         }
       } catch (err) {
         const errorMessage = err instanceof Error ? err.message : 'Error procesando audio'
-        setError(errorMessage)
-        console.error('Error processing audio:', err)
+        setMessageView({ message: errorMessage, speech: errorMessage, isError: true })
+        setDashboardState({ view: "bot-message" })
       } finally {
         setIsListening(false)
         setIsProcessing(false)
@@ -53,7 +54,6 @@ export function VoiceButton() {
       }
     } else {
       // Start recording
-      setError(null)
       setIsListening(true)
       setCurrentTranscript("")
       setDashboardState({ view: "processing" })
@@ -109,9 +109,9 @@ export function VoiceButton() {
           </div>
         )}
 
-        {(error || recordingError) && (
+        {recordingError && (
           <div className="bg-red-800/50 border border-red-600/30 rounded-lg p-2 max-w-xs mx-auto">
-            <p className="text-xs text-red-300">⚠️ {error || recordingError}</p>
+            <p className="text-xs text-red-300">⚠️ {recordingError}</p>
           </div>
         )}
       </div>

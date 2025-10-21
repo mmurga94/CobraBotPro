@@ -45,9 +45,17 @@ class ApiClient {
     }
 
     const response = await fetch(`${API_BASE_URL}${endpoint}`, config)
-
     if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
+      let errorMessage = `Error: ${response.status}`
+
+      try {
+        const errorData = await response.json()
+        errorMessage = errorData.error || errorData.message || errorMessage
+      } catch {
+        // Si no se puede parsear JSON, mantener mensaje genérico
+      }
+
+      throw new Error(errorMessage)
     }
 
     // Manejar respuestas sin contenido (204 No Content)

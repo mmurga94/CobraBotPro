@@ -40,14 +40,14 @@ public class AgentController(
 
         if (!validationResult.IsValid)
         {
-            return BadRequest(new { error = validationResult.ErrorMessage });
+            return BadRequest(new { error = $"{validationResult.ErrorMessage}. Por favor vuelve a grabar tu mensaje sin sobre pasar el limite."});
         }
 
         string message = await audioService.GetText(stream, audioFile.FileName);
 
         if (string.IsNullOrEmpty(message))
         {
-            return BadRequest("Invalid request");
+            return BadRequest(new { error = "No se reconocio ningun mensaje. Por favor vuelve a grabar tu mensaje." });
         }
 
         EnhancedChatRequest request = new()

@@ -21,7 +21,7 @@ export function VoiceDashboard() {
 
     switch (dashboardState.view) {
       case "bot-message":
-        return <MessageView message={MessageViewState.message} speech={MessageViewState.speech} />
+        return <MessageView message={MessageViewState.message} speech={MessageViewState.speech} isError={MessageViewState.isError} />
 
       case "welcome":
         return <WelcomeView />

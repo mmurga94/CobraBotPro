@@ -1,4 +1,4 @@
-import { Bot, VolumeX, Pause, Play } from "lucide-react"
+import { Bot, VolumeX, Pause, Play, AlertTriangle } from "lucide-react"
 import { Card, CardContent } from "../../../../shared/components/ui/card"
 import { Button } from "../../../../shared/components/ui/button"
 import { useTextToSpeech } from "../../hooks/useTextToSpeech"
@@ -8,10 +8,11 @@ import { useEffect, useState } from "react"
 
 interface MessageViewProps {
   message: string,
-  speech: string
+  speech: string,
+  isError?: boolean
 }
 
-export function MessageView({ message, speech }: MessageViewProps) {
+export function MessageView({ message, speech, isError = false }: MessageViewProps) {
   const { speak, stop, pause, resume, isPlaying, isPaused, isSupported, error } = useTextToSpeech()
   const [audioState] = useAtom(audioStateAtom)
   const [, setGlobalAudioPlaying] = useAtom(setGlobalAudioPlayingAtom)
@@ -54,15 +55,19 @@ export function MessageView({ message, speech }: MessageViewProps) {
   }
 
   return (
-    <div className="p-4 h-full">
+    <div className="pt-16 px-4 pb-4 md:p-4 h-full">
       <div className="max-w-md mx-auto">
-        <Card className="bg-gray-800/50 border-gray-700">
+        <Card className={isError ? "bg-red-800/50 border-red-700" : "bg-gray-800/50 border-gray-700"}>
           <CardContent className="p-4">
             <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-yellow-400/20 rounded-full flex items-center justify-center flex-shrink-0">
-                <Bot className="w-5 h-5 text-yellow-400" />
+              <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${isError ? "bg-red-400/20" : "bg-yellow-400/20"}`}>
+                {isError ? (
+                  <AlertTriangle className="w-5 h-5 text-red-400" />
+                ) : (
+                  <Bot className="w-5 h-5 text-yellow-400" />
+                )}
                 {isPlaying && (
-                  <div className="absolute w-10 h-10 rounded-full border-2 border-yellow-400/30 animate-ping"></div>
+                  <div className={`absolute w-10 h-10 rounded-full border-2 animate-ping ${isError ? "border-red-400/30" : "border-yellow-400/30"}`}></div>
                 )}
               </div>
               <div className="flex-1">
@@ -77,7 +82,7 @@ export function MessageView({ message, speech }: MessageViewProps) {
                     size="sm"
                     variant="ghost"
                     onClick={handlePlayPause}
-                    className="h-8 w-8 p-0 text-yellow-400 hover:text-yellow-300 hover:bg-yellow-400/10"
+                    className={`h-8 w-8 p-0 ${isError ? "text-red-400 hover:text-red-300 hover:bg-red-400/10" : "text-yellow-400 hover:text-yellow-300 hover:bg-yellow-400/10"}`}
                   >
                     {isPlaying && !isPaused ? (
                       <Pause className="h-4 w-4" />
@@ -89,7 +94,7 @@ export function MessageView({ message, speech }: MessageViewProps) {
                     size="sm"
                     variant="ghost"
                     onClick={handleStop}
-                    className="h-8 w-8 p-0 text-yellow-400 hover:text-yellow-300 hover:bg-yellow-400/10"
+                    className={`h-8 w-8 p-0 ${isError ? "text-red-400 hover:text-red-300 hover:bg-red-400/10" : "text-yellow-400 hover:text-yellow-300 hover:bg-yellow-400/10"}`}
                     disabled={!isPlaying}
                   >
                     <VolumeX className="h-4 w-4" />

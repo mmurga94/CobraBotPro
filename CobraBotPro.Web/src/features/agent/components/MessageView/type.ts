@@ -3,4 +3,5 @@ export interface messageViewState {
   speech: string
   audioEnabled?: boolean
   autoPlay?: boolean
+  isError?: boolean
 } 
