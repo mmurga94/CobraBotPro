@@ -13,7 +13,7 @@ import type { EnhancedChatResponse } from "../types"
 
 export function VoiceButton() {
   const [isListening, setIsListening] = useAtom(isListeningAtom)
-  const [currentTranscript, setCurrentTranscript] = useAtom(currentTranscriptAtom)
+  const [_, setCurrentTranscript] = useAtom(currentTranscriptAtom)
   const setMessageView = useSetAtom(messageViewAtom);
   const setDashboardState = useSetAtom(dashboardStateAtom)
   const setSubscriptionStatus = useSetAtom(subscriptionStatusAtom)
@@ -34,6 +34,7 @@ export function VoiceButton() {
   const handleVoiceToggle = async () => {
     if (isListening) {
       setIsProcessing(true)
+      setIsListening(false)
       setCurrentTranscript("Procesando...")
 
       try {
@@ -101,7 +102,7 @@ export function VoiceButton() {
       }
     }
   }
-
+  console.log(isListening)
   return (
     <div className="text-center space-y-4">
       <div className="relative">
@@ -137,12 +138,6 @@ export function VoiceButton() {
         >
           {isListening ? "🎤 Escuchando..." : isProcessing ? "⏳ Procesando..." : "💬 Toca para hablar"}
         </Badge>
-
-        {currentTranscript && (
-          <div className="bg-gray-800 border border-gray-700 rounded-lg p-2 max-w-xs mx-auto">
-            <p className="text-xs text-gray-300 italic">"{currentTranscript}"</p>
-          </div>
-        )}
 
         {recordingError && (
           <div className="bg-red-800/50 border border-red-600/30 rounded-lg p-2 max-w-xs mx-auto">
