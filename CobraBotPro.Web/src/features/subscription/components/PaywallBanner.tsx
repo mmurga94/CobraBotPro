@@ -5,11 +5,13 @@ import { Button } from '../../../shared/components/ui/button'
 import { Card } from '../../../shared/components/ui/card'
 import { subscriptionApi } from '../api/subscriptionApi'
 import { subscriptionStatusAtom } from '../atoms/subscriptionAtom'
+import { useAlert } from '../../../shared/hooks/useAlert'
 
 export function PaywallBanner() {
   const user = useAtomValue(userAtom)
   const [isChecking, setIsChecking] = useState(false)
   const subscriptionStatus = useAtomValue(subscriptionStatusAtom)
+  const alert = useAlert()
 
   const handleUpgrade = async () => {
     setIsChecking(true)
@@ -19,7 +21,10 @@ export function PaywallBanner() {
       const status = await subscriptionApi.getStatus()
 
       if (status.isActive) {
-        alert('Ya tienes una suscripción activa. Ve a "Mi Suscripción" para administrarla.')
+        alert.show(
+          'Suscripción Activa',
+          'Ya tienes una suscripción activa. Ve a "Mi Suscripción" para administrarla.'
+        )
         setIsChecking(false)
         return
       }

@@ -6,17 +6,23 @@ import { Card } from '../../../shared/components/ui/card'
 import { Button } from '../../../shared/components/ui/button'
 import { Badge } from '../../../shared/components/ui/badge'
 import { PaywallBanner } from './PaywallBanner'
+import { useAlert } from '../../../shared/hooks/useAlert'
 
 export function SubscriptionManagementCard() {
   const subscriptionStatus = useAtomValue(subscriptionStatusAtom)
   const [isCancelling, setIsCancelling] = useState(false)
   const [isResuming, setIsResuming] = useState(false)
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const alert = useAlert()
 
   const handleCancelSubscription = async () => {
-    const confirmed = window.confirm(
-      '¿Estás seguro que deseas cancelar tu suscripción? Mantendrás acceso premium hasta el final del periodo actual.'
-    )
+    const confirmed = await alert.confirm({
+      title: '¿Cancelar Suscripción?',
+      description: 'Mantendrás acceso premium hasta el final del periodo actual.',
+      variant: 'destructive',
+      confirmText: 'Sí, cancelar',
+      cancelText: 'No, mantener'
+    })
 
     if (!confirmed) return
 
@@ -45,9 +51,13 @@ export function SubscriptionManagementCard() {
   }
 
   const handleResumeSubscription = async () => {
-    const confirmed = window.confirm(
-      '¿Deseas reactivar tu suscripción? Continuará automáticamente en tu próxima fecha de renovación.'
-    )
+    const confirmed = await alert.confirm({
+      title: '¿Reactivar Suscripción?',
+      description: 'Continuará automáticamente en tu próxima fecha de renovación.',
+      variant: 'default',
+      confirmText: 'Sí, reactivar',
+      cancelText: 'Cancelar'
+    })
 
     if (!confirmed) return
 
