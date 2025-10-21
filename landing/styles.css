@@ -6,26 +6,29 @@
 }
 
 :root {
-    /* Colors - Modern Tech Palette */
-    --primary: #0066FF;
-    --primary-dark: #0052CC;
+    /* Colors - Dark Modern Palette */
+    --primary: #FACC15;
+    --primary-orange: #F97316;
     --secondary: #10B981;
-    --dark: #0F172A;
-    --dark-muted: #1E293B;
-    --gray: #64748B;
-    --gray-light: #CBD5E1;
+    --dark: #111827;
+    --dark-muted: #1F2937;
+    --dark-card: rgba(31, 41, 55, 0.9);
+    --gray: #9CA3AF;
+    --gray-light: #D1D5DB;
+    --gray-dark: #374151;
     --white: #FFFFFF;
-    --bg: #FAFBFC;
+    --bg: #000000;
 
     /* Gradients */
-    --gradient-primary: linear-gradient(135deg, #0066FF 0%, #00D4FF 100%);
-    --gradient-bg: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
+    --gradient-primary: linear-gradient(to right, #FACC15, #F97316);
+    --gradient-bg: linear-gradient(to bottom right, #111827, #1F2937, #000000);
+    --gradient-bg-alt: linear-gradient(to bottom right, #1F2937, #111827, #000000);
 
     /* Shadows */
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-    --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
-    --shadow-xl: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
+    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+    --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.6);
 
     /* Typography */
     --font-system: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
@@ -33,11 +36,12 @@
 
 body {
     font-family: var(--font-system);
-    background: var(--bg);
-    color: var(--dark);
+    background: var(--gradient-bg);
+    color: var(--white);
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    min-height: 100vh;
 }
 
 .container {
@@ -49,12 +53,12 @@ body {
 /* ===== Header ===== */
 .header {
     padding: 24px 0;
-    background: rgba(255, 255, 255, 0.8);
+    background: rgba(31, 41, 55, 0.8);
     backdrop-filter: blur(10px);
     position: sticky;
     top: 0;
     z-index: 100;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    border-bottom: 1px solid rgba(55, 65, 81, 0.5);
 }
 
 .nav {
@@ -69,13 +73,13 @@ body {
     gap: 12px;
     font-weight: 700;
     font-size: 20px;
-    color: var(--dark);
+    color: var(--white);
 }
 
 .logo img {
-    width: 40px;
-    height: 40px;
-    border-radius: 10px;
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
 }
 
 /* ===== Buttons ===== */
@@ -83,38 +87,41 @@ body {
     display: inline-block;
     padding: 14px 32px;
     background: var(--gradient-primary);
-    color: var(--white);
-    font-weight: 600;
+    color: #000000;
+    font-weight: 700;
     font-size: 16px;
     text-decoration: none;
     border-radius: 12px;
     border: none;
     cursor: pointer;
     transition: all 0.3s ease;
-    box-shadow: 0 4px 14px rgba(0, 102, 255, 0.3);
+    box-shadow: 0 4px 14px rgba(250, 204, 21, 0.3);
 }
 
 .btn-primary:hover {
     transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(0, 102, 255, 0.4);
+    box-shadow: 0 6px 20px rgba(250, 204, 21, 0.4);
+    background: linear-gradient(to right, #FCD34D, #FB923C);
 }
 
 .btn-secondary {
     display: inline-block;
     padding: 10px 24px;
-    background: transparent;
-    color: var(--dark);
+    background: rgba(31, 41, 55, 0.9);
+    color: var(--white);
     font-weight: 600;
     font-size: 15px;
     text-decoration: none;
     border-radius: 10px;
-    border: 1px solid var(--gray-light);
-    transition: all 0.2s ease;
+    border: 1px solid var(--gray-dark);
+    transition: all 0.3s ease;
+    box-shadow: var(--shadow-lg);
 }
 
 .btn-secondary:hover {
-    border-color: var(--gray);
-    background: var(--white);
+    border-color: var(--primary);
+    background: rgba(31, 41, 55, 1);
+    transform: translateY(-1px);
 }
 
 .btn-demo {
@@ -122,21 +129,21 @@ body {
     align-items: center;
     gap: 8px;
     padding: 14px 28px;
-    background: var(--white);
-    color: var(--dark);
+    background: rgba(31, 41, 55, 0.9);
+    color: var(--white);
     font-weight: 600;
     font-size: 16px;
     text-decoration: none;
     border-radius: 12px;
-    border: 2px solid var(--gray-light);
+    border: 1px solid var(--gray-dark);
     transition: all 0.3s ease;
+    box-shadow: var(--shadow-lg);
 }
 
 .btn-demo:hover {
     border-color: var(--primary);
-    background: var(--white);
+    background: rgba(31, 41, 55, 1);
     transform: translateY(-2px);
-    box-shadow: var(--shadow-md);
 }
 
 .btn-demo svg {
@@ -159,7 +166,7 @@ body {
     right: -20%;
     width: 600px;
     height: 600px;
-    background: radial-gradient(circle, rgba(0, 102, 255, 0.1) 0%, transparent 70%);
+    background: radial-gradient(circle, rgba(250, 204, 21, 0.15) 0%, transparent 70%);
     border-radius: 50%;
     pointer-events: none;
 }
@@ -177,12 +184,13 @@ body {
     align-items: center;
     gap: 8px;
     padding: 8px 16px;
-    background: rgba(16, 185, 129, 0.1);
+    background: rgba(16, 185, 129, 0.2);
     color: var(--secondary);
     font-size: 14px;
     font-weight: 600;
     border-radius: 20px;
     margin-bottom: 24px;
+    border: 1px solid rgba(16, 185, 129, 0.3);
 }
 
 .hero-badge svg {
@@ -196,7 +204,7 @@ body {
     line-height: 1.1;
     margin-bottom: 24px;
     letter-spacing: -0.02em;
-    color: var(--dark);
+    color: var(--white);
 }
 
 .gradient-text {
@@ -238,7 +246,7 @@ body {
 /* ===== Features Section ===== */
 .features {
     padding: 100px 0;
-    background: var(--white);
+    background: var(--gradient-bg-alt);
 }
 
 .section-title {
@@ -246,7 +254,7 @@ body {
     font-weight: 700;
     text-align: center;
     margin-bottom: 64px;
-    color: var(--dark);
+    color: var(--white);
     letter-spacing: -0.01em;
 }
 
@@ -266,16 +274,17 @@ body {
 
 .feature-card {
     padding: 40px 32px;
-    background: var(--white);
-    border: 1px solid var(--gray-light);
+    background: rgba(31, 41, 55, 0.9);
+    border: 1px solid var(--gray-dark);
     border-radius: 16px;
     transition: all 0.3s ease;
+    box-shadow: var(--shadow-lg);
 }
 
 .feature-card:hover {
     transform: translateY(-4px);
-    box-shadow: var(--shadow-lg);
-    border-color: transparent;
+    box-shadow: var(--shadow-xl);
+    border-color: var(--primary);
 }
 
 .feature-icon {
@@ -287,14 +296,14 @@ body {
     background: var(--gradient-primary);
     border-radius: 12px;
     margin-bottom: 24px;
-    color: var(--white);
+    color: #000000;
 }
 
 .feature-title {
     font-size: 22px;
     font-weight: 700;
     margin-bottom: 12px;
-    color: var(--dark);
+    color: var(--white);
 }
 
 .feature-description {
@@ -306,7 +315,7 @@ body {
 /* ===== How It Works Section ===== */
 .how-it-works {
     padding: 100px 0;
-    background: var(--bg);
+    background: var(--gradient-bg);
 }
 
 .steps-grid {
@@ -320,16 +329,17 @@ body {
 .step-card {
     position: relative;
     padding: 40px 32px;
-    background: var(--white);
+    background: rgba(31, 41, 55, 0.9);
     border-radius: 16px;
     text-align: center;
-    border: 1px solid var(--gray-light);
+    border: 1px solid var(--gray-dark);
     transition: all 0.3s ease;
+    box-shadow: var(--shadow-lg);
 }
 
 .step-card:hover {
     transform: translateY(-4px);
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--shadow-xl);
     border-color: var(--primary);
 }
 
@@ -344,11 +354,11 @@ body {
     align-items: center;
     justify-content: center;
     background: var(--gradient-primary);
-    color: var(--white);
+    color: #000000;
     font-weight: 700;
     font-size: 18px;
     border-radius: 50%;
-    box-shadow: 0 4px 10px rgba(0, 102, 255, 0.3);
+    box-shadow: 0 4px 10px rgba(250, 204, 21, 0.3);
 }
 
 .step-icon {
@@ -358,7 +368,7 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(135deg, rgba(0, 102, 255, 0.1) 0%, rgba(0, 212, 255, 0.1) 100%);
+    background: linear-gradient(135deg, rgba(250, 204, 21, 0.2) 0%, rgba(249, 115, 22, 0.2) 100%);
     border-radius: 16px;
     color: var(--primary);
 }
@@ -367,7 +377,7 @@ body {
     font-size: 24px;
     font-weight: 700;
     margin-bottom: 12px;
-    color: var(--dark);
+    color: var(--white);
 }
 
 .step-description {
@@ -379,14 +389,14 @@ body {
 /* ===== Pricing Section ===== */
 .pricing {
     padding: 100px 0;
-    background: var(--bg);
+    background: var(--gradient-bg-alt);
 }
 
 .pricing-card {
     max-width: 480px;
     margin: 0 auto;
     padding: 48px 40px;
-    background: var(--white);
+    background: rgba(31, 41, 55, 0.9);
     border: 2px solid var(--primary);
     border-radius: 20px;
     box-shadow: var(--shadow-xl);
@@ -396,12 +406,13 @@ body {
 .pricing-badge {
     display: inline-block;
     padding: 6px 16px;
-    background: rgba(0, 102, 255, 0.1);
+    background: rgba(250, 204, 21, 0.2);
     color: var(--primary);
     font-size: 14px;
     font-weight: 600;
     border-radius: 20px;
     margin-bottom: 24px;
+    border: 1px solid rgba(250, 204, 21, 0.3);
 }
 
 .price {
@@ -415,14 +426,17 @@ body {
 .price-currency {
     font-size: 32px;
     font-weight: 700;
-    color: var(--dark);
+    color: var(--white);
     margin-top: 8px;
 }
 
 .price-amount {
     font-size: 72px;
     font-weight: 800;
-    color: var(--dark);
+    background: var(--gradient-primary);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
     line-height: 1;
 }
 
@@ -444,7 +458,7 @@ body {
     gap: 12px;
     padding: 12px 0;
     font-size: 16px;
-    color: var(--dark);
+    color: var(--white);
 }
 
 .pricing-features svg {
@@ -463,6 +477,7 @@ body {
     padding: 60px 0;
     background: var(--dark);
     color: var(--white);
+    border-top: 1px solid var(--gray-dark);
 }
 
 .footer-content {
@@ -477,6 +492,7 @@ body {
     font-weight: 700;
     font-size: 18px;
     margin-bottom: 16px;
+    color: var(--white);
 }
 
 .footer-brand img {

@@ -22,8 +22,8 @@ export const UserProfile = () => {
   return (
     <div className="flex items-center gap-3 p-3 bg-gray-800 rounded-lg border border-gray-700">
       <div className="flex items-center gap-2 flex-1 min-w-0">
-        <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center flex-shrink-0">
-          <User className="w-4 h-4 text-white" />
+        <div className="w-8 h-8 bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full flex items-center justify-center flex-shrink-0">
+          <User className="w-4 h-4 text-black" />
         </div>
         <div className="flex flex-col min-w-0">
           <span className="text-sm font-medium text-white truncate">{displayName}</span>
