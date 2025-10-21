@@ -7,7 +7,7 @@ export function DebtorsPage() {
 
   if (isLoading) {
     return (
-      <div className="h-full flex items-center justify-center bg-black">
+      <div className="h-full flex items-center justify-center bg-gradient-to-br from-gray-900 via-gray-800 to-black">
         <div className="text-center">
           <Loader2 className="w-12 h-12 text-blue-500 animate-spin mx-auto mb-4" />
           <p className="text-gray-400">Cargando deudores...</p>
@@ -18,7 +18,7 @@ export function DebtorsPage() {
 
   if (isError) {
     return (
-      <div className="h-full flex items-center justify-center bg-black">
+      <div className="h-full flex items-center justify-center bg-gradient-to-br from-gray-900 via-gray-800 to-black">
         <div className="text-center">
           <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
           <h2 className="text-xl font-bold text-white mb-2">Error al cargar deudores</h2>
@@ -30,7 +30,7 @@ export function DebtorsPage() {
 
   if (!debtors || debtors.length === 0) {
     return (
-      <div className="h-full flex items-center justify-center bg-black">
+      <div className="h-full flex items-center justify-center bg-gradient-to-br from-gray-900 via-gray-800 to-black">
         <div className="text-center">
           <div className="w-24 h-24 bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-6">
             <Users className="w-12 h-12 text-gray-400" />
@@ -43,7 +43,7 @@ export function DebtorsPage() {
   }
 
   return (
-    <div className="h-full bg-black overflow-auto">
+    <div className="h-full bg-gradient-to-br from-gray-900 via-gray-800 to-black overflow-auto">
       <div className="max-w-7xl mx-auto p-6 pt-16 md:pt-6">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-white mb-2">Gestión de Deudores</h1>

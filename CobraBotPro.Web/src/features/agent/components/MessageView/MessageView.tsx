@@ -57,7 +57,7 @@ export function MessageView({ message, speech, isError = false }: MessageViewPro
   return (
     <div className="pt-16 px-4 pb-4 md:p-4 h-full">
       <div className="max-w-md mx-auto">
-        <Card className={isError ? "bg-red-800/50 border-red-700" : "bg-gray-800/50 border-gray-700"}>
+        <Card className={isError ? "bg-red-800/90 border-red-700 shadow-2xl" : "bg-gray-800/90 border-gray-700 shadow-2xl"}>
           <CardContent className="p-4">
             <div className="flex items-center space-x-3">
               <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${isError ? "bg-red-400/20" : "bg-yellow-400/20"}`}>

@@ -37,12 +37,12 @@ export function VoiceDashboard() {
   }
 
   return (
-    <div className="h-full bg-black flex flex-col">
+    <div className="h-full bg-gradient-to-br from-gray-900 via-gray-800 to-black flex flex-col">
       <div className="flex-1 overflow-y-auto">
         {renderDashboard()}
       </div>
 
-      <div className="h-[25vh] bg-gray-900 border-t border-gray-800 flex flex-col items-center justify-center flex-shrink-0">
+      <div className="h-[25vh] bg-gradient-to-t from-gray-900 to-gray-800/50 border-t border-gray-700 flex flex-col items-center justify-center flex-shrink-0">
         {/* Mostrar contador de mensajes para todos los usuarios */}
         {subscriptionStatus && (subscriptionStatus.remainingFreeMessages !== undefined) && (
           <div className="text-center mb-2">

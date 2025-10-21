@@ -43,7 +43,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
       <aside
         className={`
           fixed md:static inset-y-0 left-0 z-50
-          bg-gray-900 border-r border-gray-800 flex flex-col h-screen
+          bg-gradient-to-b from-gray-900 to-gray-800 border-r border-gray-700 flex flex-col h-screen
           transition-all duration-300 ease-in-out
           ${isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
           ${isCollapsed ? 'md:w-16' : 'w-64'}
@@ -93,8 +93,8 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                     className={({ isActive }) =>
                       `flex items-center ${isCollapsed ? 'justify-center' : 'gap-3'} px-4 py-3 rounded-lg transition-colors ${
                         isActive
-                          ? 'bg-blue-600 text-white'
-                          : 'text-gray-300 hover:bg-gray-800 hover:text-white'
+                          ? 'bg-gradient-to-r from-yellow-400 to-orange-500 text-black font-semibold'
+                          : 'text-gray-300 hover:bg-gray-800/50 hover:text-white'
                       }`
                     }
                     title={isCollapsed ? item.label : undefined}

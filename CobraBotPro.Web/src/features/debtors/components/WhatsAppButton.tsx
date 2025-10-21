@@ -22,9 +22,10 @@ export function WhatsAppButton({ debtorId, selectedDate, hasPhone }: WhatsAppBut
 
   return (
     <Button
+      variant="outline"
       onClick={handleClick}
       disabled={isLoading}
-      className="bg-green-600 hover:bg-green-700 text-white"
+      className="bg-gray-800/90 border-green-600 text-green-400 hover:border-green-500 shadow-lg"
     >
       <MessageCircle className="w-4 h-4 mr-2" />
       {isLoading ? 'Cargando...' : 'WhatsApp'}

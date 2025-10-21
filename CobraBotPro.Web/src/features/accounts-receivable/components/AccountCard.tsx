@@ -30,7 +30,7 @@ export function AccountCard({ account }: AccountCardProps) {
   }
 
   return (
-    <Card className="bg-gray-800 border-gray-700 hover:border-gray-600 transition-colors">
+    <Card className="bg-gray-800/90 border-gray-700 hover:border-yellow-400 transition-colors shadow-lg">
       <CardContent className="p-4">
         {/* Header */}
         <div className="flex items-start justify-between mb-3">

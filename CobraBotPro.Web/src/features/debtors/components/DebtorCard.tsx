@@ -24,13 +24,13 @@ export function DebtorCard({ debtor }: DebtorCardProps) {
 
   return (
     <Card
-      className="bg-gray-800 border-gray-700 hover:border-blue-600 transition-colors cursor-pointer"
+      className="bg-gray-800/90 border-gray-700 hover:border-yellow-400 transition-colors cursor-pointer shadow-lg"
       onClick={handleClick}
     >
       <CardContent className="p-4">
         <div className="flex items-center gap-3">
           <Avatar className="w-12 h-12">
-            <AvatarFallback className="bg-blue-600 text-white">
+            <AvatarFallback className="bg-gradient-to-r from-yellow-400 to-orange-500 text-black font-semibold">
               {initials}
             </AvatarFallback>
           </Avatar>

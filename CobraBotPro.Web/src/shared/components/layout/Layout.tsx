@@ -20,7 +20,7 @@ export function Layout({ children }: LayoutProps) {
   }
 
   return (
-    <div className="flex h-screen bg-black">
+    <div className="flex h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-black">
       <Sidebar isOpen={isSidebarOpen} onClose={handleCloseSidebar} />
 
       <main className="flex-1 overflow-hidden relative">

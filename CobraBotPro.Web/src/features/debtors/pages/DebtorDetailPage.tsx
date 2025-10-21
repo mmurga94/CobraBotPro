@@ -82,7 +82,7 @@ export function DebtorDetailPage() {
   // Solo mostrar loader de pantalla completa en carga inicial (sin data previa)
   if (isLoadingDebtors) {
     return (
-      <div className="h-full flex items-center justify-center bg-black">
+      <div className="h-full flex items-center justify-center bg-gradient-to-br from-gray-900 via-gray-800 to-black">
         <div className="text-center">
           <Loader2 className="w-12 h-12 text-blue-500 animate-spin mx-auto mb-4" />
           <p className="text-gray-400">Cargando cuentas del deudor...</p>
@@ -93,7 +93,7 @@ export function DebtorDetailPage() {
 
   if (isError) {
     return (
-      <div className="h-full flex items-center justify-center bg-black">
+      <div className="h-full flex items-center justify-center bg-gradient-to-br from-gray-900 via-gray-800 to-black">
         <div className="text-center">
           <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
           <h2 className="text-xl font-bold text-white mb-2">Error al cargar cuentas</h2>
@@ -111,7 +111,7 @@ export function DebtorDetailPage() {
   console.log(debtor?.total_debt)
   console.log(filteredTotalDebt)
   return (
-    <div className="h-full bg-black overflow-auto">
+    <div className="h-full bg-gradient-to-br from-gray-900 via-gray-800 to-black overflow-auto">
       <div className="max-w-7xl mx-auto p-6 pt-16 md:pt-6">
         {/* Back button, Delete button and WhatsApp */}
         <div className="flex items-center justify-between mb-6">
@@ -119,7 +119,7 @@ export function DebtorDetailPage() {
             <Button
               variant="outline"
               onClick={() => navigate('/deudores')}
-              className="border-gray-700 text-gray-300 hover:bg-gray-800"
+              className="bg-gray-800/90 border-gray-700 text-white hover:border-yellow-400 shadow-lg"
             >
               <ArrowLeft className="w-4 h-4 mr-2" />
               Volver
@@ -127,7 +127,7 @@ export function DebtorDetailPage() {
             <Button
               variant="outline"
               onClick={handleDeleteClick}
-              className="border-red-700 text-red-400 hover:bg-red-900/20"
+              className="bg-gray-800/90 border-red-700 text-red-400 hover:border-red-500 shadow-lg"
             >
               <Trash2 className="w-4 h-4 mr-2" />
               Eliminar
@@ -144,8 +144,8 @@ export function DebtorDetailPage() {
 
         {/* Debtor header - FIXED */}
         <div className="flex items-center gap-4 mb-6 bg-gray-800 p-6 rounded-lg border border-gray-700">
-          <div className="w-16 h-16 bg-blue-600 rounded-full flex items-center justify-center">
-            <User className="w-8 h-8 text-white" />
+          <div className="w-16 h-16 bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full flex items-center justify-center">
+            <User className="w-8 h-8 text-black" />
           </div>
           {isEditing && debtor ? (
             <DebtorEditForm
