@@ -38,17 +38,17 @@ export const LoginForm = ({ onSuccess, onSwitchToSignUp }: LoginFormProps) => {
   }
 
   return (
-    <Card className="w-full max-w-md">
+    <Card className="w-full max-w-md bg-gray-800/90 border-gray-700 shadow-2xl">
       <CardHeader className="space-y-1">
-        <CardTitle className="text-2xl font-bold">Iniciar sesión</CardTitle>
-        <CardDescription>
+        <CardTitle className="text-2xl font-bold text-white">Iniciar sesión</CardTitle>
+        <CardDescription className="text-gray-400">
           Ingresa tu email y contraseña para acceder a CobraBotPro
         </CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email" className="text-gray-300">Email</Label>
             <Input
               id="email"
               type="email"
@@ -57,11 +57,12 @@ export const LoginForm = ({ onSuccess, onSwitchToSignUp }: LoginFormProps) => {
               onChange={handleInputChange('email')}
               required
               disabled={loading}
+              className="bg-gray-700 border-gray-600 text-white placeholder:text-gray-400"
             />
           </div>
-          
+
           <div className="space-y-2">
-            <Label htmlFor="password">Contraseña</Label>
+            <Label htmlFor="password" className="text-gray-300">Contraseña</Label>
             <Input
               id="password"
               type="password"
@@ -70,6 +71,7 @@ export const LoginForm = ({ onSuccess, onSwitchToSignUp }: LoginFormProps) => {
               onChange={handleInputChange('password')}
               required
               disabled={loading}
+              className="bg-gray-700 border-gray-600 text-white placeholder:text-gray-400"
             />
           </div>
 
@@ -81,7 +83,7 @@ export const LoginForm = ({ onSuccess, onSwitchToSignUp }: LoginFormProps) => {
 
           <Button
             type="submit"
-            className="w-full"
+            className="w-full bg-gradient-to-r from-yellow-400 to-orange-500 text-black font-semibold hover:from-yellow-500 hover:to-orange-600"
             disabled={loading || !credentials.email || !credentials.password}
           >
             {loading ? 'Iniciando sesión...' : 'Iniciar sesión'}
@@ -89,11 +91,11 @@ export const LoginForm = ({ onSuccess, onSwitchToSignUp }: LoginFormProps) => {
 
           {onSwitchToSignUp && (
             <div className="text-center text-sm">
-              <span className="text-muted-foreground">¿No tienes cuenta? </span>
+              <span className="text-gray-400">¿No tienes cuenta? </span>
               <button
                 type="button"
                 onClick={onSwitchToSignUp}
-                className="text-blue-600 hover:underline"
+                className="text-yellow-400 hover:text-yellow-300 hover:underline"
                 disabled={loading}
               >
                 Crear cuenta

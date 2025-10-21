@@ -49,10 +49,10 @@ export const SignUpForm = ({ onSuccess, onSwitchToLogin }: SignUpFormProps) => {
   const isFormValid = credentials.email && credentials.password && confirmPassword && passwordsMatch
 
   return (
-    <Card className="w-full max-w-md">
+    <Card className="w-full max-w-md bg-gray-800/90 border-gray-700 shadow-2xl">
       <CardHeader className="space-y-1">
-        <CardTitle className="text-2xl font-bold">Crear cuenta</CardTitle>
-        <CardDescription>
+        <CardTitle className="text-2xl font-bold text-white">Crear cuenta</CardTitle>
+        <CardDescription className="text-gray-400">
           Regístrate para comenzar a usar CobraBotPro
         </CardDescription>
       </CardHeader>
@@ -60,7 +60,7 @@ export const SignUpForm = ({ onSuccess, onSwitchToLogin }: SignUpFormProps) => {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="firstName">Nombre</Label>
+              <Label htmlFor="firstName" className="text-gray-300">Nombre</Label>
               <Input
                 id="firstName"
                 type="text"
@@ -68,11 +68,12 @@ export const SignUpForm = ({ onSuccess, onSwitchToLogin }: SignUpFormProps) => {
                 value={credentials.firstName || ''}
                 onChange={handleInputChange('firstName')}
                 disabled={loading}
+                className="bg-gray-700 border-gray-600 text-white placeholder:text-gray-400"
               />
             </div>
-            
+
             <div className="space-y-2">
-              <Label htmlFor="lastName">Apellido</Label>
+              <Label htmlFor="lastName" className="text-gray-300">Apellido</Label>
               <Input
                 id="lastName"
                 type="text"
@@ -80,12 +81,13 @@ export const SignUpForm = ({ onSuccess, onSwitchToLogin }: SignUpFormProps) => {
                 value={credentials.lastName || ''}
                 onChange={handleInputChange('lastName')}
                 disabled={loading}
+                className="bg-gray-700 border-gray-600 text-white placeholder:text-gray-400"
               />
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email" className="text-gray-300">Email</Label>
             <Input
               id="email"
               type="email"
@@ -94,11 +96,12 @@ export const SignUpForm = ({ onSuccess, onSwitchToLogin }: SignUpFormProps) => {
               onChange={handleInputChange('email')}
               required
               disabled={loading}
+              className="bg-gray-700 border-gray-600 text-white placeholder:text-gray-400"
             />
           </div>
-          
+
           <div className="space-y-2">
-            <Label htmlFor="password">Contraseña</Label>
+            <Label htmlFor="password" className="text-gray-300">Contraseña</Label>
             <Input
               id="password"
               type="password"
@@ -107,11 +110,12 @@ export const SignUpForm = ({ onSuccess, onSwitchToLogin }: SignUpFormProps) => {
               onChange={handleInputChange('password')}
               required
               disabled={loading}
+              className="bg-gray-700 border-gray-600 text-white placeholder:text-gray-400"
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="confirmPassword">Confirmar contraseña</Label>
+            <Label htmlFor="confirmPassword" className="text-gray-300">Confirmar contraseña</Label>
             <Input
               id="confirmPassword"
               type="password"
@@ -123,9 +127,10 @@ export const SignUpForm = ({ onSuccess, onSwitchToLogin }: SignUpFormProps) => {
               }}
               required
               disabled={loading}
+              className="bg-gray-700 border-gray-600 text-white placeholder:text-gray-400"
             />
             {confirmPassword && !passwordsMatch && (
-              <p className="text-xs text-red-600">Las contraseñas no coinciden</p>
+              <p className="text-xs text-red-400">Las contraseñas no coinciden</p>
             )}
           </div>
 
@@ -137,7 +142,7 @@ export const SignUpForm = ({ onSuccess, onSwitchToLogin }: SignUpFormProps) => {
 
           <Button
             type="submit"
-            className="w-full"
+            className="w-full bg-gradient-to-r from-yellow-400 to-orange-500 text-black font-semibold hover:from-yellow-500 hover:to-orange-600"
             disabled={loading || !isFormValid}
           >
             {loading ? 'Creando cuenta...' : 'Crear cuenta'}
@@ -145,11 +150,11 @@ export const SignUpForm = ({ onSuccess, onSwitchToLogin }: SignUpFormProps) => {
 
           {onSwitchToLogin && (
             <div className="text-center text-sm">
-              <span className="text-muted-foreground">¿Ya tienes cuenta? </span>
+              <span className="text-gray-400">¿Ya tienes cuenta? </span>
               <button
                 type="button"
                 onClick={onSwitchToLogin}
-                className="text-blue-600 hover:underline"
+                className="text-yellow-400 hover:text-yellow-300 hover:underline"
                 disabled={loading}
               >
                 Iniciar sesión
