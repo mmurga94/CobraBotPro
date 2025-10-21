@@ -3,7 +3,7 @@ export { PaywallBanner } from './components/PaywallBanner'
 export { SubscriptionManagementCard } from './components/SubscriptionManagementCard'
 
 // Atoms
-export { subscriptionStatusAtom, isPremiumAtom, isLoadingSubscriptionAtom } from './atoms/subscriptionAtom'
+export { subscriptionStatusAtom, isPremiumAtom, isLoadingSubscriptionAtom, canUseVoiceAtom } from './atoms/subscriptionAtom'
 
 // Hooks
 export { useSubscriptionStatus } from './hooks/useSubscriptionStatus'

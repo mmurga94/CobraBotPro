@@ -18,7 +18,10 @@ export function useSubscriptionStatus() {
         // Set default non-premium state on error
         setSubscriptionStatus({
           isActive: false,
-          status: 'Expired'
+          status: 'Expired',
+          canPerformAction: false,
+          remainingWaitSeconds: 0,
+          remainingFreeMessages: 0
         })
       } finally {
         setIsLoading(false)

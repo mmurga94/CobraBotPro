@@ -198,6 +198,39 @@ namespace CobraBotPro.Infrastructure.Migrations
                     b.ToTable("Subscriptions");
                 });
 
+            modelBuilder.Entity("CobraBotPro.Domain.Entities.UserUsage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("LastResetDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("MonthlyVoiceMessageCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("UserUsages", (string)null);
+                });
+
             modelBuilder.Entity("CobraBotPro.Domain.Entities.AccountsReceivable", b =>
                 {
                     b.HasOne("CobraBotPro.Domain.DebtorAggregate.Debtor", null)

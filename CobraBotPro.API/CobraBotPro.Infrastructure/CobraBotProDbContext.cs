@@ -19,6 +19,8 @@ public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options
 
     public DbSet<Subscription> Subscriptions { get; set; }
 
+    public DbSet<UserUsage> UserUsages { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CobraBotProDbContext).Assembly);
@@ -29,6 +31,7 @@ public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options
         modelBuilder.Entity<Payment>().HasQueryFilter(p => p.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<PaymentApplication>().HasQueryFilter(pa => pa.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<Subscription>().HasQueryFilter(s => s.UserId == currentUserService.GetCurrentUserId());
+        modelBuilder.Entity<UserUsage>().HasQueryFilter(u => u.UserId == currentUserService.GetCurrentUserId());
     }
 
     public override int SaveChanges()

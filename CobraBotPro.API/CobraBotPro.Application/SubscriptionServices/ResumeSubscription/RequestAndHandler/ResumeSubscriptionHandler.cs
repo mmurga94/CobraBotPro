@@ -8,7 +8,8 @@ namespace CobraBotPro.Application.SubscriptionServices.ResumeSubscription.Reques
 
 public class ResumeSubscriptionHandler(
     ISubscriptionRepository subscriptionRepository,
-    ILemonSqueezyApiService lemonSqueezyApiService) : IRequestHandler<ResumeSubscriptionRequest, ResumeSubscriptionResponse>
+    ILemonSqueezyApiService lemonSqueezyApiService,
+    IUnitOfWork unitOfWork) : IRequestHandler<ResumeSubscriptionRequest, ResumeSubscriptionResponse>
 {
     public async Task<ResumeSubscriptionResponse> Handle(ResumeSubscriptionRequest request, CancellationToken cancellationToken)
     {
@@ -19,45 +20,57 @@ public class ResumeSubscriptionHandler(
             return new ResumeSubscriptionResponse
             {
                 Success = false,
-                Message = "No subscription found for this user"
+                Message = "No tienes una suscripción."
             };
         }
 
-        // Only allow resuming cancelled subscriptions
+        if (!subscription.CanPerformAction())
+        {
+            var seconds = subscription.GetRemainingWaitSeconds();
+            var minutes = seconds / 60;
+            return new ResumeSubscriptionResponse
+            {
+                Success = false,
+                Message = $"Debes esperar {minutes} minutos antes de realizar otra acción."
+            };
+        }
+
         if (subscription.Status != SubscriptionStatus.Cancelled)
         {
             return new ResumeSubscriptionResponse
             {
                 Success = false,
-                Message = $"Cannot resume subscription with status: {subscription.Status}. Only cancelled subscriptions can be resumed."
+                Message = "Solo puedes reactivar suscripciones canceladas."
             };
         }
 
-        // Check if subscription is still in grace period
         if (subscription.CurrentPeriodEnd.HasValue && subscription.CurrentPeriodEnd.Value <= DateTime.UtcNow)
         {
             return new ResumeSubscriptionResponse
             {
                 Success = false,
-                Message = "Subscription has already expired. Please create a new subscription."
+                Message = "Tu suscripción ha expirado. Por favor crea una nueva suscripción."
             };
         }
 
         var resumed = await lemonSqueezyApiService.ResumeSubscriptionAsync(subscription.LemonSqueezySubscriptionId);
 
-        if (resumed)
+        if (!resumed)
         {
             return new ResumeSubscriptionResponse
             {
-                Success = true,
-                Message = "Subscription reactivated successfully. Your subscription will continue as normal."
+                Success = false,
+                Message = "Error al reactivar la suscripción. Intenta nuevamente."
             };
         }
 
+        subscription.UpdatedAt = DateTime.UtcNow;
+        await unitOfWork.SaveChangesAsync();
+
         return new ResumeSubscriptionResponse
         {
-            Success = false,
-            Message = "Failed to reactivate subscription. Please try again or contact support."
+            Success = true,
+            Message = "Tu solicitud de reactivación está siendo procesada."
         };
     }
 }

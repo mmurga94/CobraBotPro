@@ -30,6 +30,7 @@ export const useAuth = () => {
       
       const { user, session } = await authApi.signIn(credentials)
       setAuthData({ user, session })
+      window.location.reload()
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : 'Login failed')
       throw error
@@ -45,6 +46,7 @@ export const useAuth = () => {
       
       const { user, session } = await authApi.signUp(credentials)
       setAuthData({ user, session })
+      window.location.reload()
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : 'Sign up failed')
       throw error
@@ -57,7 +59,7 @@ export const useAuth = () => {
     try {
       setAuthLoading(true)
       clearError()
-      
+
       await authApi.signOut()
       setAuthData({ user: null, session: null })
     } catch (error) {

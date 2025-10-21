@@ -10,7 +10,10 @@
       "WebSearch",
       "WebFetch(domain:docs.lemonsqueezy.com)",
       "WebFetch(domain:stackoverflow.com)",
-      "Bash(dotnet build)"
+      "Bash(dotnet build)",
+      "Bash(dotnet add /mnt/c/proyectos/cobrabotpro/CobraBotPro.API/CobraBotPro.Infrastructure/CobraBotPro.Infrastructure.csproj package TagLibSharp)",
+      "Read(//usr/**)",
+      "Bash(dotnet.exe build)"
     ],
     "deny": []
   }

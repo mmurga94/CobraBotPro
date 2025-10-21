@@ -8,4 +8,10 @@ export const isPremiumAtom = atom((get) => {
   return status?.isActive ?? false
 })
 
+export const canUseVoiceAtom = atom((get) => {
+  const status = get(subscriptionStatusAtom)
+  // Puede usar voz si tiene premium O si tiene mensajes gratis disponibles
+  return status?.isActive || (status?.remainingFreeMessages ?? 0) > 0
+})
+
 export const isLoadingSubscriptionAtom = atom(false)

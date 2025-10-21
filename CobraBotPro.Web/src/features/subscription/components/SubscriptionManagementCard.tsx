@@ -28,15 +28,15 @@ export function SubscriptionManagementCard() {
 
       if (response.success) {
         setMessage({ type: 'success', text: response.message })
-        // Reload to update subscription status
-        window.location.reload()
+        // Reload después de 2 segundos para que vea el mensaje
+        setTimeout(() => window.location.reload(), 2000)
       } else {
         setMessage({ type: 'error', text: response.message })
       }
     } catch (error) {
       setMessage({
         type: 'error',
-        text: 'Error al cancelar la suscripción. Por favor intenta nuevamente.'
+        text: 'Error al procesar tu solicitud. Por favor intenta nuevamente.'
       })
       console.error('Error cancelling subscription:', error)
     } finally {
@@ -59,15 +59,15 @@ export function SubscriptionManagementCard() {
 
       if (response.success) {
         setMessage({ type: 'success', text: response.message })
-        // Reload to update subscription status
-        window.location.reload()
+        // Reload después de 2 segundos para que vea el mensaje
+        setTimeout(() => window.location.reload(), 2000)
       } else {
         setMessage({ type: 'error', text: response.message })
       }
     } catch (error) {
       setMessage({
         type: 'error',
-        text: 'Error al reactivar la suscripción. Por favor intenta nuevamente.'
+        text: 'Error al procesar tu solicitud. Por favor intenta nuevamente.'
       })
       console.error('Error resuming subscription:', error)
     } finally {
@@ -79,11 +79,17 @@ export function SubscriptionManagementCard() {
     return null
   }
 
-  const { isActive, currentPeriodEnd, status } = subscriptionStatus
+  const { isActive, currentPeriodEnd, status, canPerformAction, remainingWaitSeconds } = subscriptionStatus
 
   // Si el usuario nunca ha tenido suscripción, mostrar solo PaywallBanner
   if (status === 'None') {
     return <PaywallBanner />
+  }
+
+  const formatWaitTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60)
+    const secs = seconds % 60
+    return `${mins}:${secs.toString().padStart(2, '0')}`
   }
 
   const formatDate = (dateString?: string) => {
@@ -157,15 +163,26 @@ export function SubscriptionManagementCard() {
           <div className="border-t pt-4">
             <Button
               onClick={handleCancelSubscription}
-              disabled={isCancelling}
+              disabled={isCancelling || !canPerformAction}
               variant="outline"
               className="w-full border-red-300 text-red-600 hover:bg-red-50"
             >
-              {isCancelling ? 'Cancelando...' : 'Cancelar Suscripción'}
+              Cancelar Suscripción
             </Button>
-            <p className="text-xs text-gray-500 mt-2 text-center">
-              Podrás usar el servicio hasta el final del periodo pagado
-            </p>
+
+            {!canPerformAction && remainingWaitSeconds > 0 && (
+              <div className="mt-3 p-3 bg-orange-50 border border-orange-200 rounded-md">
+                <p className="text-sm text-orange-800 text-center">
+                  Procesando tu última acción. Podrás realizar otra en {formatWaitTime(remainingWaitSeconds)}
+                </p>
+              </div>
+            )}
+
+            {canPerformAction && (
+              <p className="text-xs text-gray-500 mt-2 text-center">
+                Podrás usar el servicio hasta el final del periodo pagado
+              </p>
+            )}
           </div>
         )}
 
@@ -180,14 +197,25 @@ export function SubscriptionManagementCard() {
                 </p>
                 <Button
                   onClick={handleResumeSubscription}
-                  disabled={isResuming}
+                  disabled={isResuming || !canPerformAction}
                   className="w-full bg-blue-600 hover:bg-blue-700"
                 >
-                  {isResuming ? 'Reactivando...' : 'Reactivar Suscripción'}
+                  Reactivar Suscripción
                 </Button>
-                <p className="text-xs text-gray-600 text-center">
-                  No se te cobrará hasta {formatDate(currentPeriodEnd)}
-                </p>
+
+                {!canPerformAction && remainingWaitSeconds > 0 && (
+                  <div className="p-3 bg-orange-100 border border-orange-300 rounded-md">
+                    <p className="text-xs text-orange-900 text-center">
+                      Procesando tu última acción. Podrás realizar otra en {formatWaitTime(remainingWaitSeconds)}
+                    </p>
+                  </div>
+                )}
+
+                {canPerformAction && (
+                  <p className="text-xs text-gray-600 text-center">
+                    No se te cobrará hasta {formatDate(currentPeriodEnd)}
+                  </p>
+                )}
               </div>
             ) : (
               // Grace period expired - need new subscription

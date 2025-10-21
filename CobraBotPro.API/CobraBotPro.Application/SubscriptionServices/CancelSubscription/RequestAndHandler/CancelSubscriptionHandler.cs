@@ -1,5 +1,6 @@
 using CobraBotPro.Application.Services;
 using CobraBotPro.Application.SubscriptionServices.CancelSubscription.Models;
+using CobraBotPro.Domain.Enums;
 using CobraBotPro.Domain.RepositoryInterfaces;
 using MediatR;
 
@@ -7,7 +8,8 @@ namespace CobraBotPro.Application.SubscriptionServices.CancelSubscription.Reques
 
 public class CancelSubscriptionHandler(
     ISubscriptionRepository subscriptionRepository,
-    ILemonSqueezyApiService lemonSqueezyApiService) : IRequestHandler<CancelSubscriptionRequest, CancelSubscriptionResponse>
+    ILemonSqueezyApiService lemonSqueezyApiService,
+    IUnitOfWork unitOfWork) : IRequestHandler<CancelSubscriptionRequest, CancelSubscriptionResponse>
 {
     public async Task<CancelSubscriptionResponse> Handle(CancelSubscriptionRequest request, CancellationToken cancellationToken)
     {
@@ -18,25 +20,39 @@ public class CancelSubscriptionHandler(
             return new CancelSubscriptionResponse
             {
                 Success = false,
-                Message = "No subscription found for this user"
+                Message = "No tienes una suscripción activa."
+            };
+        }
+
+        if (!subscription.CanPerformAction())
+        {
+            var seconds = subscription.GetRemainingWaitSeconds();
+            var minutes = seconds / 60;
+            return new CancelSubscriptionResponse
+            {
+                Success = false,
+                Message = $"Debes esperar {minutes} minutos antes de realizar otra acción."
             };
         }
 
         var cancelled = await lemonSqueezyApiService.CancelSubscriptionAsync(subscription.LemonSqueezySubscriptionId);
 
-        if (cancelled)
+        if (!cancelled)
         {
             return new CancelSubscriptionResponse
             {
-                Success = true,
-                Message = "Subscription cancellation requested successfully. Your subscription will remain active until the end of the current billing period."
+                Success = false,
+                Message = "Error al cancelar la suscripción. Intenta nuevamente."
             };
         }
 
+        subscription.UpdatedAt = DateTime.UtcNow;
+        await unitOfWork.SaveChangesAsync();
+
         return new CancelSubscriptionResponse
         {
-            Success = false,
-            Message = "Failed to cancel subscription. Please try again or contact support."
+            Success = true,
+            Message = "Tu solicitud de cancelación está siendo procesada."
         };
     }
 }
