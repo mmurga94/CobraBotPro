@@ -4,6 +4,7 @@ export interface SubscriptionStatusResponse {
   status: 'None' | 'Active' | 'Cancelled' | 'PastDue' | 'Expired'
   canPerformAction: boolean
   remainingWaitSeconds: number
+  remainingFreeMessages: number
 }
 
 export interface CancelSubscriptionResponse {

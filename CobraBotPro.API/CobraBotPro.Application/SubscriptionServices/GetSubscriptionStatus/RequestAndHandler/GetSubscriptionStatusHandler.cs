@@ -7,7 +7,8 @@ using MediatR;
 namespace CobraBotPro.Application.SubscriptionServices.GetSubscriptionStatus.RequestAndHandler;
 
 public class GetSubscriptionStatusHandler(
-    ISubscriptionRepository repository)
+    ISubscriptionRepository repository,
+    IUsageService usageService)
     : IRequestHandler<GetSubscriptionStatusRequest, GetSubscriptionStatusResponse>
 {
     public async Task<GetSubscriptionStatusResponse> Handle(
@@ -15,6 +16,7 @@ public class GetSubscriptionStatusHandler(
         CancellationToken cancellationToken)
     {
         var subscription = await repository.GetByUserIdAsync();
+        var remainingFreeMessages = await usageService.GetRemainingFreeVoiceMessagesAsync();
 
         if (subscription == null)
         {
@@ -23,7 +25,8 @@ public class GetSubscriptionStatusHandler(
                 IsActive = false,
                 Status = SubscriptionStatus.None,
                 CanPerformAction = true,
-                RemainingWaitSeconds = 0
+                RemainingWaitSeconds = 0,
+                RemainingFreeMessages = remainingFreeMessages
             };
         }
 
@@ -33,7 +36,8 @@ public class GetSubscriptionStatusHandler(
             CurrentPeriodEnd = subscription.CurrentPeriodEnd,
             Status = subscription.Status,
             CanPerformAction = subscription.CanPerformAction(),
-            RemainingWaitSeconds = subscription.GetRemainingWaitSeconds()
+            RemainingWaitSeconds = subscription.GetRemainingWaitSeconds(),
+            RemainingFreeMessages = remainingFreeMessages
         };
     }
 }

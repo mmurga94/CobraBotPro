@@ -4,10 +4,12 @@ import { userAtom } from '../../auth'
 import { Button } from '../../../shared/components/ui/button'
 import { Card } from '../../../shared/components/ui/card'
 import { subscriptionApi } from '../api/subscriptionApi'
+import { subscriptionStatusAtom } from '../atoms/subscriptionAtom'
 
 export function PaywallBanner() {
   const user = useAtomValue(userAtom)
   const [isChecking, setIsChecking] = useState(false)
+  const subscriptionStatus = useAtomValue(subscriptionStatusAtom)
 
   const handleUpgrade = async () => {
     setIsChecking(true)
@@ -68,7 +70,9 @@ export function PaywallBanner() {
         <div className="text-center">
           <h2 className="text-3xl font-bold mb-2">Contrata Premium</h2>
           <p className="text-gray-600 mb-6">
-            Desbloquea todas las funciones premium
+            {subscriptionStatus?.remainingFreeMessages === 0
+              ? 'Has usado todos tus 15 mensajes de voz gratis este mes'
+              : 'Desbloquea todas las funciones premium'}
           </p>
 
           <div className="mb-8">

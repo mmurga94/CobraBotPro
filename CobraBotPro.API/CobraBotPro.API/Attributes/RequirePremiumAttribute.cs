@@ -13,17 +13,29 @@ public class RequirePremiumAttribute : ActionFilterAttribute
         var subscriptionService = context.HttpContext.RequestServices
             .GetRequiredService<ISubscriptionService>();
 
-        var currentUserService = context.HttpContext.RequestServices
-            .GetRequiredService<ICurrentUserService>();
+        var usageService = context.HttpContext.RequestServices
+            .GetRequiredService<IUsageService>();
 
         var hasPremium = await subscriptionService.HasActivePremiumAsync();
 
-        if (!hasPremium)
+        // Si tiene premium, permitir acceso
+        if (hasPremium)
+        {
+            await next();
+            return;
+        }
+
+        // Si no tiene premium, verificar mensajes gratuitos
+        var canSend = await usageService.CanSendVoiceMessageAsync();
+        var remaining = await usageService.GetRemainingFreeVoiceMessagesAsync();
+
+        if (!canSend)
         {
             context.Result = new ObjectResult(new
             {
-                error = "Premium subscription required",
-                message = "Upgrade to Starter plan ($9/month) to access voice assistant",
+                error = "Free message limit reached",
+                message = $"You've used all your {15} free voice messages this month. Upgrade to Starter plan ($9/month) for unlimited access.",
+                remainingFreeMessages = 0,
                 upgradeUrl = "/subscription/upgrade"
             })
             {
@@ -32,6 +44,7 @@ public class RequirePremiumAttribute : ActionFilterAttribute
             return;
         }
 
+        // Tiene mensajes gratis disponibles, permitir acceso
         await next();
     }
 }

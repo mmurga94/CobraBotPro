@@ -7,6 +7,8 @@ import { isListeningAtom, currentTranscriptAtom, dashboardStateAtom } from '../a
 import { messageViewAtom } from "./MessageView/atom"
 import { useVoiceRecording } from '../hooks/useVoiceRecording'
 import { agentApi } from '../api/agentApi'
+import { subscriptionApi } from '../../subscription/api/subscriptionApi'
+import { subscriptionStatusAtom } from '../../subscription'
 import type { EnhancedChatResponse } from "../types"
 
 export function VoiceButton() {
@@ -14,6 +16,7 @@ export function VoiceButton() {
   const [currentTranscript, setCurrentTranscript] = useAtom(currentTranscriptAtom)
   const setMessageView = useSetAtom(messageViewAtom);
   const setDashboardState = useSetAtom(dashboardStateAtom)
+  const setSubscriptionStatus = useSetAtom(subscriptionStatusAtom)
   const [isProcessing, setIsProcessing] = useState(false)
   const { startRecording, stopRecording, error: recordingError } = useVoiceRecording()
 
@@ -39,14 +42,43 @@ export function VoiceButton() {
         if (audioFile) {
           const response: EnhancedChatResponse = await agentApi.sendAudio(audioFile)
           processAgentResponse(response)
+
+          // Actualizar contador en tiempo real después de mensaje exitoso
+          try {
+            const updatedStatus = await subscriptionApi.getStatus()
+            setSubscriptionStatus(updatedStatus)
+          } catch (statusError) {
+            console.error('Error updating subscription status:', statusError)
+          }
         } else {
           setMessageView({ message: "No se pudo grabar el audio", speech: "No se pudo grabar el audio", isError: true })
           setDashboardState({ view: "bot-message" })
         }
       } catch (err) {
         const errorMessage = err instanceof Error ? err.message : 'Error procesando audio'
-        setMessageView({ message: errorMessage, speech: errorMessage, isError: true })
-        setDashboardState({ view: "bot-message" })
+
+        // Si es error de límite alcanzado, actualizar estado para mostrar paywall
+        if (errorMessage.includes('limit') || errorMessage.includes('Free message')) {
+          try {
+            // Actualizar estado de suscripción para reflejar que no quedan mensajes
+            const currentStatus = await subscriptionApi.getStatus()
+            setSubscriptionStatus({ ...currentStatus, remainingFreeMessages: 0 })
+            // El VoiceDashboard mostrará automáticamente el PaywallBanner
+          } catch (statusError) {
+            // Si falla, forzar un estado que active el paywall
+            setSubscriptionStatus({
+              isActive: false,
+              status: 'None',
+              canPerformAction: false,
+              remainingWaitSeconds: 0,
+              remainingFreeMessages: 0
+            })
+          }
+        } else {
+          // Para otros errores, mostrar mensaje normal
+          setMessageView({ message: errorMessage, speech: errorMessage, isError: true })
+          setDashboardState({ view: "bot-message" })
+        }
       } finally {
         setIsListening(false)
         setIsProcessing(false)

@@ -2,6 +2,7 @@
 using CobraBotPro.Application.AgentServices;
 using CobraBotPro.Application.AgentServices.ChatService.Models;
 using CobraBotPro.Application.AgentServices.ChatService.RequestAndHandler;
+using CobraBotPro.Application.Services;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,7 +14,8 @@ namespace CobraBotPro.API.AgentController;
 public class AgentController(
     IMediator mediator,
     ISpeechToTextService audioService,
-    IAudioValidationService audioValidationService)
+    IAudioValidationService audioValidationService,
+    IUsageService usageService)
     : ControllerBase
 {
     [HttpPost("chat")]
@@ -56,6 +58,10 @@ public class AgentController(
         };
 
         EnhancedChatResponse chatResponse = await mediator.Send(request);
+
+        // Incrementar contador de uso solo si el mensaje se procesó exitosamente
+        await usageService.IncrementVoiceMessageUsageAsync();
+
         return Ok(chatResponse);
     }
 }

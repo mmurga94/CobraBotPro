@@ -5,15 +5,17 @@ import { ProcessingView } from './ProcessingView'
 import { VoiceButton } from './VoiceButton'
 import { MessageView } from './MessageView/MessageView'
 import { messageViewAtom } from './MessageView/atom'
-import { isPremiumAtom } from '../../subscription'
+import { canUseVoiceAtom, subscriptionStatusAtom } from '../../subscription'
 import { PaywallBanner } from '../../subscription'
 
 export function VoiceDashboard() {
-  const isPremium = useAtomValue(isPremiumAtom)
+  const canUseVoice = useAtomValue(canUseVoiceAtom)
+  const subscriptionStatus = useAtomValue(subscriptionStatusAtom)
   const dashboardState = useAtomValue(dashboardStateAtom)
   const MessageViewState = useAtomValue(messageViewAtom)
 
-  if (!isPremium) {
+  // Si no puede usar voz Y NO hay un mensaje del bot siendo mostrado, mostrar paywall
+  if (!canUseVoice && dashboardState.view !== "bot-message") {
     return <PaywallBanner />
   }
 
@@ -40,7 +42,15 @@ export function VoiceDashboard() {
         {renderDashboard()}
       </div>
 
-      <div className="h-[25vh] bg-gray-900 border-t border-gray-800 flex items-center justify-center flex-shrink-0">
+      <div className="h-[25vh] bg-gray-900 border-t border-gray-800 flex flex-col items-center justify-center flex-shrink-0">
+        {/* Mostrar contador de mensajes gratis si no es premium */}
+        {!subscriptionStatus?.isActive && (subscriptionStatus?.remainingFreeMessages ?? 0) > 0 && (
+          <div className="text-center mb-2">
+            <p className="text-xs text-gray-400">
+              Mensajes de voz gratis: <span className="text-yellow-400 font-semibold">{subscriptionStatus?.remainingFreeMessages}/15</span>
+            </p>
+          </div>
+        )}
         <VoiceButton />
       </div>
     </div>

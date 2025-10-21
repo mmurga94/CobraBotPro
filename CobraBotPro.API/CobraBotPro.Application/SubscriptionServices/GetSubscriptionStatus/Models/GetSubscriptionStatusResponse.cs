@@ -9,4 +9,5 @@ public class GetSubscriptionStatusResponse
     public SubscriptionStatus Status { get; set; }
     public bool CanPerformAction { get; set; }
     public int RemainingWaitSeconds { get; set; }
+    public int RemainingFreeMessages { get; set; }
 }
