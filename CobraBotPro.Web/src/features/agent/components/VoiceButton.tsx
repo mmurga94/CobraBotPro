@@ -57,13 +57,16 @@ export function VoiceButton() {
       } catch (err) {
         const errorMessage = err instanceof Error ? err.message : 'Error procesando audio'
 
-        // Si es error de límite alcanzado, actualizar estado para mostrar paywall
+        // Si es error de límite alcanzado, mostrar mensaje Y actualizar estado
         if (errorMessage.includes('limit') || errorMessage.includes('Free message')) {
+          // PRIMERO: Mostrar mensaje de error al usuario
+          setMessageView({ message: errorMessage, speech: errorMessage, isError: true })
+          setDashboardState({ view: "bot-message" })
+
+          // SEGUNDO: Actualizar estado para que muestre paywall después
           try {
-            // Actualizar estado de suscripción para reflejar que no quedan mensajes
             const currentStatus = await subscriptionApi.getStatus()
             setSubscriptionStatus({ ...currentStatus, remainingFreeMessages: 0 })
-            // El VoiceDashboard mostrará automáticamente el PaywallBanner
           } catch (statusError) {
             // Si falla, forzar un estado que active el paywall
             setSubscriptionStatus({

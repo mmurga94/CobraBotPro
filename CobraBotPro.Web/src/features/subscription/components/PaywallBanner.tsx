@@ -64,83 +64,107 @@ export function PaywallBanner() {
     }
   }
 
+  const isPremiumUser = subscriptionStatus?.isActive ?? false
+
   return (
     <div className="h-full flex items-start justify-center pt-20 pb-6 px-6">
       <Card className="max-w-md w-full p-8 text-center border-2 border-gray-600 shadow-[0_0_50px_rgba(255,255,255,0.2),0_0_100px_rgba(255,255,255,0.15)]">
         <div className="text-center">
-          <h2 className="text-3xl font-bold mb-2">Contrata Premium</h2>
+          <h2 className="text-3xl font-bold mb-2">
+            {isPremiumUser ? 'Límite Mensual Alcanzado' : 'Contrata Premium'}
+          </h2>
           <p className="text-gray-600 mb-6">
-            {subscriptionStatus?.remainingFreeMessages === 0
+            {isPremiumUser
+              ? 'Has usado todos tus 1000 mensajes de voz este mes. El límite se reseteará el próximo mes.'
+              : subscriptionStatus?.remainingFreeMessages === 0
               ? 'Has usado todos tus 15 mensajes de voz gratis este mes'
               : 'Desbloquea todas las funciones premium'}
           </p>
 
-          <div className="mb-8">
-            <div className="flex items-baseline justify-center mb-4">
-              <span className="text-5xl font-bold">$9</span>
-              <span className="text-gray-500 ml-2">/mes</span>
+          {!isPremiumUser && (
+            <>
+              <div className="mb-8">
+                <div className="flex items-baseline justify-center mb-4">
+                  <span className="text-5xl font-bold">$9</span>
+                  <span className="text-gray-500 ml-2">/mes</span>
+                </div>
+                <p className="text-sm text-gray-500">Un café al día. Cobros ilimitados.</p>
+              </div>
+
+              <ul className="text-left space-y-3 mb-8">
+                <li className="flex items-center">
+                  <svg
+                    className="w-5 h-5 text-green-500 mr-3"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <polyline points="20 6 9 17 4 12" strokeWidth="2" />
+                  </svg>
+                  <span>1000 mensajes de voz al mes</span>
+                </li>
+                <li className="flex items-center">
+                  <svg
+                    className="w-5 h-5 text-green-500 mr-3"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <polyline points="20 6 9 17 4 12" strokeWidth="2" />
+                  </svg>
+                  <span>Recordatorios WhatsApp ilimitados</span>
+                </li>
+                <li className="flex items-center">
+                  <svg
+                    className="w-5 h-5 text-green-500 mr-3"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <polyline points="20 6 9 17 4 12" strokeWidth="2" />
+                  </svg>
+                  <span>Deudores y cuentas ilimitadas</span>
+                </li>
+                <li className="flex items-center">
+                  <svg
+                    className="w-5 h-5 text-green-500 mr-3"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <polyline points="20 6 9 17 4 12" strokeWidth="2" />
+                  </svg>
+                  <span>Cancela cuando quieras</span>
+                </li>
+              </ul>
+
+              <Button
+                onClick={handleUpgrade}
+                className="w-full text-lg py-6"
+                disabled={isChecking}
+              >
+                {isChecking ? 'Verificando...' : 'Comenzar Ahora'}
+              </Button>
+
+              <p className="text-xs text-gray-500 mt-4">
+                Sin contrato. Sin letra chica.
+              </p>
+            </>
+          )}
+
+          {isPremiumUser && (
+            <div className="mb-8">
+              <div className="bg-gray-800/50 border border-gray-700 rounded-lg p-6 mb-6">
+                <p className="text-sm text-gray-300">
+                  Tu suscripción Premium está activa y continuarás disfrutando de todas las funciones.
+                  El contador de mensajes de voz se reseteará automáticamente el próximo mes.
+                </p>
+              </div>
+              <p className="text-xs text-gray-500">
+                ¿Necesitas más mensajes? Contáctanos para planes empresariales.
+              </p>
             </div>
-            <p className="text-sm text-gray-500">Un café al día. Cobros ilimitados.</p>
-          </div>
-
-          <ul className="text-left space-y-3 mb-8">
-            <li className="flex items-center">
-              <svg
-                className="w-5 h-5 text-green-500 mr-3"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <polyline points="20 6 9 17 4 12" strokeWidth="2" />
-              </svg>
-              <span>Asistente de voz ilimitado</span>
-            </li>
-            <li className="flex items-center">
-              <svg
-                className="w-5 h-5 text-green-500 mr-3"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <polyline points="20 6 9 17 4 12" strokeWidth="2" />
-              </svg>
-              <span>Recordatorios WhatsApp ilimitados</span>
-            </li>
-            <li className="flex items-center">
-              <svg
-                className="w-5 h-5 text-green-500 mr-3"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <polyline points="20 6 9 17 4 12" strokeWidth="2" />
-              </svg>
-              <span>Deudores y cuentas ilimitadas</span>
-            </li>
-            <li className="flex items-center">
-              <svg
-                className="w-5 h-5 text-green-500 mr-3"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <polyline points="20 6 9 17 4 12" strokeWidth="2" />
-              </svg>
-              <span>Cancela cuando quieras</span>
-            </li>
-          </ul>
-
-          <Button
-            onClick={handleUpgrade}
-            className="w-full text-lg py-6"
-            disabled={isChecking}
-          >
-            {isChecking ? 'Verificando...' : 'Comenzar Ahora'}
-          </Button>
-
-          <p className="text-xs text-gray-500 mt-4">
-            Sin contrato. Sin letra chica.
-          </p>
+          )}
         </div>
       </Card>
     </div>

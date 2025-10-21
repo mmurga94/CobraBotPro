@@ -43,11 +43,19 @@ export function VoiceDashboard() {
       </div>
 
       <div className="h-[25vh] bg-gray-900 border-t border-gray-800 flex flex-col items-center justify-center flex-shrink-0">
-        {/* Mostrar contador de mensajes gratis si no es premium */}
-        {!subscriptionStatus?.isActive && (subscriptionStatus?.remainingFreeMessages ?? 0) > 0 && (
+        {/* Mostrar contador de mensajes para todos los usuarios */}
+        {subscriptionStatus && (subscriptionStatus.remainingFreeMessages !== undefined) && (
           <div className="text-center mb-2">
             <p className="text-xs text-gray-400">
-              Mensajes de voz gratis: <span className="text-yellow-400 font-semibold">{subscriptionStatus?.remainingFreeMessages}/15</span>
+              {subscriptionStatus.isActive ? (
+                <>
+                  Mensajes de voz: <span className="text-yellow-400 font-semibold">{subscriptionStatus.remainingFreeMessages}/1000</span>
+                </>
+              ) : (
+                <>
+                  Mensajes de voz gratis: <span className="text-yellow-400 font-semibold">{subscriptionStatus.remainingFreeMessages}/15</span>
+                </>
+              )}
             </p>
           </div>
         )}
