@@ -13,7 +13,9 @@
       "Bash(dotnet build)",
       "Bash(dotnet add /mnt/c/proyectos/cobrabotpro/CobraBotPro.API/CobraBotPro.Infrastructure/CobraBotPro.Infrastructure.csproj package TagLibSharp)",
       "Read(//usr/**)",
-      "Bash(dotnet.exe build)"
+      "Bash(dotnet.exe build)",
+      "Bash(dotnet.exe build:*)",
+      "Bash(dotnet.exe test:*)"
     ],
     "deny": []
   }

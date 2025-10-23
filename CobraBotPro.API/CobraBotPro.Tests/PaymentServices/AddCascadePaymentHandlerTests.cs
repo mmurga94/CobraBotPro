@@ -64,6 +64,11 @@ public class AddCascadePaymentHandlerTests : IClassFixture<AddCascadePaymentFixt
 
         _fixture.PaymentRepository.Verify(x => x.CreatePaymentAsync(It.IsAny<Payment>()), Times.Once);
         _fixture.UnitOfWork.Verify(x => x.SaveChangesAsync(), Times.Once);
+
+        // Verificar que la entidad SÍ fue modificada (pago completo)
+        debt.AmountPaid.Should().Be(100m);
+        debt.Paid.Should().BeTrue();
+        debt.GetBalance().Should().Be(0m);
     }
 
     [Fact]
@@ -100,6 +105,11 @@ public class AddCascadePaymentHandlerTests : IClassFixture<AddCascadePaymentFixt
         result.Data!.Applications.Should().HaveCount(1);
         result.Data.Applications[0].AmountApplied.Should().Be(50m);
         result.Data.Applications[0].RemainingBalance.Should().Be(50m);
+
+        // Verificar que la entidad SÍ fue modificada (pago parcial)
+        debt.AmountPaid.Should().Be(50m);
+        debt.Paid.Should().BeFalse(); // No pagado completamente
+        debt.GetBalance().Should().Be(50m);
     }
 
     [Fact]
@@ -161,6 +171,14 @@ public class AddCascadePaymentHandlerTests : IClassFixture<AddCascadePaymentFixt
         result.Data.Applications[2].AccountsReceivableId.Should().Be(3); // Newest
         result.Data.Applications[2].AmountApplied.Should().Be(50m);
         result.Data.Applications[2].RemainingBalance.Should().Be(50m);
+
+        // Verificar que las entidades fueron modificadas según el cascade
+        debt1.AmountPaid.Should().Be(100m);
+        debt1.Paid.Should().BeTrue();
+        debt2.AmountPaid.Should().Be(100m);
+        debt2.Paid.Should().BeTrue();
+        debt3.AmountPaid.Should().Be(50m);
+        debt3.Paid.Should().BeFalse(); // Solo pagado parcialmente
     }
 
     [Fact]
@@ -314,6 +332,12 @@ public class AddCascadePaymentHandlerTests : IClassFixture<AddCascadePaymentFixt
 
         _fixture.PaymentRepository.Verify(x => x.CreatePaymentAsync(It.IsAny<Payment>()), Times.Never);
         _fixture.UnitOfWork.Verify(x => x.SaveChangesAsync(), Times.Never);
+
+        // Verificar que las entidades NO fueron modificadas (validación ocurrió ANTES de modificar estado)
+        debt1.AmountPaid.Should().Be(0);
+        debt1.Paid.Should().BeFalse();
+        debt2.AmountPaid.Should().Be(0);
+        debt2.Paid.Should().BeFalse();
     }
 
     [Fact]

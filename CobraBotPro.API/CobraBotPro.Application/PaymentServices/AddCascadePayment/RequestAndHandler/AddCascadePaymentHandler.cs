@@ -40,6 +40,14 @@ public class AddCascadePaymentHandler(
             return CommandResponse.Failure<AddCascadePaymentResponse>("No unpaid debts found for this debtor", ErrorType.BadRequest);
         }
 
+        // Validar que el monto total no exceda la suma de deudas impagas
+        decimal totalUnpaidAmount = orderedDebts.Sum(d => d.GetBalance());
+
+        if (request.TotalAmount > totalUnpaidAmount)
+        {
+            return CommandResponse.Failure<AddCascadePaymentResponse>("Total amount exceeds the sum of unpaid debts", ErrorType.BadRequest);
+        }
+
         decimal remainingAmount = request.TotalAmount;
         List<ApplicationDetail> applications = [];
 
@@ -69,11 +77,6 @@ public class AddCascadePaymentHandler(
             });
 
             remainingAmount -= amountToApply;
-        }
-
-        if(remainingAmount > 0)
-        {
-            return CommandResponse.Failure<AddCascadePaymentResponse>("Total amount exceeds the sum of unpaid debts", ErrorType.BadRequest);
         }
 
         await paymentRepository.CreatePaymentAsync(payment);
