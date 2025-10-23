@@ -1,0 +1,18 @@
+import { Mic } from "lucide-react"
+import { Progress } from "../../../shared/components/ui/progress"
+
+export function ListeningView() {
+  return (
+    <div className="flex items-center justify-center h-full">
+      <div className="text-center space-y-6">
+        <div className="w-16 h-16 bg-red-500 rounded-full flex items-center justify-center mx-auto animate-pulse">
+          <Mic className="w-8 h-8 text-white" />
+        </div>
+        <div>
+          <h2 className="text-xl font-bold text-white">Escuchando...</h2>
+          <Progress value={66} className="w-48 mt-4 bg-gray-800" />
+        </div>
+      </div>
+    </div>
+  )
+}

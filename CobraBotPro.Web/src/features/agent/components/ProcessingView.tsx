@@ -1,4 +1,4 @@
-import { Mic } from "lucide-react"
+import { Bot } from "lucide-react"
 import { Progress } from "../../../shared/components/ui/progress"
 
 export function ProcessingView() {
@@ -6,7 +6,7 @@ export function ProcessingView() {
     <div className="flex items-center justify-center h-full">
       <div className="text-center space-y-6">
         <div className="w-16 h-16 bg-yellow-400 rounded-full flex items-center justify-center mx-auto animate-pulse">
-          <Mic className="w-8 h-8 text-black" />
+          <Bot className="w-8 h-8 text-black" />
         </div>
         <div>
           <h2 className="text-xl font-bold text-white">Procesando...</h2>

@@ -1,4 +1,4 @@
-export type DashboardView = "welcome" | "processing" | "bot-message";
+export type DashboardView = "welcome" | "listening" | "processing" | "bot-message";
 
 export interface DashboardData {
   view: DashboardView

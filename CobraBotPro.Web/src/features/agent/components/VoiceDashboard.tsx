@@ -1,6 +1,7 @@
 import { useAtomValue } from 'jotai'
 import { dashboardStateAtom } from '../atoms'
 import { WelcomeView } from './WelcomeView'
+import { ListeningView } from './ListeningView'
 import { ProcessingView } from './ProcessingView'
 import { VoiceButton } from './VoiceButton'
 import { MessageView } from './MessageView/MessageView'
@@ -27,6 +28,9 @@ export function VoiceDashboard() {
 
       case "welcome":
         return <WelcomeView />
+
+      case "listening":
+        return <ListeningView />
 
       case "processing":
         return <ProcessingView />

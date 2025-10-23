@@ -1,4 +1,4 @@
-import { Mic, MicOff } from "lucide-react"
+import { Mic, Send } from "lucide-react"
 import { useAtom, useSetAtom } from 'jotai'
 import { useState } from 'react'
 import { Button } from "../../../shared/components/ui/button"
@@ -36,6 +36,7 @@ export function VoiceButton() {
       setIsProcessing(true)
       setIsListening(false)
       setCurrentTranscript("Procesando...")
+      setDashboardState({ view: "processing" })
 
       try {
         const audioFile = await stopRecording()
@@ -92,7 +93,7 @@ export function VoiceButton() {
       // Start recording
       setIsListening(true)
       setCurrentTranscript("")
-      setDashboardState({ view: "processing" })
+      setDashboardState({ view: "listening" })
 
       try {
         await startRecording()
@@ -122,7 +123,7 @@ export function VoiceButton() {
             ${isProcessing ? "opacity-50 cursor-not-allowed" : ""}
           `}
         >
-          {isListening ? <MicOff className="w-6 h-6 text-white" /> : <Mic className="w-6 h-6 text-black" />}
+          {isListening ? <Send className="w-6 h-6 text-white" /> : <Mic className="w-6 h-6 text-black" />}
         </Button>
       </div>
 
@@ -136,7 +137,7 @@ export function VoiceButton() {
               : "bg-yellow-400/20 text-yellow-400 border-yellow-400/30"
             }`}
         >
-          {isListening ? "🎤 Escuchando..." : isProcessing ? "⏳ Procesando..." : "💬 Toca para hablar"}
+          {isListening ? "📤 Toca para enviar" : isProcessing ? "⏳ Procesando..." : "💬 Toca para hablar"}
         </Badge>
 
         {recordingError && (
