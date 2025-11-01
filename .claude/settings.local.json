@@ -15,7 +15,9 @@
       "Read(//usr/**)",
       "Bash(dotnet.exe build)",
       "Bash(dotnet.exe build:*)",
-      "Bash(dotnet.exe test:*)"
+      "Bash(dotnet.exe test:*)",
+      "Bash(find:*)",
+      "Bash(git log:*)"
     ],
     "deny": []
   }
