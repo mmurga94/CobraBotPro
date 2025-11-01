@@ -13,8 +13,8 @@ export default defineConfig({
         name: 'CobraBotPro',
         short_name: 'CobraBotPro',
         description: 'AI-powered debt collection management system',
-        theme_color: '#ffffff',
-        background_color: '#ffffff',
+        theme_color: '#1F2937',
+        background_color: '#1F2937',
         display: 'standalone',
         icons: [
           {
