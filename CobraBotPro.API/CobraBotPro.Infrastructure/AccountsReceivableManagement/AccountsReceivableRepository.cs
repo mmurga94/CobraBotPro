@@ -13,15 +13,30 @@ internal class AccountsReceivableRepository(CobraBotProDbContext dbContext)
         return (await dbContext.AccountsReceivables.AddAsync(accountsReceivable)).Entity;
     }
 
-    public async Task<IEnumerable<AccountsReceivable>> GetAccountsReceivableAsync()
+    public async Task<IEnumerable<AccountsReceivable>> GetAccountsReceivableAsync(GetAccountsReceivableParams? accountsReceivableParams = null)
     {
-        return await dbContext.AccountsReceivables.ToListAsync();
+        IQueryable<AccountsReceivable> query = dbContext.AccountsReceivables;
+
+        if (accountsReceivableParams != null)
+        {
+            query = query.Where(ar =>
+                (!accountsReceivableParams.DueDate.HasValue || ar.DueDate <= accountsReceivableParams.DueDate) &&
+                (!accountsReceivableParams.IsPaid.HasValue || ar.Paid == accountsReceivableParams.IsPaid));
+
+            // Filter by debtor IDs (WHERE IN clause)
+            if (accountsReceivableParams.DebtorIds != null && accountsReceivableParams.DebtorIds.Any())
+            {
+                query = query.Where(ar => accountsReceivableParams.DebtorIds.Contains(ar.DebtorId));
+            }
+        }
+
+        return await query.ToListAsync();
     }
 
     public async Task<IEnumerable<AccountsReceivable>> GetAccountsReceivableByDebtorIdAsync(GetByDebtorIdParams getByDebtorIdParams)
     {
         return await dbContext.AccountsReceivables
-            .Where(ar => 
+            .Where(ar =>
                 ar.DebtorId == getByDebtorIdParams.DebtorId &&
                 (!getByDebtorIdParams.DueDate.HasValue || ar.DueDate <= getByDebtorIdParams.DueDate) &&
                 (!getByDebtorIdParams.IsPaid.HasValue || ar.Paid == getByDebtorIdParams.IsPaid))

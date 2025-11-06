@@ -1,6 +1,5 @@
 using CobraBotPro.Domain.AccountsReceivableAggregate.Enums;
 using CobraBotPro.Domain.Common;
-using CobraBotPro.Domain.Extensions;
 
 namespace CobraBotPro.Domain.Entities;
 

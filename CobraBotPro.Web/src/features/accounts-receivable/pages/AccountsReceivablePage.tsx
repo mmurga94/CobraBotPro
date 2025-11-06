@@ -1,10 +1,26 @@
+import { useState } from 'react'
 import { DollarSign, Loader2, AlertCircle } from 'lucide-react'
 import { useAccountsReceivable } from '../hooks/useAccountsReceivable'
 import { SummaryCards } from '../components/SummaryCards'
 import { AccountCard } from '../components/AccountCard'
+import { AccountsReceivableFilters } from '../components/AccountsReceivableFilters'
+
+type PaymentFilter = 'all' | 'paid' | 'unpaid'
 
 export function AccountsReceivablePage() {
-  const { data: accounts, isLoading, isError, error } = useAccountsReceivable()
+  const [selectedDate, setSelectedDate] = useState<string>('')
+  const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>('all')
+  const [selectedDebtorIds, setSelectedDebtorIds] = useState<number[]>([])
+  const [isFilterExpanded, setIsFilterExpanded] = useState(false)
+
+  // Convert payment filter to boolean for API
+  const paid = paymentFilter === 'all' ? undefined : paymentFilter === 'paid'
+
+  const { data: accounts, isLoading, isError, error } = useAccountsReceivable(
+    selectedDate || undefined,
+    paid,
+    selectedDebtorIds.length > 0 ? selectedDebtorIds : undefined
+  )
 
   if (isLoading) {
     return (
@@ -53,6 +69,20 @@ export function AccountsReceivablePage() {
             {accounts.length} {accounts.length === 1 ? 'cuenta registrada' : 'cuentas registradas'}
           </p>
         </div>
+
+        {/* Filters */}
+        <AccountsReceivableFilters
+          paymentFilter={paymentFilter}
+          onPaymentFilterChange={setPaymentFilter}
+          selectedDate={selectedDate}
+          onDateChange={setSelectedDate}
+          onClearDate={() => setSelectedDate('')}
+          selectedDebtorIds={selectedDebtorIds}
+          onDebtorFilterChange={setSelectedDebtorIds}
+          isExpanded={isFilterExpanded}
+          onToggleExpanded={setIsFilterExpanded}
+          accountCount={accounts.length}
+        />
 
         {/* Summary Cards */}
         <div className="mb-8">
