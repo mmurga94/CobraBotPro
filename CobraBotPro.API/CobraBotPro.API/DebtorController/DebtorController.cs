@@ -22,9 +22,9 @@ public class DebtorController(IMediator mediator)
     : ControllerBase
 {
     [HttpGet]
-    public async Task<IEnumerable<GetDebtorsByUserResponse>> GetByUserId()
+    public async Task<IEnumerable<GetDebtorsByUserResponse>> GetByUserId([FromQuery] DateOnly? dueDate)
     {
-        return await mediator.Send(new GetDebtorsByUserRequest());
+        return await mediator.Send(new GetDebtorsByUserRequest(dueDate));
     }
 
     [HttpPost]

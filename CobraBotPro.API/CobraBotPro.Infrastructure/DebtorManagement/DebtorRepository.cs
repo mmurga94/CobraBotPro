@@ -25,11 +25,19 @@ internal class DebtorRepository(CobraBotProDbContext dbContext)
             .FirstOrDefaultAsync(d => d.Id == debtorId);
     }
 
-    public async Task<IEnumerable<Debtor>> GetDebtorsAsync()
+    public async Task<IEnumerable<Debtor>> GetDebtorsAsync(DateOnly? dueDate = null)
     {
-        return await dbContext
+        IQueryable<Debtor> query = dbContext
             .Debtors
-            .Include(debtor => debtor.AccountsReceivables)
-            .ToListAsync();
+            .Include(debtor => debtor.AccountsReceivables);
+
+        if (dueDate.HasValue)
+        {
+            // Only include debtors that have unpaid accounts due on or before the specified date
+            query = query.Where(d => d.AccountsReceivables
+                .Any(ar => ar.DueDate <= dueDate && !ar.Paid));
+        }
+
+        return await query.ToListAsync();
     }
 }

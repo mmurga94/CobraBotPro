@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { debtorApi } from '../api/debtorApi'
 
-export function useDebtors() {
+export function useDebtors(dueDate?: string) {
   return useQuery({
-    queryKey: ['debtors'],
-    queryFn: debtorApi.getDebtors,
+    queryKey: ['debtors', dueDate],
+    queryFn: () => debtorApi.getDebtors(dueDate),
   })
 }

@@ -3,6 +3,6 @@ using MediatR;
 
 namespace CobraBotPro.Application.DebtorServices.GetDebtorsByUser.RequestAndHandler;
 
-public record GetDebtorsByUserRequest : IRequest<IEnumerable<GetDebtorsByUserResponse>>
+public record GetDebtorsByUserRequest(DateOnly? DueDate = null) : IRequest<IEnumerable<GetDebtorsByUserResponse>>
 {
 }

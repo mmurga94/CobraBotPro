@@ -1,9 +1,13 @@
+import { useState } from 'react'
 import { Users, Loader2, AlertCircle } from 'lucide-react'
 import { useDebtors } from '../hooks/useDebtors'
 import { DebtorCard } from '../components/DebtorCard'
+import { DebtorDueDateFilter } from '../components/DebtorDueDateFilter'
 
 export function DebtorsPage() {
-  const { data: debtors, isLoading, isError, error } = useDebtors()
+  const [selectedDate, setSelectedDate] = useState<string>('')
+  const [isFilterExpanded, setIsFilterExpanded] = useState(false)
+  const { data: debtors, isLoading, isError, error } = useDebtors(selectedDate || undefined)
 
   if (isLoading) {
     return (
@@ -51,6 +55,15 @@ export function DebtorsPage() {
             {debtors.length} {debtors.length === 1 ? 'deudor registrado' : 'deudores registrados'}
           </p>
         </div>
+
+        <DebtorDueDateFilter
+          selectedDate={selectedDate}
+          onDateChange={setSelectedDate}
+          onClearDate={() => setSelectedDate('')}
+          debtorCount={debtors.length}
+          isExpanded={isFilterExpanded}
+          onToggleExpanded={setIsFilterExpanded}
+        />
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {debtors.map((debtor) => (

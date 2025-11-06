@@ -8,8 +8,9 @@ export interface WhatsAppMessageResponse {
 }
 
 export const debtorApi = {
-  getDebtors: async (): Promise<Debtor[]> => {
-    return apiClient.get<Debtor[]>('/debtors')
+  getDebtors: async (dueDate?: string): Promise<Debtor[]> => {
+    const params = dueDate ? `?dueDate=${dueDate}` : ''
+    return apiClient.get<Debtor[]>(`/debtors${params}`)
   },
 
   updateDebtor: async (id: number, name: string, phone?: string): Promise<void> => {
