@@ -12,7 +12,9 @@ import { DebtorInfoHeader } from '../components/DebtorInfoHeader'
 import { DebtorAccountsSummary } from '../components/DebtorAccountsSummary'
 import { DebtorFilters } from '../components/DebtorFilters'
 import { DeleteDebtorDialog } from '../components/DeleteDebtorDialog'
+import { DebtorPaymentsList } from '../../payments/components/DebtorPaymentsList'
 import { Button } from '../../../shared/components/ui/button'
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '../../../shared/components/ui/tabs'
 import type { SortField, SortDirection } from '../../accounts-receivable/types'
 
 type PaymentFilter = 'unpaid' | 'paid' | 'all'
@@ -206,40 +208,56 @@ export function DebtorDetailPage() {
           formatDateDisplay={formatDateDisplay}
         />
 
-        {/* Filters - ALWAYS VISIBLE */}
-        <DebtorFilters
-          paymentFilter={paymentFilter}
-          onPaymentFilterChange={setPaymentFilter}
-          selectedDate={selectedDate}
-          onDateChange={setSelectedDate}
-          onClearDate={() => setSelectedDate('')}
-          sortField={sortField}
-          onSortFieldChange={setSortField}
-          sortDirection={sortDirection}
-          onSortDirectionChange={setSortDirection}
-        />
+        {/* Tabs - Deudas y Pagos */}
+        <Tabs defaultValue="deudas" className="mt-6">
+          <TabsList>
+            <TabsTrigger value="deudas">Deudas</TabsTrigger>
+            <TabsTrigger value="pagos">Pagos</TabsTrigger>
+          </TabsList>
 
-        {/* Accounts list */}
-        <div>
-          <h2 className="text-xl font-semibold text-white mb-4">Cuentas por Cobrar</h2>
-          {isFetching ? (
-            <div className="flex justify-center py-12">
-              <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
+          {/* Tab de Deudas */}
+          <TabsContent value="deudas">
+            {/* Filters - ALWAYS VISIBLE */}
+            <DebtorFilters
+              paymentFilter={paymentFilter}
+              onPaymentFilterChange={setPaymentFilter}
+              selectedDate={selectedDate}
+              onDateChange={setSelectedDate}
+              onClearDate={() => setSelectedDate('')}
+              sortField={sortField}
+              onSortFieldChange={setSortField}
+              sortDirection={sortDirection}
+              onSortDirectionChange={setSortDirection}
+            />
+
+            {/* Accounts list */}
+            <div className="mt-6">
+              <h2 className="text-xl font-semibold text-white mb-4">Cuentas por Cobrar</h2>
+              {isFetching ? (
+                <div className="flex justify-center py-12">
+                  <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
+                </div>
+              ) : sortedAccounts && sortedAccounts.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {sortedAccounts.map((account) => (
+                    <AccountCard key={account.account_receivable_id} account={account} />
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center py-12 bg-gray-800 rounded-lg border border-gray-700">
+                  <DollarSign className="w-16 h-16 text-gray-600 mb-4" />
+                  <h3 className="text-lg font-bold text-white mb-2">Sin cuentas</h3>
+                  <p className="text-gray-400">No hay cuentas con los filtros seleccionados</p>
+                </div>
+              )}
             </div>
-          ) : sortedAccounts && sortedAccounts.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {sortedAccounts.map((account) => (
-                <AccountCard key={account.account_receivable_id} account={account} />
-              ))}
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center py-12 bg-gray-800 rounded-lg border border-gray-700">
-              <DollarSign className="w-16 h-16 text-gray-600 mb-4" />
-              <h3 className="text-lg font-bold text-white mb-2">Sin cuentas</h3>
-              <p className="text-gray-400">No hay cuentas con los filtros seleccionados</p>
-            </div>
-          )}
-        </div>
+          </TabsContent>
+
+          {/* Tab de Pagos */}
+          <TabsContent value="pagos">
+            <DebtorPaymentsList debtorId={Number(debtorId)} />
+          </TabsContent>
+        </Tabs>
       </div>
 
       {/* Delete Dialog */}
