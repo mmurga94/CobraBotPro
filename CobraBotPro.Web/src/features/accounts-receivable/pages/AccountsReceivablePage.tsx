@@ -15,6 +15,7 @@ export function AccountsReceivablePage() {
   const [sortField, setSortField] = useState<SortField>('dueDate')
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc')
   const [isFilterExpanded, setIsFilterExpanded] = useState(false)
+  const [isSummaryExpanded, setIsSummaryExpanded] = useState(true)
 
   // Convert payment filter to boolean for API
   const paid = paymentFilter === 'all' ? undefined : paymentFilter === 'paid'
@@ -121,9 +122,11 @@ export function AccountsReceivablePage() {
         />
 
         {/* Summary Cards */}
-        <div className="mb-8">
-          <SummaryCards accounts={accounts} />
-        </div>
+        <SummaryCards
+          accounts={accounts}
+          isExpanded={isSummaryExpanded}
+          onToggleExpanded={setIsSummaryExpanded}
+        />
 
         {/* Accounts List */}
         <div>

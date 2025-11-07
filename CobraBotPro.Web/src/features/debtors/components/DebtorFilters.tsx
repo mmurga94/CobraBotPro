@@ -1,4 +1,4 @@
-import { X, ArrowUpDown } from 'lucide-react'
+import { X, ArrowUp, ArrowDown } from 'lucide-react'
 import { Button } from '../../../shared/components/ui/button'
 import { Input } from '../../../shared/components/ui/input'
 import type { SortField, SortDirection } from '../../accounts-receivable/types'
@@ -80,7 +80,11 @@ export function DebtorFilters({
             className="border-gray-600 text-gray-300 hover:bg-gray-700 h-9"
             title={sortDirection === 'asc' ? 'Ascendente' : 'Descendente'}
           >
-            <ArrowUpDown className="w-4 h-4" />
+            {sortDirection === 'asc' ? (
+              <ArrowUp className="w-4 h-4" />
+            ) : (
+              <ArrowDown className="w-4 h-4" />
+            )}
           </Button>
         </div>
       </div>

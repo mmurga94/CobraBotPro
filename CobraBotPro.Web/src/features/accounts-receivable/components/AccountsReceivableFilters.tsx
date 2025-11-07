@@ -1,4 +1,4 @@
-import { X, ChevronDown, ArrowUpDown } from 'lucide-react'
+import { X, ChevronDown, ArrowUp, ArrowDown } from 'lucide-react'
 import { Button } from '../../../shared/components/ui/button'
 import { Input } from '../../../shared/components/ui/input'
 import { MultiSelect } from '../../../shared/components/ui/MultiSelect'
@@ -120,7 +120,11 @@ export function AccountsReceivableFilters({
                 className="border-gray-600 text-gray-300 hover:bg-gray-700 h-9"
                 title={sortDirection === 'asc' ? 'Ascendente' : 'Descendente'}
               >
-                <ArrowUpDown className="w-4 h-4" />
+                {sortDirection === 'asc' ? (
+                  <ArrowUp className="w-4 h-4" />
+                ) : (
+                  <ArrowDown className="w-4 h-4" />
+                )}
               </Button>
             </div>
             {accountCount !== undefined && (

@@ -1,13 +1,14 @@
-import { DollarSign, AlertCircle, Clock, CheckCircle } from 'lucide-react'
-import { Card, CardContent } from '../../../shared/components/ui/card'
+import { DollarSign, AlertCircle, Clock, CheckCircle, ChevronDown } from 'lucide-react'
 import type { AccountReceivable, DashboardSummary } from '../types'
 import { getAccountStatus } from '../types'
 
 interface SummaryCardsProps {
   accounts: AccountReceivable[]
+  isExpanded?: boolean
+  onToggleExpanded?: (value: boolean) => void
 }
 
-export function SummaryCards({ accounts }: SummaryCardsProps) {
+export function SummaryCards({ accounts, isExpanded = true, onToggleExpanded }: SummaryCardsProps) {
   const summary: DashboardSummary = accounts.reduce(
     (acc, account) => {
       const status = getAccountStatus(account)
@@ -66,25 +67,41 @@ export function SummaryCards({ accounts }: SummaryCardsProps) {
   ]
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      {cards.map((card) => {
-        const Icon = card.icon
-        return (
-          <Card key={card.title} className="bg-gray-800 border-gray-700">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-sm text-gray-400">{card.title}</p>
-                <div className={`p-2 rounded-lg ${card.bgColor}`}>
-                  <Icon className={`w-5 h-5 ${card.color}`} />
+    <div className="bg-gray-800 rounded-lg border border-gray-700 mb-6">
+      <div
+        className="p-4 flex items-center justify-between cursor-pointer hover:bg-gray-750 transition-colors rounded-t-lg"
+        onClick={() => onToggleExpanded?.(!isExpanded)}
+      >
+        <h3 className="text-white font-semibold">Resumen</h3>
+        <ChevronDown
+          className={`w-5 h-5 text-gray-400 transition-transform duration-200 ${
+            isExpanded ? 'rotate-180' : ''
+          }`}
+        />
+      </div>
+
+      {isExpanded && (
+        <div className="px-4 pb-4 pt-1" onClick={(e) => e.stopPropagation()}>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+            {cards.map((card) => {
+              const Icon = card.icon
+              return (
+                <div key={card.title} className="flex items-start gap-2">
+                  <div className={`p-1.5 sm:p-2 rounded-lg ${card.bgColor} flex-shrink-0`}>
+                    <Icon className={`w-4 h-4 sm:w-5 sm:h-5 ${card.color}`} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs sm:text-sm text-gray-400 mb-1">{card.title}</p>
+                    <p className={`text-base sm:text-xl font-bold ${card.color} truncate`}>
+                      S/ {card.value.toFixed(2)}
+                    </p>
+                  </div>
                 </div>
-              </div>
-              <p className={`text-2xl font-bold ${card.color}`}>
-                S/ {card.value.toFixed(2)}
-              </p>
-            </CardContent>
-          </Card>
-        )
-      })}
+              )
+            })}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
