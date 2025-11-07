@@ -1,12 +1,15 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { DollarSign, Loader2, AlertCircle } from 'lucide-react'
 import { useAccountsReceivable } from '../hooks/useAccountsReceivable'
 import { SummaryCards } from '../components/SummaryCards'
 import { AccountCard } from '../components/AccountCard'
+import { AccountTable } from '../components/AccountTable'
+import { ViewToggle } from '../components/ViewToggle'
 import { AccountsReceivableFilters } from '../components/AccountsReceivableFilters'
 import type { SortField, SortDirection } from '../types'
 
 type PaymentFilter = 'all' | 'paid' | 'unpaid'
+type ViewMode = 'cards' | 'table'
 
 export function AccountsReceivablePage() {
   const [selectedDate, setSelectedDate] = useState<string>('')
@@ -16,6 +19,15 @@ export function AccountsReceivablePage() {
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc')
   const [isFilterExpanded, setIsFilterExpanded] = useState(false)
   const [isSummaryExpanded, setIsSummaryExpanded] = useState(true)
+  const [viewMode, setViewMode] = useState<ViewMode>(() => {
+    const saved = localStorage.getItem('accounts-receivable-view')
+    return (saved as ViewMode) || 'cards'
+  })
+
+  // Persist view mode to localStorage
+  useEffect(() => {
+    localStorage.setItem('accounts-receivable-view', viewMode)
+  }, [viewMode])
 
   // Convert payment filter to boolean for API
   const paid = paymentFilter === 'all' ? undefined : paymentFilter === 'paid'
@@ -102,6 +114,13 @@ export function AccountsReceivablePage() {
             {accounts.length} {accounts.length === 1 ? 'cuenta registrada' : 'cuentas registradas'}
           </p>
         </div>
+        
+        {/* Summary Cards */}
+        <SummaryCards
+          accounts={accounts}
+          isExpanded={isSummaryExpanded}
+          onToggleExpanded={setIsSummaryExpanded}
+        />
 
         {/* Filters */}
         <AccountsReceivableFilters
@@ -121,21 +140,21 @@ export function AccountsReceivablePage() {
           accountCount={sortedAccounts.length}
         />
 
-        {/* Summary Cards */}
-        <SummaryCards
-          accounts={accounts}
-          isExpanded={isSummaryExpanded}
-          onToggleExpanded={setIsSummaryExpanded}
-        />
-
         {/* Accounts List */}
         <div>
-          <h2 className="text-xl font-semibold text-white mb-4">Detalle de Cuentas</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {sortedAccounts.map((account) => (
-              <AccountCard key={account.account_receivable_id} account={account} />
-            ))}
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xl font-semibold text-white">Detalle de Cuentas</h2>
+            <ViewToggle view={viewMode} onViewChange={setViewMode} />
           </div>
+          {viewMode === 'cards' ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {sortedAccounts.map((account) => (
+                <AccountCard key={account.account_receivable_id} account={account} />
+              ))}
+            </div>
+          ) : (
+            <AccountTable accounts={sortedAccounts} />
+          )}
         </div>
       </div>
     </div>
