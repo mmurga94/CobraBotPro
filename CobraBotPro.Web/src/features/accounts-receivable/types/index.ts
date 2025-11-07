@@ -2,6 +2,7 @@ export interface AccountReceivable {
   account_receivable_id: number
   user_id: string
   debtor_id: number
+  debtor_name: string
   description: string
   amount: number
   amount_paid: number
@@ -12,6 +13,9 @@ export interface AccountReceivable {
 }
 
 export type AccountStatus = 'paid' | 'overdue' | 'due-soon' | 'current'
+
+export type SortField = 'dueDate' | 'amount' | 'debtorName'
+export type SortDirection = 'asc' | 'desc'
 
 export interface DashboardSummary {
   totalReceivable: number

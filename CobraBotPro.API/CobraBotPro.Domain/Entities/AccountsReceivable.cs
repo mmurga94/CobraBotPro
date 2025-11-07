@@ -1,5 +1,6 @@
 using CobraBotPro.Domain.AccountsReceivableAggregate.Enums;
 using CobraBotPro.Domain.Common;
+using CobraBotPro.Domain.DebtorAggregate;
 
 namespace CobraBotPro.Domain.Entities;
 
@@ -21,6 +22,8 @@ public class AccountsReceivable : IHasUserId
     public Guid UserId { get; set; }
 
     public int DebtorId { get; private set; }
+
+    public Debtor Debtor { get; set; } = null!;
 
     public string Description { get; private set; } = string.Empty;
 

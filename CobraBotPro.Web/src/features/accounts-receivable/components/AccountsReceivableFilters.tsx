@@ -1,8 +1,9 @@
-import { X, ChevronDown } from 'lucide-react'
+import { X, ChevronDown, ArrowUpDown } from 'lucide-react'
 import { Button } from '../../../shared/components/ui/button'
 import { Input } from '../../../shared/components/ui/input'
 import { MultiSelect } from '../../../shared/components/ui/MultiSelect'
 import { useDebtors } from '../../debtors/hooks/useDebtors'
+import type { SortField, SortDirection } from '../types'
 
 type PaymentFilter = 'all' | 'paid' | 'unpaid'
 
@@ -14,6 +15,10 @@ interface AccountsReceivableFiltersProps {
   onClearDate: () => void
   selectedDebtorIds: number[]
   onDebtorFilterChange: (ids: number[]) => void
+  sortField: SortField
+  onSortFieldChange: (field: SortField) => void
+  sortDirection: SortDirection
+  onSortDirectionChange: (direction: SortDirection) => void
   isExpanded: boolean
   onToggleExpanded: (value: boolean) => void
   accountCount?: number
@@ -27,6 +32,10 @@ export function AccountsReceivableFilters({
   onClearDate,
   selectedDebtorIds,
   onDebtorFilterChange,
+  sortField,
+  onSortFieldChange,
+  sortDirection,
+  onSortDirectionChange,
   isExpanded,
   onToggleExpanded,
   accountCount
@@ -92,6 +101,27 @@ export function AccountsReceivableFilters({
                 placeholder="Todos los deudores"
                 disabled={debtorsLoading}
               />
+            </div>
+            <div className="flex items-center gap-2">
+              <label className="text-gray-400 text-sm">Ordenar por:</label>
+              <select
+                value={sortField}
+                onChange={(e) => onSortFieldChange(e.target.value as SortField)}
+                className="h-9 rounded-md border border-gray-700 bg-gray-700 px-3 py-1 text-sm text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+              >
+                <option value="dueDate">Fecha de vencimiento</option>
+                <option value="amount">Monto</option>
+                <option value="debtorName">Deudor (A-Z)</option>
+              </select>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onSortDirectionChange(sortDirection === 'asc' ? 'desc' : 'asc')}
+                className="border-gray-600 text-gray-300 hover:bg-gray-700 h-9"
+                title={sortDirection === 'asc' ? 'Ascendente' : 'Descendente'}
+              >
+                <ArrowUpDown className="w-4 h-4" />
+              </Button>
             </div>
             {accountCount !== undefined && (
               <div className="text-sm text-gray-400">

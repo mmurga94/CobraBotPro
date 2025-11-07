@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { DollarSign, Loader2, AlertCircle } from 'lucide-react'
 import { useAccountsReceivable } from '../hooks/useAccountsReceivable'
 import { SummaryCards } from '../components/SummaryCards'
 import { AccountCard } from '../components/AccountCard'
 import { AccountsReceivableFilters } from '../components/AccountsReceivableFilters'
+import type { SortField, SortDirection } from '../types'
 
 type PaymentFilter = 'all' | 'paid' | 'unpaid'
 
@@ -11,6 +12,8 @@ export function AccountsReceivablePage() {
   const [selectedDate, setSelectedDate] = useState<string>('')
   const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>('all')
   const [selectedDebtorIds, setSelectedDebtorIds] = useState<number[]>([])
+  const [sortField, setSortField] = useState<SortField>('dueDate')
+  const [sortDirection, setSortDirection] = useState<SortDirection>('asc')
   const [isFilterExpanded, setIsFilterExpanded] = useState(false)
 
   // Convert payment filter to boolean for API
@@ -21,6 +24,35 @@ export function AccountsReceivablePage() {
     paid,
     selectedDebtorIds.length > 0 ? selectedDebtorIds : undefined
   )
+
+  // Sort accounts based on selected field and direction
+  const sortedAccounts = useMemo(() => {
+    if (!accounts) return []
+
+    const sorted = [...accounts].sort((a, b) => {
+      let comparison = 0
+
+      switch (sortField) {
+        case 'dueDate':
+          // Handle null due dates - push them to the end
+          if (!a.due_date && !b.due_date) comparison = 0
+          else if (!a.due_date) comparison = 1
+          else if (!b.due_date) comparison = -1
+          else comparison = new Date(a.due_date).getTime() - new Date(b.due_date).getTime()
+          break
+        case 'amount':
+          comparison = a.amount - b.amount
+          break
+        case 'debtorName':
+          comparison = a.debtor_name.localeCompare(b.debtor_name, 'es')
+          break
+      }
+
+      return sortDirection === 'asc' ? comparison : -comparison
+    })
+
+    return sorted
+  }, [accounts, sortField, sortDirection])
 
   if (isLoading) {
     return (
@@ -79,9 +111,13 @@ export function AccountsReceivablePage() {
           onClearDate={() => setSelectedDate('')}
           selectedDebtorIds={selectedDebtorIds}
           onDebtorFilterChange={setSelectedDebtorIds}
+          sortField={sortField}
+          onSortFieldChange={setSortField}
+          sortDirection={sortDirection}
+          onSortDirectionChange={setSortDirection}
           isExpanded={isFilterExpanded}
           onToggleExpanded={setIsFilterExpanded}
-          accountCount={accounts.length}
+          accountCount={sortedAccounts.length}
         />
 
         {/* Summary Cards */}
@@ -93,7 +129,7 @@ export function AccountsReceivablePage() {
         <div>
           <h2 className="text-xl font-semibold text-white mb-4">Detalle de Cuentas</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {accounts.map((account) => (
+            {sortedAccounts.map((account) => (
               <AccountCard key={account.account_receivable_id} account={account} />
             ))}
           </div>

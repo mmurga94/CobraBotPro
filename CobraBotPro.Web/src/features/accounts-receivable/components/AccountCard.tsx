@@ -36,7 +36,7 @@ export function AccountCard({ account }: AccountCardProps) {
         <div className="flex items-start justify-between mb-3">
           <div className="flex items-center gap-2">
             <User className="w-4 h-4 text-gray-400" />
-            <span className="text-sm text-gray-400">Deudor #{account.debtor_id}</span>
+            <span className="text-sm text-gray-400">{account.debtor_name}</span>
           </div>
           <Badge className={statusConfig[status].className}>
             {statusConfig[status].label}

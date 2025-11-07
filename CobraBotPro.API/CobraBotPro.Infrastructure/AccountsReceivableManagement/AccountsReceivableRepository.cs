@@ -15,7 +15,8 @@ internal class AccountsReceivableRepository(CobraBotProDbContext dbContext)
 
     public async Task<IEnumerable<AccountsReceivable>> GetAccountsReceivableAsync(GetAccountsReceivableParams? accountsReceivableParams = null)
     {
-        IQueryable<AccountsReceivable> query = dbContext.AccountsReceivables;
+        IQueryable<AccountsReceivable> query = dbContext.AccountsReceivables
+            .Include(ar => ar.Debtor);
 
         if (accountsReceivableParams != null)
         {
@@ -36,6 +37,7 @@ internal class AccountsReceivableRepository(CobraBotProDbContext dbContext)
     public async Task<IEnumerable<AccountsReceivable>> GetAccountsReceivableByDebtorIdAsync(GetByDebtorIdParams getByDebtorIdParams)
     {
         return await dbContext.AccountsReceivables
+            .Include(ar => ar.Debtor)
             .Where(ar =>
                 ar.DebtorId == getByDebtorIdParams.DebtorId &&
                 (!getByDebtorIdParams.DueDate.HasValue || ar.DueDate <= getByDebtorIdParams.DueDate) &&

@@ -13,6 +13,7 @@ import { DebtorAccountsSummary } from '../components/DebtorAccountsSummary'
 import { DebtorFilters } from '../components/DebtorFilters'
 import { DeleteDebtorDialog } from '../components/DeleteDebtorDialog'
 import { Button } from '../../../shared/components/ui/button'
+import type { SortField, SortDirection } from '../../accounts-receivable/types'
 
 type PaymentFilter = 'unpaid' | 'paid' | 'all'
 
@@ -21,6 +22,8 @@ export function DebtorDetailPage() {
   const navigate = useNavigate()
   const [selectedDate, setSelectedDate] = useState<string>('')
   const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>('unpaid')
+  const [sortField, setSortField] = useState<SortField>('dueDate')
+  const [sortDirection, setSortDirection] = useState<SortDirection>('asc')
   const [isEditing, setIsEditing] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const { data: debtors, isLoading: isLoadingDebtors } = useDebtors()
@@ -69,6 +72,37 @@ export function DebtorDetailPage() {
     if (!accounts) return 0
     return accounts.reduce((sum, account) => sum + account.balance, 0)
   }, [accounts])
+
+  // Sort accounts based on selected field and direction
+  const sortedAccounts = useMemo(() => {
+    if (!accounts) return []
+
+    const sorted = [...accounts].sort((a, b) => {
+      let comparison = 0
+
+      switch (sortField) {
+        case 'dueDate':
+          // Handle null due dates - push them to the end
+          if (!a.due_date && !b.due_date) comparison = 0
+          else if (!a.due_date) comparison = 1
+          else if (!b.due_date) comparison = -1
+          else comparison = new Date(a.due_date).getTime() - new Date(b.due_date).getTime()
+          break
+        case 'amount':
+          comparison = a.amount - b.amount
+          break
+        case 'debtorName':
+          // For debtor detail page, this case won't be used
+          // But kept for type compatibility
+          comparison = 0
+          break
+      }
+
+      return sortDirection === 'asc' ? comparison : -comparison
+    })
+
+    return sorted
+  }, [accounts, sortField, sortDirection])
 
   const formatDateDisplay = (dateStr: string) => {
     const [year, month, day] = dateStr.split('-').map(Number)
@@ -179,6 +213,10 @@ export function DebtorDetailPage() {
           selectedDate={selectedDate}
           onDateChange={setSelectedDate}
           onClearDate={() => setSelectedDate('')}
+          sortField={sortField}
+          onSortFieldChange={setSortField}
+          sortDirection={sortDirection}
+          onSortDirectionChange={setSortDirection}
         />
 
         {/* Accounts list */}
@@ -188,9 +226,9 @@ export function DebtorDetailPage() {
             <div className="flex justify-center py-12">
               <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
             </div>
-          ) : accounts && accounts.length > 0 ? (
+          ) : sortedAccounts && sortedAccounts.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {accounts.map((account) => (
+              {sortedAccounts.map((account) => (
                 <AccountCard key={account.account_receivable_id} account={account} />
               ))}
             </div>

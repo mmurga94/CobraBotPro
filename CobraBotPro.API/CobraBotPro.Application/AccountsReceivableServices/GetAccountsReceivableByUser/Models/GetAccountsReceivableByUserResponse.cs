@@ -13,6 +13,9 @@ public class GetAccountsReceivableByUserResponse
     [property: JsonPropertyName("debtor_id")]
     public int DebtorId { get; set; }
 
+    [property: JsonPropertyName("debtor_name")]
+    public string DebtorName { get; set; } = string.Empty;
+
     [property: JsonPropertyName("description")]
     public string Description { get; set; } = string.Empty;
 
