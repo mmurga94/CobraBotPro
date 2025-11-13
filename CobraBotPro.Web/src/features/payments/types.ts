@@ -18,3 +18,38 @@ export interface PaymentsByDebtorResponse {
   debtorName: string
   payments: Payment[]
 }
+
+export interface AddDirectPaymentDto {
+  debtorId: number
+  accountsReceivableId: number
+  amount: number
+  paymentDate?: string  // Format: "YYYY-MM-DD", optional, defaults to today
+}
+
+export interface AddDirectPaymentResponse {
+  paymentId: number
+  amount: number
+  paymentDate: string
+  accountsReceivableId: number
+  accountDescription: string
+  remainingBalance: number
+}
+
+export interface AddCascadePaymentDto {
+  debtorId: number
+  totalAmount: number
+}
+
+export interface ApplicationDetail {
+  accountsReceivableId: number
+  accountDescription: string
+  amountApplied: number
+  remainingBalance: number
+}
+
+export interface AddCascadePaymentResponse {
+  paymentId: number
+  totalAmount: number
+  paymentDate: string
+  applications: ApplicationDetail[]
+}

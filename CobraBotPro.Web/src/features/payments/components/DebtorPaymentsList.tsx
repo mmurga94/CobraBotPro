@@ -1,12 +1,18 @@
-import { Loader2, AlertCircle, Receipt } from 'lucide-react'
+import { useState } from 'react'
+import { Loader2, AlertCircle, Receipt, Droplets } from 'lucide-react'
+import { Button } from '../../../shared/components/ui/button'
 import { PaymentCard } from './PaymentCard'
+import { AddCascadePaymentDialog } from './AddCascadePaymentDialog'
 import { usePaymentsByDebtor } from '../hooks/usePaymentsByDebtor'
 
 interface DebtorPaymentsListProps {
   debtorId: number
+  debtorName: string
+  totalUnpaidDebt: number
 }
 
-export function DebtorPaymentsList({ debtorId }: DebtorPaymentsListProps) {
+export function DebtorPaymentsList({ debtorId, debtorName, totalUnpaidDebt }: DebtorPaymentsListProps) {
+  const [isCascadePaymentDialogOpen, setIsCascadePaymentDialogOpen] = useState(false)
   const { data, isLoading, isError, error } = usePaymentsByDebtor(debtorId)
 
   if (isLoading) {
@@ -43,18 +49,36 @@ export function DebtorPaymentsList({ debtorId }: DebtorPaymentsListProps) {
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl font-semibold text-white">
-          Historial de Pagos
-        </h2>
-        <div className="text-sm text-gray-400">
-          {data.payments.length} {data.payments.length === 1 ? 'pago' : 'pagos'} registrado{data.payments.length === 1 ? '' : 's'}
+        <div className="flex items-center gap-4">
+          <h2 className="text-xl font-semibold text-white">
+            Historial de Pagos
+          </h2>
+          <div className="text-sm text-gray-400">
+            {data.payments.length} {data.payments.length === 1 ? 'pago' : 'pagos'} registrado{data.payments.length === 1 ? '' : 's'}
+          </div>
         </div>
+        <Button
+          onClick={() => setIsCascadePaymentDialogOpen(true)}
+          className="bg-blue-600 hover:bg-blue-700"
+        >
+          <Droplets className="w-4 h-4 mr-2" />
+          Pago en Cascada
+        </Button>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {data.payments.map((payment) => (
           <PaymentCard key={payment.paymentId} payment={payment} />
         ))}
       </div>
+
+      {/* Cascade Payment Dialog */}
+      <AddCascadePaymentDialog
+        open={isCascadePaymentDialogOpen}
+        onOpenChange={setIsCascadePaymentDialogOpen}
+        debtorId={debtorId}
+        debtorName={debtorName}
+        totalUnpaidDebt={totalUnpaidDebt}
+      />
     </div>
   )
 }

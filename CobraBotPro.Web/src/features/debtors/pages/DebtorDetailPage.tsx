@@ -1,8 +1,9 @@
 import { useState, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { ArrowLeft, User, Loader2, AlertCircle, DollarSign, Trash2 } from 'lucide-react'
+import { ArrowLeft, User, Loader2, AlertCircle, DollarSign, Trash2, Plus } from 'lucide-react'
 import { useAccountsByDebtor } from '../../accounts-receivable/hooks/useAccountsByDebtor'
 import { AccountCard } from '../../accounts-receivable/components/AccountCard'
+import { CreateAccountReceivableDialog } from '../../accounts-receivable/components/CreateAccountReceivableDialog'
 import { useDebtors } from '../hooks/useDebtors'
 import { useUpdateDebtor } from '../hooks/useUpdateDebtor'
 import { useDeleteDebtor } from '../hooks/useDeleteDebtor'
@@ -28,6 +29,7 @@ export function DebtorDetailPage() {
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc')
   const [isEditing, setIsEditing] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
+  const [isCreateDebtDialogOpen, setIsCreateDebtDialogOpen] = useState(false)
   const { data: debtors, isLoading: isLoadingDebtors } = useDebtors()
 
   const paidParam = paymentFilter === 'all' ? undefined : paymentFilter === 'paid'
@@ -73,6 +75,14 @@ export function DebtorDetailPage() {
   const filteredTotalDebt = useMemo(() => {
     if (!accounts) return 0
     return accounts.reduce((sum, account) => sum + account.balance, 0)
+  }, [accounts])
+
+  // Calculate total unpaid debt (for cascade payment) - unfiltered
+  const totalUnpaidDebt = useMemo(() => {
+    if (!accounts) return 0
+    return accounts
+      .filter(account => !account.paid && account.balance > 0)
+      .reduce((sum, account) => sum + account.balance, 0)
   }, [accounts])
 
   // Sort accounts based on selected field and direction
@@ -232,7 +242,16 @@ export function DebtorDetailPage() {
 
             {/* Accounts list */}
             <div className="mt-6">
-              <h2 className="text-xl font-semibold text-white mb-4">Cuentas por Cobrar</h2>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-semibold text-white">Cuentas por Cobrar</h2>
+                <Button
+                  onClick={() => setIsCreateDebtDialogOpen(true)}
+                  className="bg-blue-600 hover:bg-blue-700"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Agregar Deuda
+                </Button>
+              </div>
               {isFetching ? (
                 <div className="flex justify-center py-12">
                   <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
@@ -255,7 +274,11 @@ export function DebtorDetailPage() {
 
           {/* Tab de Pagos */}
           <TabsContent value="pagos">
-            <DebtorPaymentsList debtorId={Number(debtorId)} />
+            <DebtorPaymentsList
+              debtorId={Number(debtorId)}
+              debtorName={debtor?.name || `Deudor #${debtorId}`}
+              totalUnpaidDebt={totalUnpaidDebt}
+            />
           </TabsContent>
         </Tabs>
       </div>
@@ -268,6 +291,16 @@ export function DebtorDetailPage() {
         onConfirm={handleDeleteConfirm}
         isLoading={deleteDebtor.isPending}
       />
+
+      {/* Create Account Receivable Dialog */}
+      {debtor && (
+        <CreateAccountReceivableDialog
+          open={isCreateDebtDialogOpen}
+          onOpenChange={setIsCreateDebtDialogOpen}
+          debtorId={debtor.debtor_id}
+          debtorName={debtor.name}
+        />
+      )}
     </div>
   )
 }

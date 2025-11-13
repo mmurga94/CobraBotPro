@@ -1,6 +1,9 @@
-import { Calendar, User, AlertCircle } from 'lucide-react'
+import { useState } from 'react'
+import { Calendar, User, AlertCircle, DollarSign } from 'lucide-react'
 import { Card, CardContent } from '../../../shared/components/ui/card'
 import { Badge } from '../../../shared/components/ui/badge'
+import { Button } from '../../../shared/components/ui/button'
+import { AddDirectPaymentDialog } from '../../payments/components/AddDirectPaymentDialog'
 import type { AccountReceivable } from '../types'
 import { getAccountStatus, getDaysOverdue } from '../types'
 
@@ -9,6 +12,7 @@ interface AccountCardProps {
 }
 
 export function AccountCard({ account }: AccountCardProps) {
+  const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false)
   const status = getAccountStatus(account)
   const daysOverdue = getDaysOverdue(account)
 
@@ -77,7 +81,30 @@ export function AccountCard({ account }: AccountCardProps) {
             </div>
           )}
         </div>
+
+        {/* Payment Button - Only show for unpaid accounts with balance */}
+        {!account.paid && account.balance > 0 && (
+          <Button
+            onClick={() => setIsPaymentDialogOpen(true)}
+            className="w-full mt-4 bg-green-600 hover:bg-green-700"
+            size="sm"
+          >
+            <DollarSign className="w-4 h-4 mr-2" />
+            Registrar Pago
+          </Button>
+        )}
       </CardContent>
+
+      {/* Payment Dialog */}
+      {isPaymentDialogOpen && (
+        <AddDirectPaymentDialog
+          open={isPaymentDialogOpen}
+          onOpenChange={setIsPaymentDialogOpen}
+          debtorId={account.debtor_id}
+          debtorName={account.debtor_name}
+          account={account}
+        />
+      )}
     </Card>
   )
 }

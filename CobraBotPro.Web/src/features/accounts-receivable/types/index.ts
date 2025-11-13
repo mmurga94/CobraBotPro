@@ -12,6 +12,13 @@ export interface AccountReceivable {
   paid: boolean
 }
 
+export interface CreateAccountsReceivableDto {
+  debtorId: number
+  description: string
+  amount: number
+  dueDate?: string  // Format: "YYYY-MM-DD"
+}
+
 export type AccountStatus = 'paid' | 'overdue' | 'due-soon' | 'current'
 
 export type SortField = 'dueDate' | 'amount' | 'debtorName'
