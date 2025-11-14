@@ -1,12 +1,15 @@
 import { useState } from 'react'
-import { Users, Loader2, AlertCircle } from 'lucide-react'
+import { Users, Loader2, AlertCircle, Plus } from 'lucide-react'
+import { Button } from '../../../shared/components/ui/button'
 import { useDebtors } from '../hooks/useDebtors'
 import { DebtorCard } from '../components/DebtorCard'
 import { DebtorDueDateFilter } from '../components/DebtorDueDateFilter'
+import { CreateDebtorDialog } from '../components/CreateDebtorDialog'
 
 export function DebtorsPage() {
   const [selectedDate, setSelectedDate] = useState<string>('')
   const [isFilterExpanded, setIsFilterExpanded] = useState(false)
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
   const { data: debtors, isLoading, isError, error } = useDebtors(selectedDate || undefined)
 
   if (isLoading) {
@@ -49,11 +52,20 @@ export function DebtorsPage() {
   return (
     <div className="h-full bg-gradient-to-br from-gray-900 via-gray-800 to-black overflow-auto">
       <div className="max-w-7xl mx-auto p-6 pt-16 md:pt-6">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-white mb-2">Gestión de Deudores</h1>
-          <p className="text-gray-400">
-            {debtors.length} {debtors.length === 1 ? 'deudor registrado' : 'deudores registrados'}
-          </p>
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h1 className="text-3xl font-bold text-white mb-2">Gestión de Deudores</h1>
+            <p className="text-gray-400">
+              {debtors.length} {debtors.length === 1 ? 'deudor registrado' : 'deudores registrados'}
+            </p>
+          </div>
+          <Button
+            onClick={() => setIsCreateDialogOpen(true)}
+            className="bg-blue-600 hover:bg-blue-700"
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            Crear Deudor
+          </Button>
         </div>
 
         <DebtorDueDateFilter
@@ -71,6 +83,12 @@ export function DebtorsPage() {
           ))}
         </div>
       </div>
+
+      {/* Create Debtor Dialog */}
+      <CreateDebtorDialog
+        open={isCreateDialogOpen}
+        onOpenChange={setIsCreateDialogOpen}
+      />
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { apiClient } from '../../../shared/api/apiClient'
-import type { Debtor } from '../types'
+import type { Debtor, CreateDebtorDto } from '../types'
 
 export interface WhatsAppMessageResponse {
   phone: string
@@ -11,6 +11,10 @@ export const debtorApi = {
   getDebtors: async (dueDate?: string): Promise<Debtor[]> => {
     const params = dueDate ? `?dueDate=${dueDate}` : ''
     return apiClient.get<Debtor[]>(`/debtors${params}`)
+  },
+
+  createDebtor: async (data: CreateDebtorDto): Promise<Debtor> => {
+    return apiClient.post<Debtor>('/debtors', data)
   },
 
   updateDebtor: async (id: number, name: string, phone?: string): Promise<void> => {

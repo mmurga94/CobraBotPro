@@ -6,14 +6,28 @@ import { ProcessingView } from './ProcessingView'
 import { VoiceButton } from './VoiceButton'
 import { MessageView } from './MessageView/MessageView'
 import { messageViewAtom } from './MessageView/atom'
-import { canUseVoiceAtom, subscriptionStatusAtom } from '../../subscription'
+import { canUseVoiceAtom, subscriptionStatusAtom, isLoadingSubscriptionAtom } from '../../subscription'
 import { PaywallBanner } from '../../subscription'
+import { Loader2 } from 'lucide-react'
 
 export function VoiceDashboard() {
   const canUseVoice = useAtomValue(canUseVoiceAtom)
   const subscriptionStatus = useAtomValue(subscriptionStatusAtom)
+  const isLoadingSubscription = useAtomValue(isLoadingSubscriptionAtom)
   const dashboardState = useAtomValue(dashboardStateAtom)
   const MessageViewState = useAtomValue(messageViewAtom)
+
+  // Mostrar loader mientras se carga el estado de suscripción
+  if (isLoadingSubscription) {
+    return (
+      <div className="h-full flex items-center justify-center bg-gradient-to-br from-gray-900 via-gray-800 to-black">
+        <div className="text-center">
+          <Loader2 className="w-12 h-12 text-blue-500 animate-spin mx-auto mb-4" />
+          <p className="text-gray-400">Cargando...</p>
+        </div>
+      </div>
+    )
+  }
 
   // Si no puede usar voz Y NO hay un mensaje del bot siendo mostrado, mostrar paywall
   if (!canUseVoice && dashboardState.view !== "bot-message") {

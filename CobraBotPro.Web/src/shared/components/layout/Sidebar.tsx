@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import { Bot, Users, X, ChevronLeft, ChevronRight, DollarSign, CreditCard } from 'lucide-react'
-import { UserProfile } from '../../../features/auth/components/UserProfile'
+import { UserInfo } from '../../../features/auth/components/UserInfo'
+import { LogoutButton } from '../../../features/auth/components/LogoutButton'
 import { useState } from 'react'
 
 const navItems = [
@@ -53,7 +54,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         <div className="p-4 border-b border-gray-800 flex items-center justify-between">
           {!isCollapsed && (
             <div className="flex-1 min-w-0">
-              <UserProfile />
+              <UserInfo />
             </div>
           )}
 
@@ -109,11 +110,9 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         </nav>
 
         {/* Footer */}
-        {!isCollapsed && (
-          <div className="p-4 border-t border-gray-800 text-center">
-            <p className="text-xs text-gray-500">CobraBotPro v1.0</p>
-          </div>
-        )}
+        <div className="p-4 border-t border-gray-800">
+          <LogoutButton />
+        </div>
       </aside>
     </>
   )

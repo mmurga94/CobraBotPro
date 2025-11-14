@@ -4,3 +4,8 @@ export interface Debtor {
   phone?: string
   total_debt: number
 }
+
+export interface CreateDebtorDto {
+  name: string
+  phone?: string
+}
