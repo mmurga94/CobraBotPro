@@ -37,14 +37,30 @@ export function DebtorsPage() {
 
   if (!debtors || debtors.length === 0) {
     return (
-      <div className="h-full flex items-center justify-center bg-gradient-to-br from-gray-900 via-gray-800 to-black">
-        <div className="text-center">
-          <div className="w-24 h-24 bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-6">
-            <Users className="w-12 h-12 text-gray-400" />
+      <div className="h-full bg-gradient-to-br from-gray-900 via-gray-800 to-black">
+        <div className="h-full flex items-center justify-center">
+          <div className="text-center">
+            <div className="w-24 h-24 bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-6">
+              <Users className="w-12 h-12 text-gray-400" />
+            </div>
+            <h1 className="text-3xl font-bold text-white mb-3">No hay deudores registrados</h1>
+            <p className="text-gray-400 text-lg mb-6">Comienza agregando tu primer deudor</p>
+
+            <Button
+              onClick={() => setIsCreateDialogOpen(true)}
+              className="bg-blue-600 hover:bg-blue-700"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Crear Deudor
+            </Button>
           </div>
-          <h1 className="text-3xl font-bold text-white mb-3">No hay deudores registrados</h1>
-          <p className="text-gray-400 text-lg">Comienza agregando tu primer deudor</p>
         </div>
+
+        {/* Create Debtor Dialog */}
+        <CreateDebtorDialog
+          open={isCreateDialogOpen}
+          onOpenChange={setIsCreateDialogOpen}
+        />
       </div>
     )
   }

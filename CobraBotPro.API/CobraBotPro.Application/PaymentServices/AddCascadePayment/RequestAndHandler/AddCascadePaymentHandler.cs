@@ -32,7 +32,7 @@ public class AddCascadePaymentHandler(
 
         List<AccountsReceivable> orderedDebts = unpaidDebts
             .Where(ar => !ar.Paid)
-            .OrderBy(ar => ar.DueDate)
+            .OrderBy(ar => ar.DueDate ?? DateOnly.MaxValue)
             .ToList();
 
         if (!orderedDebts.Any())

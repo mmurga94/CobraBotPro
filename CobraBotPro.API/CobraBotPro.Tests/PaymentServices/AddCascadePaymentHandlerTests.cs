@@ -529,6 +529,21 @@ public class AddCascadePaymentHandlerTests : IClassFixture<AddCascadePaymentFixt
         result.Data.Should().NotBeNull();
         result.Data!.Applications.Should().HaveCount(2);
         result.Data.TotalAmount.Should().Be(paymentAmount);
+
+        // Verify that debts with actual due dates are paid before null due dates
+        result.Data.Applications[0].AccountsReceivableId.Should().Be(2); // Has due date - paid first
+        result.Data.Applications[0].AmountApplied.Should().Be(100m);
+        result.Data.Applications[0].RemainingBalance.Should().Be(0);
+
+        result.Data.Applications[1].AccountsReceivableId.Should().Be(1); // Null due date - paid last
+        result.Data.Applications[1].AmountApplied.Should().Be(50m);
+        result.Data.Applications[1].RemainingBalance.Should().Be(50m);
+
+        // Verify entity states
+        debt2.AmountPaid.Should().Be(100m);
+        debt2.Paid.Should().BeTrue();
+        debt1.AmountPaid.Should().Be(50m);
+        debt1.Paid.Should().BeFalse(); // Partially paid
     }
 
     [Fact]

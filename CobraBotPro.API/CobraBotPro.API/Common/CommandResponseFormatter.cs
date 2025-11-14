@@ -10,9 +10,9 @@ public static class CommandResponseFormatter
     {
         return commandResponse.ErrorType switch
         {
-            ErrorType.NotFound => new NotFoundObjectResult(commandResponse.ErrorMessage),
-            ErrorType.BadRequest => new BadRequestObjectResult(commandResponse.ErrorMessage),
-            _ => new ObjectResult("An unexpected error occurred.") { StatusCode = 500 },
+            ErrorType.NotFound => new NotFoundObjectResult(new { error = commandResponse.ErrorMessage }),
+            ErrorType.BadRequest => new BadRequestObjectResult(new { error = commandResponse.ErrorMessage }),
+            _ => new ObjectResult(new { error = "An unexpected error occurred." }) { StatusCode = 500 },
         };
     }
 }

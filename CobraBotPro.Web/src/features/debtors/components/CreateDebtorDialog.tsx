@@ -19,14 +19,14 @@ export function CreateDebtorDialog({
 
   const handleSubmit = async (data: CreateDebtorDto) => {
     try {
-      const newDebtor = await mutateAsync(data)
+      await mutateAsync(data)
 
       // Show success alert
       if (alertContext) {
         alertContext.showAlert({
           variant: 'success',
           title: 'Deudor creado exitosamente',
-          description: `Se creó el deudor "${newDebtor.name}"`,
+          description: `Se creó el deudor "${data.name}"`,
         })
       }
 
