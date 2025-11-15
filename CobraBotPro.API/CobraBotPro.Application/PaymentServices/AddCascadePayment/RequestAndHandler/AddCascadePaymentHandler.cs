@@ -22,7 +22,7 @@ public class AddCascadePaymentHandler(
     {
         if (request.TotalAmount <= 0)
         {
-            return CommandResponse.Failure<AddCascadePaymentResponse>("Payment amount must be greater than zero", ErrorType.BadRequest);
+            return CommandResponse.Failure<AddCascadePaymentResponse>("El monto del pago debe ser mayor que cero", ErrorType.BadRequest);
         }
 
         Payment payment = Payment.CreateCascade(request.DebtorId, request.TotalAmount);
@@ -37,7 +37,7 @@ public class AddCascadePaymentHandler(
 
         if (!orderedDebts.Any())
         {
-            return CommandResponse.Failure<AddCascadePaymentResponse>("No unpaid debts found for this debtor", ErrorType.BadRequest);
+            return CommandResponse.Failure<AddCascadePaymentResponse>("No se encontraron deudas pendientes para este deudor", ErrorType.BadRequest);
         }
 
         // Validar que el monto total no exceda la suma de deudas impagas
@@ -45,7 +45,7 @@ public class AddCascadePaymentHandler(
 
         if (request.TotalAmount > totalUnpaidAmount)
         {
-            return CommandResponse.Failure<AddCascadePaymentResponse>("Total amount exceeds the sum of unpaid debts", ErrorType.BadRequest);
+            return CommandResponse.Failure<AddCascadePaymentResponse>("El monto total excede la suma de deudas pendientes", ErrorType.BadRequest);
         }
 
         decimal remainingAmount = request.TotalAmount;

@@ -20,7 +20,7 @@ public class CreateDebtorHandler(IDebtorRepository debtorRepository, IUnitOfWork
         if (DebtorExists(existingDebtors, request.Name))
         {
             return CommandResponse.Failure<CreateDebtorResponse>(
-                "A debtor with the same first and last name already exists for this user.", ErrorType.BadRequest);
+                "Ya existe un deudor con el mismo nombre para este usuario.", ErrorType.BadRequest);
         }
 
         Result<Debtor,DebtorError> debtorCreateResult = Debtor.Create(

@@ -12,7 +12,7 @@ public class GetPaymentApplicationsByPaymentHandler(IPaymentRepository paymentRe
         var payment = await paymentRepository.GetPaymentByIdAsync(request.PaymentId);
         
         if (payment == null)
-            throw new ArgumentException($"Payment with ID {request.PaymentId} not found");
+            throw new ArgumentException($"Pago con ID {request.PaymentId} no encontrado");
 
         return new GetPaymentApplicationsByPaymentResponse
         {

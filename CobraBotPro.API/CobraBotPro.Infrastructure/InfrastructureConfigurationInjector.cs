@@ -63,7 +63,7 @@ public static class InfrastructureConfigurationInjector
         services.AddTransient<Kernel>(sp =>
         {
             var apiKey = configuration["OpenAI:ApiKey"]
-            ?? throw new InvalidOperationException("OpenAI API Key is required");
+            ?? throw new InvalidOperationException("Se requiere la clave API de OpenAI");
 
             var kernelBuilder = Kernel.CreateBuilder();
             kernelBuilder.AddOpenAIChatCompletion(LLMModels.Gpt4_1Mini, apiKey);
@@ -87,7 +87,7 @@ public static class InfrastructureConfigurationInjector
         services.AddSingleton<AudioClient>(provider => 
         {
             var apiKey = configuration["OpenAI:ApiKey"]
-            ?? throw new InvalidOperationException("OpenAI API Key is required");
+            ?? throw new InvalidOperationException("Se requiere la clave API de OpenAI");
             OpenAIClient openAIClient = new OpenAIClient(apiKey);
             return openAIClient.GetAudioClient(LLMModels.whisper1);
         });
@@ -98,7 +98,7 @@ public static class InfrastructureConfigurationInjector
         services.AddSingleton<OpenAIClient>(provider => 
         {
             var apiKey = configuration["OpenAI:ApiKey"]
-            ?? throw new InvalidOperationException("OpenAI API Key is required");
+            ?? throw new InvalidOperationException("Se requiere la clave API de OpenAI");
             OpenAIClient openAIClient = new OpenAIClient(apiKey);
             return openAIClient;
         });

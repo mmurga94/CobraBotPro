@@ -15,7 +15,7 @@ internal class DeleteDebtorHandler(IDebtorRepository debtorRepository)
 
         if(debtor is null)
         {
-            return CommandResponse.Failure<Unit>("Debtor not found.", ErrorType.NotFound);
+            return CommandResponse.Failure<Unit>("Deudor no encontrado.", ErrorType.NotFound);
         }
 
         await debtorRepository.DeleteDebtor(request.DebtorId);

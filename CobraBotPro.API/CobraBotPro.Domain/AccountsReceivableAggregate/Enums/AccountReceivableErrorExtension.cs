@@ -5,8 +5,8 @@ public static class AccountReceivableErrorExtension
     {
         return error switch
         {
-            AccountReceivableError.PaymentExceedDebtBalance => "Payment amount cannot exceed the current balance",
-            AccountReceivableError.PaymentAlreadyMade => "This debt has already been paid",
+            AccountReceivableError.PaymentExceedDebtBalance => "El monto del pago no puede exceder el saldo actual",
+            AccountReceivableError.PaymentAlreadyMade => "Esta deuda ya ha sido pagada",
             _ => string.Empty
         };
     }

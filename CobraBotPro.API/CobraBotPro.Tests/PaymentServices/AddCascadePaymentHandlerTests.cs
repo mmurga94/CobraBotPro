@@ -260,7 +260,7 @@ public class AddCascadePaymentHandlerTests : IClassFixture<AddCascadePaymentFixt
         // Assert
         result.Should().NotBeNull();
         result.IsSuccess.Should().BeFalse();
-        result.ErrorMessage.Should().Be("No unpaid debts found for this debtor");
+        result.ErrorMessage.Should().Be("No se encontraron deudas pendientes para este deudor");
         result.ErrorType.Should().Be(ErrorType.BadRequest);
 
         _fixture.PaymentRepository.Verify(x => x.CreatePaymentAsync(It.IsAny<Payment>()), Times.Never);
@@ -288,7 +288,7 @@ public class AddCascadePaymentHandlerTests : IClassFixture<AddCascadePaymentFixt
         // Assert
         result.Should().NotBeNull();
         result.IsSuccess.Should().BeFalse();
-        result.ErrorMessage.Should().Be("No unpaid debts found for this debtor");
+        result.ErrorMessage.Should().Be("No se encontraron deudas pendientes para este deudor");
         result.ErrorType.Should().Be(ErrorType.BadRequest);
     }
 
@@ -327,7 +327,7 @@ public class AddCascadePaymentHandlerTests : IClassFixture<AddCascadePaymentFixt
         // Assert
         result.Should().NotBeNull();
         result.IsSuccess.Should().BeFalse();
-        result.ErrorMessage.Should().Be("Total amount exceeds the sum of unpaid debts");
+        result.ErrorMessage.Should().Be("El monto total excede la suma de deudas pendientes");
         result.ErrorType.Should().Be(ErrorType.BadRequest);
 
         _fixture.PaymentRepository.Verify(x => x.CreatePaymentAsync(It.IsAny<Payment>()), Times.Never);
@@ -456,7 +456,7 @@ public class AddCascadePaymentHandlerTests : IClassFixture<AddCascadePaymentFixt
         // Assert
         result.Should().NotBeNull();
         result.IsSuccess.Should().BeFalse();
-        result.ErrorMessage.Should().Be("Payment amount must be greater than zero");
+        result.ErrorMessage.Should().Be("El monto del pago debe ser mayor que cero");
         result.ErrorType.Should().Be(ErrorType.BadRequest);
 
         _fixture.PaymentRepository.Verify(x => x.CreatePaymentAsync(It.IsAny<Payment>()), Times.Never);
@@ -482,7 +482,7 @@ public class AddCascadePaymentHandlerTests : IClassFixture<AddCascadePaymentFixt
         // Assert
         result.Should().NotBeNull();
         result.IsSuccess.Should().BeFalse();
-        result.ErrorMessage.Should().Be("Payment amount must be greater than zero");
+        result.ErrorMessage.Should().Be("El monto del pago debe ser mayor que cero");
         result.ErrorType.Should().Be(ErrorType.BadRequest);
 
         _fixture.PaymentRepository.Verify(x => x.CreatePaymentAsync(It.IsAny<Payment>()), Times.Never);

@@ -26,7 +26,7 @@ public class AddDirectPaymentHandler(
 
         if (targetDebt == null)
         {
-            return CommandResponse.Failure<AddDirectPaymentResponse>("Accounts receivable not found", ErrorType.NotFound);
+            return CommandResponse.Failure<AddDirectPaymentResponse>("Cuenta por cobrar no encontrada", ErrorType.NotFound);
         }
 
         Result<decimal, AccountReceivableError> result = targetDebt.AddPayment(request.Amount);

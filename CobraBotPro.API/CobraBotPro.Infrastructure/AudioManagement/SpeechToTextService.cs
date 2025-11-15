@@ -8,8 +8,8 @@ namespace CobraBotPro.Infrastructure.AudioManagement;
 internal class SpeechToTextService(HttpClient httpClient, IConfiguration configuration) 
     : ISpeechToTextService
 {
-    private readonly string apiKey = configuration["Fireworks:ApiKey"] ?? throw new InvalidOperationException("Fireworks API Key is required");
-    private readonly string endpoint = configuration["Fireworks:Endpoint"] ?? throw new InvalidOperationException("Fireworks Endpoint Key is required");
+    private readonly string apiKey = configuration["Fireworks:ApiKey"] ?? throw new InvalidOperationException("Se requiere la clave API de Fireworks");
+    private readonly string endpoint = configuration["Fireworks:Endpoint"] ?? throw new InvalidOperationException("Se requiere el endpoint de Fireworks");
 
     public async Task<string> GetText(Stream audioFile, string fileName)
     {

@@ -19,8 +19,8 @@ public class LemonSqueezyApiService(
         var apiKey = configuration["LemonSqueezy:ApiKey"];
         if (string.IsNullOrEmpty(apiKey))
         {
-            logger.LogError("LemonSqueezy API Key is not configured");
-            throw new InvalidOperationException("LemonSqueezy API Key is not configured");
+            logger.LogError("La clave API de LemonSqueezy no está configurada");
+            throw new InvalidOperationException("La clave API de LemonSqueezy no está configurada");
         }
 
         httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
@@ -64,8 +64,8 @@ public class LemonSqueezyApiService(
         var apiKey = configuration["LemonSqueezy:ApiKey"];
         if (string.IsNullOrEmpty(apiKey))
         {
-            logger.LogError("LemonSqueezy API Key is not configured");
-            throw new InvalidOperationException("LemonSqueezy API Key is not configured");
+            logger.LogError("La clave API de LemonSqueezy no está configurada");
+            throw new InvalidOperationException("La clave API de LemonSqueezy no está configurada");
         }
 
         httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);

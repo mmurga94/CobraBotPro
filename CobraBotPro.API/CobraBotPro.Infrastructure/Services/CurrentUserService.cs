@@ -25,7 +25,7 @@ public class CurrentUserService(IHttpContextAccessor httpContextAccessor) : ICur
             return userId;
         }
 
-        throw new UnauthorizedAccessException("User ID not found in request context. Ensure user is authenticated with a valid JWT token containing user ID claims.");
+        throw new UnauthorizedAccessException("ID de usuario no encontrado en el contexto de la solicitud. Asegúrese de que el usuario esté autenticado con un token JWT válido que contenga claims de ID de usuario.");
     }
 
     public IDisposable BeginUserScope(Guid userId)

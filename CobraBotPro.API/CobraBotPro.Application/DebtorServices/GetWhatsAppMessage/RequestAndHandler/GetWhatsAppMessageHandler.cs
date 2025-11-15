@@ -20,7 +20,7 @@ public class GetWhatsAppMessageHandler(
 
         if (debtor is null || string.IsNullOrEmpty(debtor.Phone))
         {
-            throw new InvalidOperationException("Debtor not found or phone number is missing");
+            throw new InvalidOperationException("Deudor no encontrado o número de teléfono faltante");
         }
 
         GetByDebtorIdParams parameters = new()

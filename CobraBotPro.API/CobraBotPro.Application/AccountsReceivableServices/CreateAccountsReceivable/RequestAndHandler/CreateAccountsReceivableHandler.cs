@@ -21,7 +21,7 @@ public class CreateAccountsReceivableHandler(
 
         if(debtor is null)
         {
-            return CommandResponse.Failure<CreateAccountReceivableResponse>("Debtor doesn't exists", ErrorType.NotFound);
+            return CommandResponse.Failure<CreateAccountReceivableResponse>("El deudor no existe", ErrorType.NotFound);
         }
 
         AccountsReceivable accountsReceivable = new(
