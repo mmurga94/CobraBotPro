@@ -1,4 +1,5 @@
-import { Calendar, AlertCircle } from 'lucide-react'
+import { useState } from 'react'
+import { Calendar, AlertCircle, Pencil } from 'lucide-react'
 import {
   Table,
   TableBody,
@@ -8,7 +9,11 @@ import {
   TableRow,
 } from '../../../shared/components/ui/table'
 import { Badge } from '../../../shared/components/ui/badge'
-import type { AccountReceivable } from '../types'
+import { Button } from '../../../shared/components/ui/button'
+import { Dialog } from '../../../shared/components/ui/dialog'
+import { AccountEditForm } from './AccountEditForm'
+import { useUpdateAccountsReceivable } from '../hooks/useUpdateAccountsReceivable'
+import type { AccountReceivable, UpdateAccountsReceivableDto } from '../types'
 import { getAccountStatus, getDaysOverdue } from '../types'
 
 interface AccountTableProps {
@@ -16,6 +21,9 @@ interface AccountTableProps {
 }
 
 export function AccountTable({ accounts }: AccountTableProps) {
+  const [editingAccount, setEditingAccount] = useState<AccountReceivable | null>(null)
+  const updateMutation = useUpdateAccountsReceivable()
+
   const statusConfig = {
     paid: { label: 'Pagada', className: 'bg-green-600 hover:bg-green-600' },
     overdue: { label: 'Vencida', className: 'bg-red-600 hover:bg-red-600' },
@@ -33,7 +41,21 @@ export function AccountTable({ accounts }: AccountTableProps) {
     })
   }
 
+  const handleUpdate = async (data: UpdateAccountsReceivableDto) => {
+    try {
+      await updateMutation.mutateAsync(data)
+      setEditingAccount(null)
+    } catch (error) {
+      console.error('Error updating account:', error)
+    }
+  }
+
+  const handleCancel = () => {
+    setEditingAccount(null)
+  }
+
   return (
+    <>
     <div className="bg-gray-800 rounded-lg border border-gray-700 overflow-hidden">
       <Table>
         <TableHeader>
@@ -49,6 +71,7 @@ export function AccountTable({ accounts }: AccountTableProps) {
             <TableHead className="text-gray-400 font-semibold text-right text-xs md:text-sm">Saldo</TableHead>
             <TableHead className="text-gray-400 font-semibold text-xs md:text-sm">Vencimiento</TableHead>
             <TableHead className="text-gray-400 font-semibold text-xs md:text-sm">Estado</TableHead>
+            <TableHead className="text-gray-400 font-semibold text-xs md:text-sm">Acciones</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -95,11 +118,40 @@ export function AccountTable({ accounts }: AccountTableProps) {
                     {statusConfig[status].label}
                   </Badge>
                 </TableCell>
+                <TableCell>
+                  {account.amount_paid === 0 && (
+                    <Button
+                      onClick={() => setEditingAccount(account)}
+                      size="sm"
+                      variant="outline"
+                      className="h-7 px-2 border-gray-600 text-gray-300 hover:bg-gray-700 hover:text-white"
+                    >
+                      <Pencil className="w-3 h-3" />
+                    </Button>
+                  )}
+                </TableCell>
               </TableRow>
             )
           })}
         </TableBody>
       </Table>
     </div>
+
+    {/* Edit Dialog */}
+    <Dialog
+      open={editingAccount !== null}
+      onOpenChange={handleCancel}
+      title={`Editar Deuda - ${editingAccount?.debtor_name || ''}`}
+    >
+      {editingAccount && (
+        <AccountEditForm
+          account={editingAccount}
+          onSubmit={handleUpdate}
+          onCancel={handleCancel}
+          isLoading={updateMutation.isPending}
+        />
+      )}
+    </Dialog>
+    </>
   )
 }

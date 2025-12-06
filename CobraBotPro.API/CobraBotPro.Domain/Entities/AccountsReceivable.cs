@@ -65,4 +65,28 @@ public class AccountsReceivable : IHasUserId
 
         return Result.Success<decimal, AccountReceivableError>(AmountPaid);
     }
+
+    public Result<bool, AccountReceivableError> Update(string description, decimal amount, DateOnly? dueDate)
+    {
+        if (AmountPaid > 0)
+        {
+            return Result.Failure<bool, AccountReceivableError>(AccountReceivableError.CannotUpdateWithPayments);
+        }
+
+        if (string.IsNullOrWhiteSpace(description))
+        {
+            return Result.Failure<bool, AccountReceivableError>(AccountReceivableError.InvalidDescription);
+        }
+
+        if (amount <= 0)
+        {
+            return Result.Failure<bool, AccountReceivableError>(AccountReceivableError.InvalidAmount);
+        }
+
+        Description = description;
+        Amount = amount;
+        DueDate = dueDate;
+
+        return Result.Success<bool, AccountReceivableError>(true);
+    }
 }

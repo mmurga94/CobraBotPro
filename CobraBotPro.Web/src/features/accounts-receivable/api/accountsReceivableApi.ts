@@ -1,5 +1,5 @@
 import { apiClient } from '../../../shared/api/apiClient'
-import type { AccountReceivable, CreateAccountsReceivableDto } from '../types'
+import type { AccountReceivable, CreateAccountsReceivableDto, UpdateAccountsReceivableDto } from '../types'
 
 export const accountsReceivableApi = {
   getAccountsReceivable: async (dueDate?: string, paid?: boolean, debtorIds?: number[]): Promise<AccountReceivable[]> => {
@@ -21,5 +21,9 @@ export const accountsReceivableApi = {
 
   createAccountsReceivable: async (data: CreateAccountsReceivableDto): Promise<void> => {
     return apiClient.post('/accounts-receivable', data)
+  },
+
+  updateAccountsReceivable: async (data: UpdateAccountsReceivableDto): Promise<void> => {
+    return apiClient.put('/accounts-receivable', data)
   },
 }

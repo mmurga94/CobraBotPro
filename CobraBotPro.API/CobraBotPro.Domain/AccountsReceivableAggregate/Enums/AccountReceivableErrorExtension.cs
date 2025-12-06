@@ -7,6 +7,9 @@ public static class AccountReceivableErrorExtension
         {
             AccountReceivableError.PaymentExceedDebtBalance => "El monto del pago no puede exceder el saldo actual",
             AccountReceivableError.PaymentAlreadyMade => "Esta deuda ya ha sido pagada",
+            AccountReceivableError.CannotUpdateWithPayments => "No se puede editar una cuenta por cobrar que tiene pagos aplicados",
+            AccountReceivableError.InvalidDescription => "La descripción no puede estar vacía",
+            AccountReceivableError.InvalidAmount => "El monto debe ser mayor a cero",
             _ => string.Empty
         };
     }

@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { Calendar, User, AlertCircle, DollarSign } from 'lucide-react'
+import { Calendar, User, AlertCircle, DollarSign, Pencil } from 'lucide-react'
 import { Card, CardContent } from '../../../shared/components/ui/card'
 import { Badge } from '../../../shared/components/ui/badge'
 import { Button } from '../../../shared/components/ui/button'
 import { AddDirectPaymentDialog } from '../../payments/components/AddDirectPaymentDialog'
-import type { AccountReceivable } from '../types'
+import { AccountEditForm } from './AccountEditForm'
+import { useUpdateAccountsReceivable } from '../hooks/useUpdateAccountsReceivable'
+import type { AccountReceivable, UpdateAccountsReceivableDto } from '../types'
 import { getAccountStatus, getDaysOverdue } from '../types'
 
 interface AccountCardProps {
@@ -13,6 +15,8 @@ interface AccountCardProps {
 
 export function AccountCard({ account }: AccountCardProps) {
   const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false)
+  const [isEditing, setIsEditing] = useState(false)
+  const updateMutation = useUpdateAccountsReceivable()
   const status = getAccountStatus(account)
   const daysOverdue = getDaysOverdue(account)
 
@@ -33,6 +37,41 @@ export function AccountCard({ account }: AccountCardProps) {
     })
   }
 
+  const handleUpdate = async (data: UpdateAccountsReceivableDto) => {
+    try {
+      await updateMutation.mutateAsync(data)
+      setIsEditing(false)
+    } catch (error) {
+      console.error('Error updating account:', error)
+    }
+  }
+
+  const handleCancel = () => {
+    setIsEditing(false)
+  }
+
+  // Only allow editing if no payments have been made
+  const canEdit = account.amount_paid === 0
+
+  // If editing, show the edit form
+  if (isEditing) {
+    return (
+      <Card className="bg-gray-800/90 border-gray-700 shadow-lg">
+        <CardContent className="p-4">
+          <div className="mb-4">
+            <h3 className="font-semibold text-white">Editar Deuda - {account.debtor_name}</h3>
+          </div>
+          <AccountEditForm
+            account={account}
+            onSubmit={handleUpdate}
+            onCancel={handleCancel}
+            isLoading={updateMutation.isPending}
+          />
+        </CardContent>
+      </Card>
+    )
+  }
+
   return (
     <Card className="bg-gray-800/90 border-gray-700 hover:border-yellow-400 transition-colors shadow-lg">
       <CardContent className="p-4">
@@ -42,9 +81,21 @@ export function AccountCard({ account }: AccountCardProps) {
             <User className="w-4 h-4 text-gray-400" />
             <span className="text-sm text-gray-400">{account.debtor_name}</span>
           </div>
-          <Badge className={statusConfig[status].className}>
-            {statusConfig[status].label}
-          </Badge>
+          <div className="flex items-center gap-2">
+            {canEdit && (
+              <Button
+                onClick={() => setIsEditing(true)}
+                size="sm"
+                variant="outline"
+                className="h-6 px-2 border-gray-600 text-gray-300 hover:bg-gray-700 hover:text-white"
+              >
+                <Pencil className="w-3 h-3" />
+              </Button>
+            )}
+            <Badge className={statusConfig[status].className}>
+              {statusConfig[status].label}
+            </Badge>
+          </div>
         </div>
 
         {/* Description */}

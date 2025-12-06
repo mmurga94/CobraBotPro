@@ -1,9 +1,11 @@
 using CobraBotPro.API.AccountsReceivableController.Dtos;
+using CobraBotPro.API.Common;
 using CobraBotPro.Application.AccountsReceivableServices.CreateAccountsReceivable.RequestAndHandler;
 using CobraBotPro.Application.AccountsReceivableServices.GetAccountsReceivableByDebtor.Models;
 using CobraBotPro.Application.AccountsReceivableServices.GetAccountsReceivableByDebtor.RequestAndHandler;
 using CobraBotPro.Application.AccountsReceivableServices.GetAccountsReceivableByUser.Models;
 using CobraBotPro.Application.AccountsReceivableServices.GetAccountsReceivableByUser.RequestAndHandler;
+using CobraBotPro.Application.AccountsReceivableServices.UpdateAccountsReceivable.RequestAndHandler;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -53,6 +55,27 @@ public class AccountsReceivableController(IMediator mediator)
         if (result.IsFailure)
         {
             return BadRequest(result.ErrorMessage);
+        }
+
+        return NoContent();
+    }
+
+    [HttpPut]
+    public async Task<IActionResult> Put([FromBody] UpdateAccountsReceivableDto accountsReceivable)
+    {
+        var request = new UpdateAccountsReceivableRequest
+        {
+            Id = accountsReceivable.Id,
+            Description = accountsReceivable.Description,
+            Amount = accountsReceivable.Amount,
+            DueDate = accountsReceivable.DueDate
+        };
+
+        var result = await mediator.Send(request);
+
+        if (result.IsFailure)
+        {
+            return result.GetErrorResponse();
         }
 
         return NoContent();

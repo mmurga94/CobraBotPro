@@ -44,4 +44,11 @@ internal class AccountsReceivableRepository(CobraBotProDbContext dbContext)
                 (!getByDebtorIdParams.IsPaid.HasValue || ar.Paid == getByDebtorIdParams.IsPaid))
             .ToListAsync();
     }
+
+    public async Task<AccountsReceivable?> GetAccountsReceivableByIdAsync(int id)
+    {
+        return await dbContext.AccountsReceivables
+            .Include(ar => ar.Debtor)
+            .FirstOrDefaultAsync(ar => ar.Id == id);
+    }
 }
