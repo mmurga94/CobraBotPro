@@ -17,7 +17,8 @@
       "Bash(dotnet.exe build:*)",
       "Bash(dotnet.exe test:*)",
       "Bash(find:*)",
-      "Bash(git log:*)"
+      "Bash(git log:*)",
+      "Bash(dotnet build:*)"
     ],
     "deny": []
   }

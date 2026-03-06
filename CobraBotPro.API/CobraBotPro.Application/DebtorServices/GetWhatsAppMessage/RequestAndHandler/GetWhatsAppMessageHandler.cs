@@ -34,7 +34,8 @@ public class GetWhatsAppMessageHandler(
             await accountsReceivableRepository.GetAccountsReceivableByDebtorIdAsync(parameters);
 
         string message = BuildMessage(debtor.Name, accounts, request.DueDate);
-        string whatsappUrl = $"https://wa.me/{debtor.Phone}?text={Uri.EscapeDataString(message)}";
+        string formattedPhone = FormatPhoneForWhatsApp(debtor.Phone);
+        string whatsappUrl = $"https://wa.me/{formattedPhone}?text={Uri.EscapeDataString(message)}";
 
         return new GetWhatsAppMessageResponse
         {
@@ -82,5 +83,26 @@ public class GetWhatsAppMessageHandler(
         messageBuilder.Append("Este mensaje fue enviado con CobraBotPro App.");
 
         return messageBuilder.ToString();
+    }
+
+    private static string FormatPhoneForWhatsApp(string phone)
+    {
+        // Remove any spaces, dashes, or plus signs
+        string cleanPhone = phone.Replace(" ", "").Replace("-", "").Replace("+", "");
+
+        // If already has Peru country code (11 digits starting with 51)
+        if (cleanPhone.Length == 11 && cleanPhone.StartsWith("51"))
+        {
+            return cleanPhone;
+        }
+
+        // If it's a 9-digit Peruvian mobile number (starts with 9)
+        if (cleanPhone.Length == 9 && cleanPhone.StartsWith("9"))
+        {
+            return "51" + cleanPhone;
+        }
+
+        // Return as-is for other cases
+        return cleanPhone;
     }
 }
