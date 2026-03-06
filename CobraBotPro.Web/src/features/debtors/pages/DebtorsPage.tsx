@@ -95,7 +95,7 @@ export function DebtorsPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {debtors.map((debtor) => (
-            <DebtorCard key={debtor.debtor_id} debtor={debtor} />
+            <DebtorCard key={debtor.debtor_id} debtor={debtor} selectedDate={selectedDate || undefined} />
           ))}
         </div>
       </div>

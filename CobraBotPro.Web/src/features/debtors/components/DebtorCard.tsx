@@ -2,13 +2,15 @@ import { ChevronRight } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { Card, CardContent } from '../../../shared/components/ui/card'
 import { Avatar, AvatarFallback } from '../../../shared/components/ui/avatar'
+import { WhatsAppButton } from './WhatsAppButton'
 import type { Debtor } from '../types'
 
 interface DebtorCardProps {
   debtor: Debtor
+  selectedDate?: string
 }
 
-export function DebtorCard({ debtor }: DebtorCardProps) {
+export function DebtorCard({ debtor, selectedDate }: DebtorCardProps) {
   const navigate = useNavigate()
 
   const initials = debtor.name
@@ -40,6 +42,15 @@ export function DebtorCard({ debtor }: DebtorCardProps) {
               Deuda: S/ {debtor.total_debt.toFixed(2)}
             </p>
           </div>
+          {debtor.phone && (
+            <div onClick={(e) => e.stopPropagation()}>
+              <WhatsAppButton
+                debtorId={debtor.debtor_id}
+                selectedDate={selectedDate}
+                hasPhone={true}
+              />
+            </div>
+          )}
           <ChevronRight className="w-5 h-5 text-gray-500 flex-shrink-0" />
         </div>
       </CardContent>
