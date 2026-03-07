@@ -1,4 +1,4 @@
-import { DollarSign, Calendar, CreditCard, ChevronDown, ChevronUp } from 'lucide-react'
+import { DollarSign, Calendar, CreditCard, ChevronDown, ChevronUp, FileText } from 'lucide-react'
 import { useState } from 'react'
 import type { Payment } from '../types'
 
@@ -69,6 +69,12 @@ export function PaymentCard({ payment }: PaymentCardProps) {
           <CreditCard className="w-4 h-4" />
           <span>{getPaymentTypeLabel(payment.paymentType)}</span>
         </div>
+        {payment.description && (
+          <div className="flex items-center gap-2 text-sm text-gray-400">
+            <FileText className="w-4 h-4 flex-shrink-0" />
+            <span>{payment.description}</span>
+          </div>
+        )}
       </div>
 
       {/* Applications Summary */}

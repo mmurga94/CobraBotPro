@@ -4,6 +4,7 @@ using CobraBotPro.Application.AccountsReceivableServices.GetAccountsReceivableBy
 using CobraBotPro.Application.AccountsReceivableServices.GetAccountsReceivableByDebtor.RequestAndHandler;
 using CobraBotPro.Application.AccountsReceivableServices.GetAccountsReceivableByUser.Models;
 using CobraBotPro.Application.AccountsReceivableServices.GetAccountsReceivableByUser.RequestAndHandler;
+using CobraBotPro.Application.AccountsReceivableServices.UpdateAccountsReceivable.RequestAndHandler;
 using CobraBotPro.Application.Common;
 using MediatR;
 using Microsoft.SemanticKernel;
@@ -52,5 +53,24 @@ public class AccountsReceivableTools(IMediator mediator)
         };
         var accounts = await mediator.Send(request);
         return accounts;
+    }
+
+    [KernelFunction("update_accounts_receivable")]
+    [Description("Modifica una cuenta por cobrar existente. Puede actualizar la descripción, el monto y/o la fecha de vencimiento.")]
+    public async Task<CommandResponse<Unit>> Update_AccountsReceivable(
+        [Description("ID de la cuenta por cobrar a modificar")] int accountsReceivableId,
+        [Description("Nueva descripción de la deuda")] string description,
+        [Description("Nuevo monto de la deuda")] decimal amount,
+        [Description("Nueva fecha de vencimiento en formato yyyy-MM-dd. Enviar null si no tiene fecha de vencimiento.")] string? dueDate)
+    {
+        DateOnly? dueDateParsed = dueDate is not null ? DateOnly.Parse(dueDate) : null;
+        UpdateAccountsReceivableRequest request = new UpdateAccountsReceivableRequest
+        {
+            Id = accountsReceivableId,
+            Description = description,
+            Amount = amount,
+            DueDate = dueDateParsed
+        };
+        return await mediator.Send(request);
     }
 }

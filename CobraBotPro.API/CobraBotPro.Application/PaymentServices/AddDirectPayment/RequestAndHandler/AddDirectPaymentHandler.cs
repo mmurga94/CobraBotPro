@@ -36,7 +36,7 @@ public class AddDirectPaymentHandler(
             return CommandResponse.Failure<AddDirectPaymentResponse>(result.Error.GetMessage(), ErrorType.BadRequest);
         }
 
-        var payment = Payment.CreateDirect(request.DebtorId, request.Amount);
+        var payment = Payment.CreateDirect(request.DebtorId, request.Amount, request.Description);
         var application = PaymentApplication.Create(payment.Id, request.AccountsReceivableId, request.Amount);
         payment.Applications.Add(application);
 

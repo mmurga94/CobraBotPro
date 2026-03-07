@@ -18,7 +18,10 @@
       "Bash(dotnet.exe test:*)",
       "Bash(find:*)",
       "Bash(git log:*)",
-      "Bash(dotnet build:*)"
+      "Bash(dotnet build:*)",
+      "Bash(dotnet ef:*)",
+      "Read(//home/manuel/.dotnet/**)",
+      "Read(//opt/**)"
     ],
     "deny": []
   }

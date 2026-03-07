@@ -21,7 +21,8 @@ public class PaymentController(IMediator mediator) : ControllerBase
         var result = await mediator.Send(new AddCascadePaymentRequest
         {
             DebtorId = dto.DebtorId,
-            TotalAmount = dto.TotalAmount
+            TotalAmount = dto.TotalAmount,
+            Description = dto.Description
         });
 
         if (result.IsFailure)
@@ -39,7 +40,8 @@ public class PaymentController(IMediator mediator) : ControllerBase
         {
             DebtorId = dto.DebtorId,
             AccountsReceivableId = dto.AccountsReceivableId,
-            Amount = dto.Amount
+            Amount = dto.Amount,
+            Description = dto.Description
         });
 
         if (result.IsFailure)

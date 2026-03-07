@@ -21,6 +21,7 @@ export function CascadePaymentForm({
   isLoading
 }: CascadePaymentFormProps) {
   const [amount, setAmount] = useState(totalUnpaidDebt.toString())
+  const [description, setDescription] = useState('')
   const [errors, setErrors] = useState<{
     amount?: string
   }>({})
@@ -53,6 +54,7 @@ export function CascadePaymentForm({
     const data: AddCascadePaymentDto = {
       debtorId,
       totalAmount: parseFloat(amount),
+      description: description.trim() || undefined,
     }
 
     await onSubmit(data)
@@ -112,6 +114,23 @@ export function CascadePaymentForm({
         {errors.amount && (
           <span className="text-xs text-red-500">{errors.amount}</span>
         )}
+      </div>
+
+      {/* Description */}
+      <div className="space-y-2">
+        <Label htmlFor="description" className="text-gray-200">
+          Nota del pago <span className="text-gray-500 text-xs">(opcional)</span>
+        </Label>
+        <Input
+          id="description"
+          type="text"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          className="bg-gray-700 border-gray-600 text-white"
+          placeholder="Ej: efectivo, Yape, transferencia..."
+          maxLength={500}
+          disabled={isLoading}
+        />
       </div>
 
       {/* Overpayment Warning */}

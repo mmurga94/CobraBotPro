@@ -20,29 +20,33 @@ public class Payment : IHasUserId
     
     public PaymentType Type { get; private set; }
 
+    public string? Description { get; private set; }
+
     public ICollection<PaymentApplication> Applications { get; set; } = [];
-    
+
     public Debtor Debtor { get; set; } = null!;
 
-    public static Payment CreateCascade(int debtorId, decimal totalAmount)
+    public static Payment CreateCascade(int debtorId, decimal totalAmount, string? description = null)
     {
         return new Payment
         {
             DebtorId = debtorId,
             TotalAmount = totalAmount,
             PaymentDate = DateTime.UtcNow,
-            Type = PaymentType.Cascade
+            Type = PaymentType.Cascade,
+            Description = description
         };
     }
 
-    public static Payment CreateDirect(int debtorId, decimal totalAmount)
+    public static Payment CreateDirect(int debtorId, decimal totalAmount, string? description = null)
     {
         return new Payment
         {
             DebtorId = debtorId,
             TotalAmount = totalAmount,
             PaymentDate = DateTime.UtcNow,
-            Type = PaymentType.Direct
+            Type = PaymentType.Direct,
+            Description = description
         };
     }
 }

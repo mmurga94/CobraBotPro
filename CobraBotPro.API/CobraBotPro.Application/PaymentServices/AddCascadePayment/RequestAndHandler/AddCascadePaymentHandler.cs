@@ -25,7 +25,7 @@ public class AddCascadePaymentHandler(
             return CommandResponse.Failure<AddCascadePaymentResponse>("El monto del pago debe ser mayor que cero", ErrorType.BadRequest);
         }
 
-        Payment payment = Payment.CreateCascade(request.DebtorId, request.TotalAmount);
+        Payment payment = Payment.CreateCascade(request.DebtorId, request.TotalAmount, request.Description);
         
         IEnumerable<AccountsReceivable> unpaidDebts = await accountsReceivableRepository
             .GetAccountsReceivableByDebtorIdAsync(new GetByDebtorIdParams { DebtorId = request.DebtorId });

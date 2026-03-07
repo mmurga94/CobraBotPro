@@ -35,6 +35,7 @@ public class GetPaymentsByDebtorHandler(IPaymentRepository paymentRepository)
                 TotalAmount = payment.TotalAmount,
                 PaymentDate = payment.PaymentDate,
                 PaymentType = payment.Type.ToString(),
+                Description = payment.Description,
                 ApplicationsCount = payment.Applications.Count,
                 Applications = payment.Applications.Select(app => new PaymentApplicationSummaryDto
                 {

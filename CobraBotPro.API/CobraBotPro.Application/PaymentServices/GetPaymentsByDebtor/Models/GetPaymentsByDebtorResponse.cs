@@ -13,6 +13,7 @@ public class PaymentSummaryDto
     public decimal TotalAmount { get; set; }
     public DateTime PaymentDate { get; set; }
     public string PaymentType { get; set; } = string.Empty;
+    public string? Description { get; set; }
     public int ApplicationsCount { get; set; }
     public List<PaymentApplicationSummaryDto> Applications { get; set; } = [];
 }

@@ -19,12 +19,14 @@ public class PaymentTools(IMediator mediator)
     [Description("Registra un pago que se aplica automáticamente a las deudas más antiguas del deudor.")]
     public async Task<CommandResponse<AddCascadePaymentResponse>> Add_Payment(
         [Description("ID del deudor que realiza el pago")] int debtor_id,
-        [Description("Monto total del pago")] decimal total_amount)
+        [Description("Monto total del pago")] decimal total_amount,
+        [Description("Nota o descripción del pago (ej: efectivo, Yape, transferencia). Opcional.")] string? description = null)
     {
         var request = new AddCascadePaymentRequest
         {
             DebtorId = debtor_id,
-            TotalAmount = total_amount
+            TotalAmount = total_amount,
+            Description = description
         };
 
         return await mediator.Send(request);
@@ -35,13 +37,15 @@ public class PaymentTools(IMediator mediator)
     public async Task<CommandResponse<AddDirectPaymentResponse>> Add_Direct_Payment(
         [Description("ID del deudor que realiza el pago")] int debtor_id,
         [Description("ID de la cuenta por cobrar específica")] int accounts_receivable_id,
-        [Description("Monto del pago")] decimal amount)
+        [Description("Monto del pago")] decimal amount,
+        [Description("Nota o descripción del pago (ej: efectivo, Yape, transferencia). Opcional.")] string? description = null)
     {
         var request = new AddDirectPaymentRequest
         {
             DebtorId = debtor_id,
             AccountsReceivableId = accounts_receivable_id,
-            Amount = amount
+            Amount = amount,
+            Description = description
         };
 
         return await mediator.Send(request);

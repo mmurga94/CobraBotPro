@@ -100,6 +100,10 @@ namespace CobraBotPro.Infrastructure.Migrations
                     b.Property<int>("DebtorId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<DateTime>("PaymentDate")
                         .HasColumnType("timestamp with time zone");
 
@@ -233,11 +237,13 @@ namespace CobraBotPro.Infrastructure.Migrations
 
             modelBuilder.Entity("CobraBotPro.Domain.Entities.AccountsReceivable", b =>
                 {
-                    b.HasOne("CobraBotPro.Domain.DebtorAggregate.Debtor", null)
+                    b.HasOne("CobraBotPro.Domain.DebtorAggregate.Debtor", "Debtor")
                         .WithMany("AccountsReceivables")
                         .HasForeignKey("DebtorId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Debtor");
                 });
 
             modelBuilder.Entity("CobraBotPro.Domain.Entities.Payment", b =>

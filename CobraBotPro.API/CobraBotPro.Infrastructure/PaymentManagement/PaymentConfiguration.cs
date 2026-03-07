@@ -31,6 +31,10 @@ internal class PaymentConfiguration : IEntityTypeConfiguration<Payment>
             .IsRequired()
             .HasConversion<string>();
 
+        builder.Property(p => p.Description)
+            .HasMaxLength(500)
+            .IsRequired(false);
+
         builder.HasIndex(p => p.UserId);
         builder.HasIndex(p => p.DebtorId);
         builder.HasIndex(p => p.PaymentDate);

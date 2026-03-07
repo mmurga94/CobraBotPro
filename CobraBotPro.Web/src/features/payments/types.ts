@@ -9,6 +9,7 @@ export interface Payment {
   totalAmount: number
   paymentDate: string
   paymentType: string
+  description?: string
   applicationsCount: number
   applications: PaymentApplication[]
 }
@@ -23,6 +24,7 @@ export interface AddDirectPaymentDto {
   debtorId: number
   accountsReceivableId: number
   amount: number
+  description?: string
   paymentDate?: string  // Format: "YYYY-MM-DD", optional, defaults to today
 }
 
@@ -38,6 +40,7 @@ export interface AddDirectPaymentResponse {
 export interface AddCascadePaymentDto {
   debtorId: number
   totalAmount: number
+  description?: string
 }
 
 export interface ApplicationDetail {

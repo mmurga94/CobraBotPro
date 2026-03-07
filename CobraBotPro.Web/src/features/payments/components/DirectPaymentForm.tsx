@@ -24,6 +24,7 @@ export function DirectPaymentForm({
   isLoading
 }: DirectPaymentFormProps) {
   const [amount, setAmount] = useState(currentBalance.toString())
+  const [description, setDescription] = useState('')
   const [paymentDate, setPaymentDate] = useState('')
   const [errors, setErrors] = useState<{
     amount?: string
@@ -65,6 +66,7 @@ export function DirectPaymentForm({
       debtorId,
       accountsReceivableId,
       amount: parseFloat(amount),
+      description: description.trim() || undefined,
     }
 
     if (paymentDate) {
@@ -133,6 +135,23 @@ export function DirectPaymentForm({
           </div>
         </div>
       )}
+
+      {/* Description */}
+      <div className="space-y-2">
+        <Label htmlFor="description" className="text-gray-200">
+          Nota del pago <span className="text-gray-500 text-xs">(opcional)</span>
+        </Label>
+        <Input
+          id="description"
+          type="text"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          className="bg-gray-700 border-gray-600 text-white"
+          placeholder="Ej: efectivo, Yape, transferencia..."
+          maxLength={500}
+          disabled={isLoading}
+        />
+      </div>
 
       {/* Payment Date */}
       <div className="space-y-2">
