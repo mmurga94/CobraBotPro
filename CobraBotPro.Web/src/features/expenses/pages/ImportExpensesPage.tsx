@@ -307,7 +307,7 @@ export function ImportExpensesPage() {
                 )}
 
                 {/* All categorized message */}
-                {isCategoryMode && rows.every((r) => r.categoryId) && (
+                {isCategoryMode && activeRows.length > 0 && activeRows.every((r) => r.categoryId) && (
                   <div className="text-center py-8 space-y-3">
                     <p className="text-yellow-400 font-medium">¡Todos los gastos tienen categoría!</p>
                     <button
@@ -415,7 +415,7 @@ export function ImportExpensesPage() {
                       <div className="hidden md:flex md:justify-center">
                         <button
                           onClick={() => {
-                            setDeletedIds((prev) => [...prev, row.id])
+                            setDeletedIds((prev) => prev.includes(row.id) ? prev : [...prev, row.id])
                             setCategorySelectedIds((prev) => prev.filter((id) => id !== row.id))
                           }}
                           className="text-red-500 hover:text-red-400 transition-colors p-1"
@@ -440,7 +440,7 @@ export function ImportExpensesPage() {
                           </div>
                           <button
                             onClick={() => {
-                              setDeletedIds((prev) => [...prev, row.id])
+                              setDeletedIds((prev) => prev.includes(row.id) ? prev : [...prev, row.id])
                               setCategorySelectedIds((prev) => prev.filter((id) => id !== row.id))
                             }}
                             className="text-red-500 hover:text-red-400 transition-colors"
