@@ -115,7 +115,9 @@ export function ImportExpensesPage() {
   }
 
   const handleCategorySelectAll = (checked: boolean) => {
-    setCategorySelectedIds(checked ? rows.map((r) => r.id) : [])
+    setCategorySelectedIds(
+      checked ? rows.filter((r) => !r.categoryId && !deletedIds.includes(r.id)).map((r) => r.id) : []
+    )
   }
 
   const handleBulkCategoryApply = () => {
@@ -136,7 +138,8 @@ export function ImportExpensesPage() {
   const activeRows = rows.filter((r) => !deletedIds.includes(r.id))
   const allSelected = activeRows.length > 0 && activeRows.every((r) => r.selected)
   const selectedCount = activeRows.filter((r) => r.selected).length
-  const allCategorySelected = activeRows.length > 0 && categorySelectedIds.length === activeRows.length
+  const visibleCategoryRows = rows.filter((r) => !r.categoryId && !deletedIds.includes(r.id))
+  const allCategorySelected = visibleCategoryRows.length > 0 && visibleCategoryRows.every((r) => categorySelectedIds.includes(r.id))
 
   return (
     <div className="h-full overflow-auto bg-gradient-to-br from-gray-900 via-gray-800 to-black pb-28">
@@ -411,7 +414,10 @@ export function ImportExpensesPage() {
                       {/* Delete — desktop only */}
                       <div className="hidden md:flex md:justify-center">
                         <button
-                          onClick={() => setDeletedIds((prev) => [...prev, row.id])}
+                          onClick={() => {
+                            setDeletedIds((prev) => [...prev, row.id])
+                            setCategorySelectedIds((prev) => prev.filter((id) => id !== row.id))
+                          }}
                           className="text-red-500 hover:text-red-400 transition-colors p-1"
                           title="Eliminar"
                         >
@@ -433,7 +439,10 @@ export function ImportExpensesPage() {
                             </p>
                           </div>
                           <button
-                            onClick={() => setDeletedIds((prev) => [...prev, row.id])}
+                            onClick={() => {
+                              setDeletedIds((prev) => [...prev, row.id])
+                              setCategorySelectedIds((prev) => prev.filter((id) => id !== row.id))
+                            }}
                             className="text-red-500 hover:text-red-400 transition-colors"
                             title="Eliminar"
                           >
