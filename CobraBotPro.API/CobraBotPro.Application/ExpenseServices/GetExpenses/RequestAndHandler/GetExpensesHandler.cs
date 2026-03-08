@@ -1,0 +1,26 @@
+using CobraBotPro.Application.ExpenseServices.GetExpenses.Models;
+using CobraBotPro.Domain.Entities;
+using CobraBotPro.Domain.RepositoryInterfaces;
+using MediatR;
+
+namespace CobraBotPro.Application.ExpenseServices.GetExpenses.RequestAndHandler;
+
+public class GetExpensesHandler(IExpenseRepository expenseRepository)
+    : IRequestHandler<GetExpensesRequest, IEnumerable<GetExpensesResponse>>
+{
+    public async Task<IEnumerable<GetExpensesResponse>> Handle(GetExpensesRequest request, CancellationToken cancellationToken)
+    {
+        IEnumerable<Expense> expenses = await expenseRepository.GetExpensesByUserAsync();
+
+        return expenses.Select(e => new GetExpensesResponse
+        {
+            Id = e.Id,
+            Amount = e.Amount,
+            Description = e.Description,
+            Date = e.Date,
+            CategoryId = e.CategoryId,
+            CategoryName = e.Category?.Name,
+            CategoryColor = e.Category?.Color,
+        });
+    }
+}

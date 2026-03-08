@@ -1,0 +1,33 @@
+using CobraBotPro.Domain.Common;
+
+namespace CobraBotPro.Domain.Entities;
+
+public class Expense : IHasUserId
+{
+    private Expense() { }
+
+    public int Id { get; private set; }
+
+    public Guid UserId { get; set; }
+
+    public decimal Amount { get; private set; }
+
+    public string Description { get; private set; } = string.Empty;
+
+    public DateTime Date { get; private set; }
+
+    public int? CategoryId { get; private set; }
+
+    public ExpenseCategory? Category { get; set; }
+
+    public static Expense Create(decimal amount, string description, DateTime date, int? categoryId = null)
+        => new() { Amount = amount, Description = description, Date = date, CategoryId = categoryId };
+
+    public void Update(decimal amount, string description, DateTime date, int? categoryId)
+    {
+        Amount = amount;
+        Description = description;
+        Date = date;
+        CategoryId = categoryId;
+    }
+}

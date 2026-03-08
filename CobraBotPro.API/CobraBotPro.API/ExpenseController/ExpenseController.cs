@@ -1,0 +1,84 @@
+using CobraBotPro.API.Common;
+using CobraBotPro.API.ExpenseController.Dtos;
+using CobraBotPro.Application.Common;
+using CobraBotPro.Application.ExpenseServices.BulkCreateExpenses.RequestAndHandler;
+using CobraBotPro.Application.ExpenseServices.CreateExpense.Models;
+using CobraBotPro.Application.ExpenseServices.CreateExpense.RequestAndHandler;
+using CobraBotPro.Application.ExpenseServices.DeleteExpense.RequestAndHandler;
+using CobraBotPro.Application.ExpenseServices.ExtractExpensesFromImage.Models;
+using CobraBotPro.Application.ExpenseServices.ExtractExpensesFromImage.RequestAndHandler;
+using CobraBotPro.Application.ExpenseServices.GetExpenses.Models;
+using CobraBotPro.Application.ExpenseServices.GetExpenses.RequestAndHandler;
+using MediatR;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace CobraBotPro.API.ExpenseController;
+
+[Route("api/expenses")]
+[ApiController]
+[Authorize]
+public class ExpenseController(IMediator mediator) : ControllerBase
+{
+    [HttpGet]
+    public async Task<IEnumerable<GetExpensesResponse>> GetExpenses()
+    {
+        return await mediator.Send(new GetExpensesRequest());
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> CreateExpense([FromBody] CreateExpenseDto dto)
+    {
+        CreateExpenseRequest request = new()
+        {
+            Amount = dto.Amount,
+            Description = dto.Description,
+            Date = dto.Date,
+            CategoryId = dto.CategoryId,
+        };
+
+        CommandResponse<CreateExpenseResponse> result = await mediator.Send(request);
+
+        if (result.IsFailure)
+        {
+            return result.GetErrorResponse();
+        }
+
+        return Created();
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> DeleteExpense(int id)
+    {
+        CommandResponse<Unit> result = await mediator.Send(new DeleteExpenseRequest { ExpenseId = id });
+
+        if (result.IsFailure)
+        {
+            return result.GetErrorResponse();
+        }
+
+        return NoContent();
+    }
+
+    [HttpPost("extract-from-image")]
+    public async Task<IEnumerable<ExtractedExpenseItemResponse>> ExtractFromImage(IFormFile image)
+    {
+        using var stream = image.OpenReadStream();
+        return await mediator.Send(new ExtractExpensesFromImageRequest
+        {
+            ImageStream = stream,
+            ContentType = image.ContentType,
+        });
+    }
+
+    [HttpPost("bulk")]
+    public async Task<IActionResult> BulkCreate([FromBody] BulkCreateExpensesDto dto)
+    {
+        await mediator.Send(new BulkCreateExpensesRequest
+        {
+            Expenses = dto.Expenses.Select(e => new BulkExpenseItem(e.Amount, e.Description, e.Date, e.CategoryId)),
+        });
+
+        return Created();
+    }
+}

@@ -1,0 +1,14 @@
+namespace CobraBotPro.API.ExpenseController.Dtos;
+
+public class BulkCreateExpensesDto
+{
+    public required IEnumerable<BulkExpenseItemDto> Expenses { get; init; }
+}
+
+public class BulkExpenseItemDto
+{
+    public required decimal Amount { get; init; }
+    public required string Description { get; init; }
+    public required DateTime Date { get; init; }
+    public int? CategoryId { get; init; }
+}

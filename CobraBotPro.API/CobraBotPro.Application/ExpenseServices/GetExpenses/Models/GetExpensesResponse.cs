@@ -1,0 +1,12 @@
+namespace CobraBotPro.Application.ExpenseServices.GetExpenses.Models;
+
+public class GetExpensesResponse
+{
+    public int Id { get; init; }
+    public decimal Amount { get; init; }
+    public string Description { get; init; } = string.Empty;
+    public DateTime Date { get; init; }
+    public int? CategoryId { get; init; }
+    public string? CategoryName { get; init; }
+    public string? CategoryColor { get; init; }
+}

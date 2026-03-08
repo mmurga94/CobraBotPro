@@ -6,6 +6,9 @@ import { DebtorsPage } from '../../features/debtors/pages/DebtorsPage'
 import { DebtorDetailPage } from '../../features/debtors/pages/DebtorDetailPage'
 import { AccountsReceivablePage } from '../../features/accounts-receivable/pages/AccountsReceivablePage'
 import { SubscriptionSuccessPage, SubscriptionManagePage } from '../../features/subscription'
+import { ExpensesPage } from '../../features/expenses/pages/ExpensesPage'
+import { ExpenseCategoriesPage } from '../../features/expenses/pages/ExpenseCategoriesPage'
+import { ImportExpensesPage } from '../../features/expenses/pages/ImportExpensesPage'
 import { Layout } from '../../shared/components/layout/Layout'
 
 export const AppRouter = () => {
@@ -77,6 +80,39 @@ export const AppRouter = () => {
             <AuthGuard>
               <Layout>
                 <AccountsReceivablePage />
+              </Layout>
+            </AuthGuard>
+          }
+        />
+
+        <Route
+          path="/expenses"
+          element={
+            <AuthGuard>
+              <Layout>
+                <ExpensesPage />
+              </Layout>
+            </AuthGuard>
+          }
+        />
+
+        <Route
+          path="/expenses/import"
+          element={
+            <AuthGuard>
+              <Layout>
+                <ImportExpensesPage />
+              </Layout>
+            </AuthGuard>
+          }
+        />
+
+        <Route
+          path="/expenses/categories"
+          element={
+            <AuthGuard>
+              <Layout>
+                <ExpenseCategoriesPage />
               </Layout>
             </AuthGuard>
           }

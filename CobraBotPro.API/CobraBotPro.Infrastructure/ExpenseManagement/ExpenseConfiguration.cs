@@ -1,0 +1,34 @@
+using CobraBotPro.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace CobraBotPro.Infrastructure.ExpenseManagement;
+
+internal class ExpenseConfiguration : IEntityTypeConfiguration<Expense>
+{
+    public void Configure(EntityTypeBuilder<Expense> builder)
+    {
+        builder.ToTable("Expenses");
+        builder.HasKey(e => e.Id);
+
+        builder.Property(e => e.Id)
+            .ValueGeneratedOnAdd();
+
+        builder.Property(e => e.UserId)
+            .IsRequired();
+
+        builder.Property(e => e.Amount)
+            .IsRequired()
+            .HasPrecision(18, 2);
+
+        builder.Property(e => e.Description)
+            .IsRequired()
+            .HasMaxLength(500);
+
+        builder.Property(e => e.Date)
+            .IsRequired();
+
+        builder.HasIndex(e => e.UserId);
+        builder.HasIndex(e => e.Date);
+    }
+}

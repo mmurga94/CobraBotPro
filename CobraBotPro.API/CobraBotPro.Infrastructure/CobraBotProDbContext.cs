@@ -21,10 +21,14 @@ public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options
 
     public DbSet<UserUsage> UserUsages { get; set; }
 
+    public DbSet<Expense> Expenses { get; set; }
+
+    public DbSet<ExpenseCategory> ExpenseCategories { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CobraBotProDbContext).Assembly);
-        
+
         // Global Query Filters por UserId
         modelBuilder.Entity<Debtor>().HasQueryFilter(d => d.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<AccountsReceivable>().HasQueryFilter(ar => ar.UserId == currentUserService.GetCurrentUserId());
@@ -32,6 +36,8 @@ public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options
         modelBuilder.Entity<PaymentApplication>().HasQueryFilter(pa => pa.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<Subscription>().HasQueryFilter(s => s.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<UserUsage>().HasQueryFilter(u => u.UserId == currentUserService.GetCurrentUserId());
+        modelBuilder.Entity<Expense>().HasQueryFilter(e => e.UserId == currentUserService.GetCurrentUserId());
+        modelBuilder.Entity<ExpenseCategory>().HasQueryFilter(c => c.UserId == currentUserService.GetCurrentUserId());
     }
 
     public override int SaveChanges()

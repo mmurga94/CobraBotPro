@@ -1,0 +1,51 @@
+using System.Text.Json;
+using CobraBotPro.Application.Services;
+using CobraBotPro.Infrastructure.AgentManagement;
+using OpenAI;
+using OpenAI.Chat;
+
+namespace CobraBotPro.Infrastructure.ExpenseManagement;
+
+internal class ExpenseImageExtractorService(OpenAIClient client) : IExpenseImageExtractorService
+{
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    public async Task<IEnumerable<ExtractedExpenseItem>> ExtractAsync(Stream imageStream, string contentType)
+    {
+        var imageData = await BinaryData.FromStreamAsync(imageStream);
+
+        ChatClient chatClient = client.GetChatClient(LLMModels.Gpt4_1Mini);
+
+        var messages = new List<ChatMessage>
+        {
+            ChatMessage.CreateSystemMessage("""
+                Eres un extractor de movimientos bancarios desde imágenes.
+                Extrae todos los movimientos o gastos que aparecen en la imagen.
+                Devuelve ÚNICAMENTE un JSON array con el siguiente formato, sin markdown ni texto extra:
+                [{"description":"descripción del movimiento","amount":99.99,"date":"YYYY-MM-DD"}]
+                Si el año no aparece en la imagen, usa el año actual.
+                Si no hay movimientos claros, devuelve un array vacío: []
+                """),
+            ChatMessage.CreateUserMessage(
+                ChatMessageContentPart.CreateImagePart(imageData, contentType),
+                ChatMessageContentPart.CreateTextPart("Extrae los gastos de esta imagen.")
+            )
+        };
+
+        ChatCompletion response = await chatClient.CompleteChatAsync(messages);
+
+        var json = response.Content[0].Text;
+        var items = JsonSerializer.Deserialize<List<ExtractedExpenseItemRaw>>(json, JsonOptions) ?? [];
+
+        return items.Select(i => new ExtractedExpenseItem(i.Description, Math.Abs(i.Amount), ParseDate(i.Date)));
+    }
+
+    private static DateTime ParseDate(string date)
+    {
+        if (DateTime.TryParse(date, out var result))
+            return result;
+        return DateTime.Now;
+    }
+
+    private record ExtractedExpenseItemRaw(string Description, decimal Amount, string Date);
+}

@@ -11,6 +11,7 @@ using CobraBotPro.Infrastructure.PaymentManagement;
 using CobraBotPro.Infrastructure.Services;
 using CobraBotPro.Infrastructure.SubscriptionManagement;
 using CobraBotPro.Infrastructure.UnitOfWorkManagement;
+using CobraBotPro.Infrastructure.ExpenseManagement;
 using CobraBotPro.Infrastructure.UserUsageManagement;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -34,6 +35,8 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<IPaymentRepository, PaymentRepository>();
         services.AddScoped<ISubscriptionRepository, SubscriptionRepository>();
         services.AddScoped<IUserUsageRepository, UserUsageRepository>();
+        services.AddScoped<IExpenseRepository, ExpenseRepository>();
+        services.AddScoped<IExpenseCategoryRepository, ExpenseCategoryRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IAgentService, AgentService>();
         services.AddScoped<ISubscriptionService, SubscriptionService>();
@@ -48,6 +51,7 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<ISpeechToTextService, SpeechToTextService>();
         services.AddScoped<IInterpreterService, InterpreterService>();
         services.AddScoped<IAudioValidationService, AudioValidationService>();
+        services.AddScoped<IExpenseImageExtractorService, ExpenseImageExtractorService>();
         services.AddHttpClient<ISpeechToTextService, SpeechToTextService>();
         services.AddHttpClient<ILemonSqueezyApiService, LemonSqueezyApiService>();
 

@@ -1,0 +1,85 @@
+import { useState } from 'react'
+import { Trash2 } from 'lucide-react'
+import { Button } from '../../../shared/components/ui/button'
+import { useDeleteExpense } from '../hooks/useDeleteExpense'
+import type { Expense } from '../types'
+
+interface ExpenseCardProps {
+  expense: Expense
+}
+
+export function ExpenseCard({ expense }: ExpenseCardProps) {
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const { mutate: deleteExpense, isPending } = useDeleteExpense()
+
+  const formattedDate = new Date(expense.date).toLocaleDateString('es-MX', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
+
+  const handleDelete = () => {
+    if (confirmDelete) {
+      deleteExpense(expense.id)
+    } else {
+      setConfirmDelete(true)
+    }
+  }
+
+  return (
+    <div className="bg-gray-800 border border-gray-700 rounded-lg p-4 flex items-center justify-between gap-4">
+      <div className="flex-1 min-w-0">
+        <p className="text-2xl font-bold text-green-400">
+          ${expense.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+        </p>
+        <p className="text-white font-medium truncate mt-1">{expense.description}</p>
+        <p className="text-gray-400 text-sm mt-1">{formattedDate}</p>
+        {expense.categoryName && (
+          <span
+            className="inline-flex items-center gap-1 mt-2 text-xs font-medium px-2 py-0.5 rounded-full"
+            style={{ backgroundColor: `${expense.categoryColor}22`, color: expense.categoryColor, border: `1px solid ${expense.categoryColor}44` }}
+          >
+            <span
+              className="w-2 h-2 rounded-full flex-shrink-0"
+              style={{ backgroundColor: expense.categoryColor }}
+            />
+            {expense.categoryName}
+          </span>
+        )}
+      </div>
+
+      <div className="flex items-center gap-2">
+        {confirmDelete ? (
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setConfirmDelete(false)}
+              disabled={isPending}
+              className="border-gray-600 text-gray-300 hover:bg-gray-700"
+            >
+              Cancelar
+            </Button>
+            <Button
+              size="sm"
+              onClick={handleDelete}
+              disabled={isPending}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              {isPending ? 'Borrando...' : 'Confirmar'}
+            </Button>
+          </>
+        ) : (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleDelete}
+            className="text-gray-400 hover:text-red-400"
+          >
+            <Trash2 className="w-4 h-4" />
+          </Button>
+        )}
+      </div>
+    </div>
+  )
+}
