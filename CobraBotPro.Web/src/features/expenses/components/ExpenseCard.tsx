@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Trash2 } from 'lucide-react'
+import { Pencil, Trash2 } from 'lucide-react'
 import { Button } from '../../../shared/components/ui/button'
 import { useDeleteExpense } from '../hooks/useDeleteExpense'
+import { EditExpenseDialog } from './EditExpenseDialog'
 import type { Expense } from '../types'
 
 interface ExpenseCardProps {
@@ -10,6 +11,7 @@ interface ExpenseCardProps {
 
 export function ExpenseCard({ expense }: ExpenseCardProps) {
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [isEditOpen, setIsEditOpen] = useState(false)
   const { mutate: deleteExpense, isPending } = useDeleteExpense()
 
   const formattedDate = new Date(expense.date).toLocaleDateString('es-MX', {
@@ -27,7 +29,7 @@ export function ExpenseCard({ expense }: ExpenseCardProps) {
   }
 
   return (
-    <div className="bg-gray-800 border border-gray-700 rounded-lg p-4 flex items-center justify-between gap-4">
+    <div className="bg-gray-800 border border-gray-700 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center gap-3">
       <div className="flex-1 min-w-0">
         <p className="text-2xl font-bold text-green-400">
           ${expense.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
@@ -48,7 +50,9 @@ export function ExpenseCard({ expense }: ExpenseCardProps) {
         )}
       </div>
 
-      <div className="flex items-center gap-2">
+      <EditExpenseDialog expense={expense} open={isEditOpen} onOpenChange={setIsEditOpen} />
+
+      <div className="flex items-center gap-2 sm:flex-shrink-0">
         {confirmDelete ? (
           <>
             <Button
@@ -70,14 +74,24 @@ export function ExpenseCard({ expense }: ExpenseCardProps) {
             </Button>
           </>
         ) : (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleDelete}
-            className="text-gray-400 hover:text-red-400"
-          >
-            <Trash2 className="w-4 h-4" />
-          </Button>
+          <>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsEditOpen(true)}
+              className="text-gray-400 hover:text-yellow-400"
+            >
+              <Pencil className="w-4 h-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleDelete}
+              className="text-gray-400 hover:text-red-400"
+            >
+              <Trash2 className="w-4 h-4" />
+            </Button>
+          </>
         )}
       </div>
     </div>

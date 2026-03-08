@@ -10,7 +10,7 @@ public class GetExpensesHandler(IExpenseRepository expenseRepository)
 {
     public async Task<IEnumerable<GetExpensesResponse>> Handle(GetExpensesRequest request, CancellationToken cancellationToken)
     {
-        IEnumerable<Expense> expenses = await expenseRepository.GetExpensesByUserAsync();
+        IEnumerable<Expense> expenses = await expenseRepository.GetExpensesByUserAsync(request.StartDate, request.EndDate);
 
         return expenses.Select(e => new GetExpensesResponse
         {

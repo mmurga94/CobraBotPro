@@ -1,0 +1,21 @@
+using CobraBotPro.Application.Common;
+using CobraBotPro.Application.Enums;
+using CobraBotPro.Domain.RepositoryInterfaces;
+using MediatR;
+
+namespace CobraBotPro.Application.ExpenseServices.UpdateExpense.RequestAndHandler;
+
+internal class UpdateExpenseHandler(IExpenseRepository expenseRepository, IUnitOfWork unitOfWork)
+    : IRequestHandler<UpdateExpenseRequest, CommandResponse<Unit>>
+{
+    public async Task<CommandResponse<Unit>> Handle(UpdateExpenseRequest request, CancellationToken cancellationToken)
+    {
+        var expense = await expenseRepository.GetExpenseByIdAsync(request.ExpenseId);
+        if (expense is null)
+            return CommandResponse.Failure<Unit>("Gasto no encontrado.", ErrorType.NotFound);
+
+        expense.Update(request.Amount, request.Description, request.Date, request.CategoryId);
+        await unitOfWork.SaveChangesAsync();
+        return CommandResponse.Success(Unit.Value);
+    }
+}

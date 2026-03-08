@@ -18,12 +18,12 @@ internal class ExpenseImageExtractorService(OpenAIClient client) : IExpenseImage
 
         var messages = new List<ChatMessage>
         {
-            ChatMessage.CreateSystemMessage("""
+            ChatMessage.CreateSystemMessage($$"""
                 Eres un extractor de movimientos bancarios desde imágenes.
                 Extrae todos los movimientos o gastos que aparecen en la imagen.
                 Devuelve ÚNICAMENTE un JSON array con el siguiente formato, sin markdown ni texto extra:
                 [{"description":"descripción del movimiento","amount":99.99,"date":"YYYY-MM-DD"}]
-                Si el año no aparece en la imagen, usa el año actual.
+                Si el año no aparece en la imagen, usa {{DateTime.Now.Year}}.
                 Si no hay movimientos claros, devuelve un array vacío: []
                 """),
             ChatMessage.CreateUserMessage(

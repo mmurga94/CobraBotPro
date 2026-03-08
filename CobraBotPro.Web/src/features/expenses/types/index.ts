@@ -15,6 +15,13 @@ export interface CreateExpenseDto {
   categoryId?: number
 }
 
+export interface UpdateExpenseDto {
+  amount: number
+  description: string
+  date: string
+  categoryId?: number
+}
+
 export interface ExpenseCategory {
   id: number
   name: string

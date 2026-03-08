@@ -1,12 +1,13 @@
 import { useContext, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Camera, Loader2, ArrowLeft } from 'lucide-react'
+import { Camera, Loader2, ArrowLeft, Tag, Trash2, RotateCcw } from 'lucide-react'
 import { Button } from '../../../shared/components/ui/button'
 import { Input } from '../../../shared/components/ui/input'
 import { useExtractExpensesFromImage } from '../hooks/useExtractExpensesFromImage'
 import { useBulkCreateExpenses } from '../hooks/useBulkCreateExpenses'
 import { useCategories } from '../hooks/useCategories'
 import { AlertContext } from '../../../app/providers/AlertProvider'
+import { CreateCategoryDialog } from '../components/CreateCategoryDialog'
 import type { BulkCreateExpenseItem, EditableExpenseRow } from '../types'
 
 export function ImportExpensesPage() {
@@ -64,11 +65,11 @@ export function ImportExpensesPage() {
   }
 
   const handleSelectAll = (checked: boolean) => {
-    setRows((prev) => prev.map((row) => ({ ...row, selected: checked })))
+    setRows((prev) => prev.map((row) => deletedIds.includes(row.id) ? row : { ...row, selected: checked }))
   }
 
   const handleSave = async () => {
-    const selected = rows.filter((r) => r.selected)
+    const selected = rows.filter((r) => r.selected && !deletedIds.includes(r.id))
     if (selected.length === 0) return
 
     const expenses: BulkCreateExpenseItem[] = selected.map((r) => ({
@@ -95,30 +96,68 @@ export function ImportExpensesPage() {
     }
   }
 
-  const allSelected = rows.length > 0 && rows.every((r) => r.selected)
-  const selectedCount = rows.filter((r) => r.selected).length
+  const [deletedIds, setDeletedIds] = useState<string[]>([])
+  const [showDeleted, setShowDeleted] = useState(false)
+
+  const handleRestoreRow = (id: string) => {
+    setDeletedIds((prev) => prev.filter((x) => x !== id))
+  }
+
+  const [isCategoryMode, setIsCategoryMode] = useState(false)
+  const [categorySelectedIds, setCategorySelectedIds] = useState<string[]>([])
+  const [bulkCategoryId, setBulkCategoryId] = useState('')
+  const [isCreateCategoryOpen, setIsCreateCategoryOpen] = useState(false)
+
+  const handleCategoryToggle = (id: string) => {
+    setCategorySelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    )
+  }
+
+  const handleCategorySelectAll = (checked: boolean) => {
+    setCategorySelectedIds(checked ? rows.map((r) => r.id) : [])
+  }
+
+  const handleBulkCategoryApply = () => {
+    if (!bulkCategoryId) return
+    setRows((prev) =>
+      prev.map((row) => (categorySelectedIds.includes(row.id) ? { ...row, categoryId: bulkCategoryId } : row))
+    )
+    setBulkCategoryId('')
+    setCategorySelectedIds([])
+  }
+
+  const exitCategoryMode = () => {
+    setIsCategoryMode(false)
+    setCategorySelectedIds([])
+    setBulkCategoryId('')
+  }
+
+  const activeRows = rows.filter((r) => !deletedIds.includes(r.id))
+  const allSelected = activeRows.length > 0 && activeRows.every((r) => r.selected)
+  const selectedCount = activeRows.filter((r) => r.selected).length
+  const allCategorySelected = activeRows.length > 0 && categorySelectedIds.length === activeRows.length
 
   return (
     <div className="h-full overflow-auto bg-gradient-to-br from-gray-900 via-gray-800 to-black pb-28">
-      {/* Header */}
-      <div className="sticky top-0 z-10 bg-gray-900/95 backdrop-blur border-b border-gray-700 px-4 py-3 flex items-center gap-3">
-        <button
-          onClick={() => (step === 'preview' ? setStep('upload') : navigate('/expenses'))}
-          className="text-gray-400 hover:text-white transition-colors p-1"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </button>
-        <div>
-          <h1 className="text-white font-semibold text-lg leading-tight">
-            {step === 'upload' ? 'Importar desde foto' : 'Gastos detectados'}
-          </h1>
-          {step === 'preview' && (
-            <p className="text-gray-400 text-sm">{rows.length} encontrado{rows.length !== 1 ? 's' : ''}</p>
-          )}
+      <div className="max-w-2xl md:max-w-5xl mx-auto px-4 pt-16 md:pt-6 space-y-4">
+        {/* Header */}
+        <div className="flex items-center gap-3 mb-2">
+          <button
+            onClick={() => (step === 'preview' ? setStep('upload') : navigate('/expenses'))}
+            className="text-gray-400 hover:text-white transition-colors p-1"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <div>
+            <h1 className="text-white font-semibold text-lg leading-tight">
+              {step === 'upload' ? 'Importar desde foto' : 'Gastos detectados'}
+            </h1>
+            {step === 'preview' && (
+              <p className="text-gray-400 text-sm">{rows.length} encontrado{rows.length !== 1 ? 's' : ''}</p>
+            )}
+          </div>
         </div>
-      </div>
-
-      <div className="max-w-2xl mx-auto px-4 pt-6 space-y-4">
         {step === 'upload' ? (
           <>
             {/* Drop zone */}
@@ -186,70 +225,160 @@ export function ImportExpensesPage() {
               </div>
             ) : (
               <>
-                {/* Select all */}
-                <div className="flex items-center gap-3 bg-gray-800 border border-gray-700 rounded-xl px-4 py-3">
-                  <input
-                    type="checkbox"
-                    id="select-all"
-                    checked={allSelected}
-                    onChange={(e) => handleSelectAll(e.target.checked)}
-                    className="accent-green-500 w-5 h-5"
-                  />
-                  <label htmlFor="select-all" className="text-sm text-gray-300 select-none">
-                    Seleccionar todos ({selectedCount}/{rows.length})
-                  </label>
-                </div>
-
-                {/* Cards */}
-                <div className="space-y-3">
-                  {rows.map((row) => (
-                    <div key={row.id} className={`rounded-xl p-4 space-y-3 border transition-all ${
-                      row.selected
-                        ? 'bg-gray-800 border-green-600'
-                        : 'bg-gray-800/50 border-gray-700 opacity-60'
-                    }`}>
-                      {/* Header: checkbox + monto destacado */}
-                      <div className="flex items-center justify-between">
+                {!isCategoryMode ? (
+                  /* Normal mode toolbar */
+                  <div className="flex flex-wrap items-center justify-between gap-2 bg-gray-800 border border-gray-700 rounded-xl px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="checkbox"
+                        id="select-all"
+                        checked={allSelected}
+                        onChange={(e) => handleSelectAll(e.target.checked)}
+                        className="accent-green-500 w-5 h-5"
+                      />
+                      <label htmlFor="select-all" className="text-sm text-gray-300 select-none">
+                        Seleccionar todos ({selectedCount}/{rows.filter((r) => !deletedIds.includes(r.id)).length})
+                      </label>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      {categories.length > 0 && (
+                        <button
+                          onClick={() => setIsCategoryMode(true)}
+                          className="flex items-center gap-1.5 text-xs font-medium text-yellow-400 hover:text-yellow-300 transition-colors"
+                        >
+                          <Tag className="w-3.5 h-3.5" />
+                          Categorizar
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  /* Category mode toolbar */
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2 bg-yellow-500/10 border border-yellow-500/50 rounded-xl px-4 py-3">
+                      <div className="flex items-center gap-3">
                         <input
                           type="checkbox"
-                          checked={row.selected}
-                          onChange={(e) => handleRowChange(row.id, 'selected', e.target.checked)}
-                          className="accent-green-500 w-5 h-5"
+                          checked={allCategorySelected}
+                          onChange={(e) => handleCategorySelectAll(e.target.checked)}
+                          className="accent-yellow-400 w-5 h-5"
                         />
-                        <div className="text-right">
-                          <p className="text-xs text-gray-400">Monto</p>
-                          <p className="text-green-400 font-bold text-xl">
-                            S/ {parseFloat(row.amount || '0').toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-                          </p>
-                        </div>
+                        <span className="text-sm text-yellow-300 font-medium">
+                          {categorySelectedIds.length > 0
+                            ? `${categorySelectedIds.length} seleccionado${categorySelectedIds.length !== 1 ? 's' : ''}`
+                            : 'Seleccionar para categorizar'}
+                        </span>
+                      </div>
+                      <button
+                        onClick={exitCategoryMode}
+                        className="text-xs text-gray-400 hover:text-white transition-colors"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-2 bg-gray-700 border border-yellow-500/30 rounded-xl px-4 py-3">
+                        <select
+                          value={bulkCategoryId}
+                          onChange={(e) => setBulkCategoryId(e.target.value)}
+                          className="flex-1 bg-gray-600 border border-gray-500 rounded-md text-white text-sm px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                        >
+                          <option value="">Elegir categoría...</option>
+                          {categories.map((c) => (
+                            <option key={c.id} value={c.id}>{c.name}</option>
+                          ))}
+                        </select>
+                        <button
+                          onClick={() => setIsCreateCategoryOpen(true)}
+                          title="Nueva categoría"
+                          className="flex-shrink-0 text-xs font-bold text-yellow-400 hover:text-yellow-300 bg-gray-600 hover:bg-gray-500 border border-gray-500 px-2 py-1.5 rounded-md transition-colors"
+                        >
+                          +
+                        </button>
+                        <button
+                          onClick={handleBulkCategoryApply}
+                          disabled={!bulkCategoryId}
+                          className="flex-shrink-0 text-xs font-semibold bg-yellow-500 hover:bg-yellow-400 disabled:opacity-40 text-black px-3 py-1.5 rounded-md transition-colors"
+                        >
+                          Aplicar
+                        </button>
+                      </div>
+                  </div>
+                )}
+
+                {/* All categorized message */}
+                {isCategoryMode && rows.every((r) => r.categoryId) && (
+                  <div className="text-center py-8 space-y-3">
+                    <p className="text-yellow-400 font-medium">¡Todos los gastos tienen categoría!</p>
+                    <button
+                      onClick={exitCategoryMode}
+                      className="text-sm text-gray-400 hover:text-white transition-colors underline"
+                    >
+                      Volver al modo normal
+                    </button>
+                  </div>
+                )}
+
+                {/* Cards */}
+                <div className="flex flex-col gap-2">
+                  {/* Desktop column headers */}
+                  <div className="hidden md:grid md:grid-cols-[auto_1fr_6rem_8rem_9rem_5rem_auto] md:gap-2 md:px-3 text-xs text-gray-500 font-medium">
+                    <div />
+                    <div>Descripción</div>
+                    <div>Monto (S/)</div>
+                    <div>Fecha</div>
+                    <div>Categoría</div>
+                    <div className="text-right">Total</div>
+                    <div />
+                  </div>
+
+                  {(isCategoryMode ? rows.filter((r) => !r.categoryId && !deletedIds.includes(r.id)) : rows.filter((r) => !deletedIds.includes(r.id))).map((row) => (
+                    <div key={row.id} className={`rounded-xl border transition-all
+                      flex flex-col p-4 gap-3
+                      md:grid md:grid-cols-[auto_1fr_6rem_8rem_9rem_5rem_auto] md:items-center md:gap-2 md:p-2.5 md:rounded-lg
+                      ${isCategoryMode
+                        ? categorySelectedIds.includes(row.id)
+                          ? 'bg-gray-800 border-yellow-500'
+                          : 'bg-gray-800 border-gray-700'
+                        : row.selected
+                          ? 'bg-gray-800 border-green-600'
+                          : 'bg-gray-800/50 border-gray-700 opacity-60'
+                      }`}>
+
+                      {/* Checkbox — desktop only (left col) */}
+                      <div className="hidden md:flex md:items-center md:justify-center">
+                        {isCategoryMode ? (
+                          <input type="checkbox" checked={categorySelectedIds.includes(row.id)} onChange={() => handleCategoryToggle(row.id)} className="accent-yellow-400 w-4 h-4" />
+                        ) : (
+                          <input type="checkbox" checked={row.selected} onChange={(e) => handleRowChange(row.id, 'selected', e.target.checked)} className="accent-green-500 w-4 h-4" />
+                        )}
                       </div>
 
                       {/* Descripción */}
                       <div>
-                        <label className="text-xs text-gray-400 mb-1 block">Descripción</label>
+                        <label className="text-xs text-gray-400 mb-1 block md:hidden">Descripción</label>
                         <Input
                           value={row.description}
                           onChange={(e) => handleRowChange(row.id, 'description', e.target.value)}
                           placeholder="Descripción"
-                          className="bg-gray-700 border-gray-600 text-white"
+                          className="bg-gray-700 border-gray-600 text-white text-sm"
                         />
                       </div>
 
-                      {/* Monto editable + Fecha */}
-                      <div className="grid grid-cols-2 gap-2">
+                      {/* Monto + Fecha — 2 cols on mobile, transparent on desktop */}
+                      <div className="grid grid-cols-2 gap-2 md:contents">
                         <div>
-                          <label className="text-xs text-gray-400 mb-1 block">Monto (S/)</label>
+                          <label className="text-xs text-gray-400 mb-1 block md:hidden">Monto (S/)</label>
                           <Input
                             type="number"
                             step="0.01"
                             value={row.amount}
                             onChange={(e) => handleRowChange(row.id, 'amount', e.target.value)}
                             placeholder="0.00"
-                            className="bg-gray-700 border-gray-600 text-white"
+                            className="bg-gray-700 border-gray-600 text-white text-sm w-full"
                           />
                         </div>
                         <div>
-                          <label className="text-xs text-gray-400 mb-1 block">Fecha</label>
+                          <label className="text-xs text-gray-400 mb-1 block md:hidden">Fecha</label>
                           <input
                             type="date"
                             value={row.date}
@@ -261,7 +390,7 @@ export function ImportExpensesPage() {
 
                       {/* Categoría */}
                       <div>
-                        <label className="text-xs text-gray-400 mb-1 block">Categoría</label>
+                        <label className="text-xs text-gray-400 mb-1 block md:hidden">Categoría</label>
                         <select
                           value={row.categoryId}
                           onChange={(e) => handleRowChange(row.id, 'categoryId', e.target.value)}
@@ -269,39 +398,127 @@ export function ImportExpensesPage() {
                         >
                           <option value="">Sin categoría</option>
                           {categories.map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {c.name}
-                            </option>
+                            <option key={c.id} value={c.id}>{c.name}</option>
                           ))}
                         </select>
+                      </div>
+
+                      {/* Total — desktop only */}
+                      <div className="hidden md:block text-right">
+                        <p className="text-green-400 font-bold text-sm whitespace-nowrap">
+                          S/ {parseFloat(row.amount || '0').toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                        </p>
+                      </div>
+
+                      {/* Delete — desktop only */}
+                      <div className="hidden md:flex md:justify-center">
+                        <button
+                          onClick={() => setDeletedIds((prev) => [...prev, row.id])}
+                          className="text-red-500 hover:text-red-400 transition-colors p-1"
+                          title="Eliminar"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      {/* Footer — mobile only */}
+                      <div className="flex items-center justify-between pt-1 border-t border-gray-700 md:hidden">
+                        {isCategoryMode ? (
+                          <input type="checkbox" checked={categorySelectedIds.includes(row.id)} onChange={() => handleCategoryToggle(row.id)} className="accent-yellow-400 w-5 h-5" />
+                        ) : (
+                          <input type="checkbox" checked={row.selected} onChange={(e) => handleRowChange(row.id, 'selected', e.target.checked)} className="accent-green-500 w-5 h-5" />
+                        )}
+                        <div className="flex items-center gap-3">
+                          <div className="text-right">
+                            <p className="text-green-400 font-bold text-xl">
+                              S/ {parseFloat(row.amount || '0').toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                            </p>
+                          </div>
+                          <button
+                            onClick={() => setDeletedIds((prev) => [...prev, row.id])}
+                            className="text-red-500 hover:text-red-400 transition-colors"
+                            title="Eliminar"
+                          >
+                            <Trash2 className="w-5 h-5" />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   ))}
                 </div>
+
+                {/* Deleted rows */}
+                {deletedIds.length > 0 && (
+                  <div>
+                    <button
+                      onClick={() => setShowDeleted((v) => !v)}
+                      className="flex items-center gap-2 text-xs text-gray-500 hover:text-gray-300 transition-colors py-1"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      {showDeleted ? 'Ocultar eliminados' : `Ver eliminados (${deletedIds.length})`}
+                    </button>
+
+                    {showDeleted && (
+                      <div className="mt-2 flex flex-col gap-2">
+                        {rows.filter((r) => deletedIds.includes(r.id)).map((row) => (
+                          <div key={row.id} className="flex items-center justify-between gap-3 rounded-lg border border-gray-700 bg-gray-800/40 px-4 py-2.5 opacity-50">
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm text-gray-400 truncate line-through">{row.description}</p>
+                              <p className="text-xs text-gray-500">
+                                S/ {parseFloat(row.amount || '0').toLocaleString('es-MX', { minimumFractionDigits: 2 })} · {row.date}
+                              </p>
+                            </div>
+                            <button
+                              onClick={() => handleRestoreRow(row.id)}
+                              className="flex-shrink-0 text-xs text-green-400 hover:text-green-300 flex items-center gap-1 transition-colors"
+                            >
+                              <RotateCcw className="w-3.5 h-3.5" />
+                              Restaurar
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </>
             )}
           </>
         )}
       </div>
 
+      <CreateCategoryDialog open={isCreateCategoryOpen} onOpenChange={setIsCreateCategoryOpen} />
+
       {/* Sticky save button */}
       {step === 'preview' && rows.length > 0 && (
         <div className="fixed bottom-0 left-0 right-0 bg-gray-900/95 backdrop-blur border-t border-gray-700 p-4">
           <div className="max-w-2xl mx-auto">
-            <Button
-              onClick={handleSave}
-              disabled={selectedCount === 0 || isSaving}
-              className="w-full bg-green-600 hover:bg-green-700 text-white h-12 text-base"
-            >
-              {isSaving ? (
-                <>
-                  <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                  Guardando...
-                </>
-              ) : (
-                `Guardar seleccionados (${selectedCount})`
-              )}
-            </Button>
+            {isCategoryMode ? (
+              <Button
+                onClick={handleBulkCategoryApply}
+                disabled={!bulkCategoryId || categorySelectedIds.length === 0}
+                className="w-full bg-yellow-500 hover:bg-yellow-400 text-black h-12 text-base font-semibold"
+              >
+                {categorySelectedIds.length > 0
+                  ? `Aplicar categoría a ${categorySelectedIds.length} gasto${categorySelectedIds.length !== 1 ? 's' : ''}`
+                  : 'Selecciona gastos para categorizar'}
+              </Button>
+            ) : (
+              <Button
+                onClick={handleSave}
+                disabled={selectedCount === 0 || isSaving}
+                className="w-full bg-green-600 hover:bg-green-700 text-white h-12 text-base"
+              >
+                {isSaving ? (
+                  <>
+                    <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                    Guardando...
+                  </>
+                ) : (
+                  `Guardar seleccionados (${selectedCount})`
+                )}
+              </Button>
+            )}
           </div>
         </div>
       )}

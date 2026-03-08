@@ -14,12 +14,17 @@ internal class ExpenseRepository(CobraBotProDbContext dbContext) : IExpenseRepos
     public async Task<Expense?> GetExpenseByIdAsync(int expenseId)
         => await dbContext.Expenses.FindAsync(expenseId);
 
-    public async Task<IEnumerable<Expense>> GetExpensesByUserAsync()
+    public async Task<IEnumerable<Expense>> GetExpensesByUserAsync(DateTime? startDate = null, DateTime? endDate = null)
     {
-        return await dbContext.Expenses
-            .Include(e => e.Category)
-            .OrderByDescending(e => e.Date)
-            .ToListAsync();
+        var query = dbContext.Expenses.Include(e => e.Category).AsQueryable();
+
+        if (startDate.HasValue)
+            query = query.Where(e => e.Date >= DateTime.SpecifyKind(startDate.Value, DateTimeKind.Utc));
+
+        if (endDate.HasValue)
+            query = query.Where(e => e.Date <= DateTime.SpecifyKind(endDate.Value.AddDays(1).AddTicks(-1), DateTimeKind.Utc));
+
+        return await query.OrderByDescending(e => e.Date).ToListAsync();
     }
 
     public async Task DeleteExpenseAsync(int expenseId)

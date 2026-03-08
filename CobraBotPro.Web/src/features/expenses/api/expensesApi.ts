@@ -1,12 +1,20 @@
 import { apiClient } from '../../../shared/api/apiClient'
-import type { BulkCreateExpenseItem, Expense, CreateExpenseDto, ExtractedExpense } from '../types'
+import type { BulkCreateExpenseItem, Expense, CreateExpenseDto, UpdateExpenseDto, ExtractedExpense } from '../types'
 
 export const expensesApi = {
-  getExpenses: (): Promise<Expense[]> =>
-    apiClient.get<Expense[]>('/expenses'),
+  getExpenses: (startDate?: string, endDate?: string): Promise<Expense[]> => {
+    const params = new URLSearchParams()
+    if (startDate) params.set('startDate', startDate)
+    if (endDate) params.set('endDate', endDate)
+    const qs = params.toString()
+    return apiClient.get<Expense[]>(qs ? `/expenses?${qs}` : '/expenses')
+  },
 
   createExpense: (data: CreateExpenseDto): Promise<{ expenseId: number }> =>
     apiClient.post<{ expenseId: number }>('/expenses', data),
+
+  updateExpense: (id: number, data: UpdateExpenseDto): Promise<void> =>
+    apiClient.put<void>(`/expenses/${id}`, data),
 
   deleteExpense: (id: number): Promise<void> =>
     apiClient.delete<void>(`/expenses/${id}`),

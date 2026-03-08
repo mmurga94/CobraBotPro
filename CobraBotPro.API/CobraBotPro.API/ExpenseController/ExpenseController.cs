@@ -5,6 +5,7 @@ using CobraBotPro.Application.ExpenseServices.BulkCreateExpenses.RequestAndHandl
 using CobraBotPro.Application.ExpenseServices.CreateExpense.Models;
 using CobraBotPro.Application.ExpenseServices.CreateExpense.RequestAndHandler;
 using CobraBotPro.Application.ExpenseServices.DeleteExpense.RequestAndHandler;
+using CobraBotPro.Application.ExpenseServices.UpdateExpense.RequestAndHandler;
 using CobraBotPro.Application.ExpenseServices.ExtractExpensesFromImage.Models;
 using CobraBotPro.Application.ExpenseServices.ExtractExpensesFromImage.RequestAndHandler;
 using CobraBotPro.Application.ExpenseServices.GetExpenses.Models;
@@ -21,9 +22,9 @@ namespace CobraBotPro.API.ExpenseController;
 public class ExpenseController(IMediator mediator) : ControllerBase
 {
     [HttpGet]
-    public async Task<IEnumerable<GetExpensesResponse>> GetExpenses()
+    public async Task<IEnumerable<GetExpensesResponse>> GetExpenses([FromQuery] DateTime? startDate, [FromQuery] DateTime? endDate)
     {
-        return await mediator.Send(new GetExpensesRequest());
+        return await mediator.Send(new GetExpensesRequest { StartDate = startDate, EndDate = endDate });
     }
 
     [HttpPost]
@@ -45,6 +46,24 @@ public class ExpenseController(IMediator mediator) : ControllerBase
         }
 
         return Created();
+    }
+
+    [HttpPut("{id}")]
+    public async Task<IActionResult> UpdateExpense(int id, [FromBody] UpdateExpenseDto dto)
+    {
+        var result = await mediator.Send(new UpdateExpenseRequest
+        {
+            ExpenseId = id,
+            Amount = dto.Amount,
+            Description = dto.Description,
+            Date = dto.Date,
+            CategoryId = dto.CategoryId,
+        });
+
+        if (result.IsFailure)
+            return result.GetErrorResponse();
+
+        return NoContent();
     }
 
     [HttpDelete("{id}")]
