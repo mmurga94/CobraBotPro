@@ -241,15 +241,13 @@ export function ImportExpensesPage() {
                       </label>
                     </div>
                     <div className="flex items-center gap-3">
-                      {categories.length > 0 && (
-                        <button
-                          onClick={() => setIsCategoryMode(true)}
-                          className="flex items-center gap-1.5 text-xs font-medium text-yellow-400 hover:text-yellow-300 transition-colors"
-                        >
-                          <Tag className="w-3.5 h-3.5" />
-                          Categorizar
-                        </button>
-                      )}
+                      <button
+                        onClick={() => setIsCategoryMode(true)}
+                        className="flex items-center gap-1.5 text-xs font-medium text-yellow-400 hover:text-yellow-300 transition-colors"
+                      >
+                        <Tag className="w-3.5 h-3.5" />
+                        Categorizar
+                      </button>
                     </div>
                   </div>
                 ) : (
