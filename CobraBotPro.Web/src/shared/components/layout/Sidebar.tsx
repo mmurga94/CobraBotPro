@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { Bot, Users, X, ChevronLeft, ChevronRight, DollarSign, CreditCard, Receipt, Tag } from 'lucide-react'
+import { Bot, Users, X, ChevronLeft, ChevronRight, DollarSign, CreditCard, Receipt, Tag, Settings } from 'lucide-react'
 import { UserInfo } from '../../../features/auth/components/UserInfo'
 import { LogoutButton } from '../../../features/auth/components/LogoutButton'
 import { useState } from 'react'
@@ -11,6 +11,7 @@ const navItems = [
   { to: '/subscription/manage', icon: CreditCard, label: 'Mi Suscripción' },
   { to: '/expenses', icon: Receipt, label: 'Mis Gastos' },
   { to: '/expenses/categories', icon: Tag, label: 'Categorías' },
+  { to: '/settings', icon: Settings, label: 'Configuración' },
 ]
 
 interface SidebarProps {

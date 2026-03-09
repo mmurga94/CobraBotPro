@@ -10,4 +10,5 @@ public class UpdateExpenseRequest : IRequest<CommandResponse<Unit>>
     public string Description { get; init; } = string.Empty;
     public DateTime Date { get; init; }
     public int? CategoryId { get; init; }
+    public string Currency { get; init; } = "PEN";
 }

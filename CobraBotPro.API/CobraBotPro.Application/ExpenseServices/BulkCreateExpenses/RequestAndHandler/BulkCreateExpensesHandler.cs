@@ -1,4 +1,5 @@
 using CobraBotPro.Domain.Entities;
+using CobraBotPro.Domain.Enums;
 using CobraBotPro.Domain.RepositoryInterfaces;
 using MediatR;
 
@@ -11,7 +12,8 @@ public class BulkCreateExpensesHandler(IExpenseRepository expenseRepository, IUn
     {
         foreach (var item in request.Expenses)
         {
-            Expense expense = Expense.Create(item.Amount, item.Description, item.Date, item.CategoryId);
+            var currency = Enum.TryParse<Currency>(item.Currency, true, out var parsed) ? parsed : Currency.PEN;
+            Expense expense = Expense.Create(item.Amount, item.Description, item.Date, item.CategoryId, currency);
             await expenseRepository.CreateExpenseAsync(expense);
         }
 

@@ -1,3 +1,7 @@
+export type Currency = string
+
+export { currencySymbol } from '../../settings/types'
+
 export interface Expense {
   id: number
   amount: number
@@ -6,6 +10,7 @@ export interface Expense {
   categoryId?: number
   categoryName?: string
   categoryColor?: string
+  currency: Currency
 }
 
 export interface CreateExpenseDto {
@@ -13,6 +18,7 @@ export interface CreateExpenseDto {
   description: string
   date: string
   categoryId?: number
+  currency: Currency
 }
 
 export interface UpdateExpenseDto {
@@ -20,6 +26,7 @@ export interface UpdateExpenseDto {
   description: string
   date: string
   categoryId?: number
+  currency: Currency
 }
 
 export interface ExpenseCategory {
@@ -43,6 +50,7 @@ export interface ExtractedExpense {
   description: string
   amount: number
   date: string
+  currency: Currency
 }
 
 export interface BulkCreateExpenseItem {
@@ -50,6 +58,7 @@ export interface BulkCreateExpenseItem {
   amount: number
   date: string
   categoryId?: number
+  currency: Currency
 }
 
 export interface EditableExpenseRow {
@@ -58,5 +67,6 @@ export interface EditableExpenseRow {
   amount: string
   date: string
   categoryId: string
+  currency: Currency
   selected: boolean
 }

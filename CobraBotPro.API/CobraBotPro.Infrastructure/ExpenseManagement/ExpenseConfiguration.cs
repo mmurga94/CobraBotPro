@@ -28,6 +28,11 @@ internal class ExpenseConfiguration : IEntityTypeConfiguration<Expense>
         builder.Property(e => e.Date)
             .IsRequired();
 
+        builder.Property(e => e.Currency)
+            .HasConversion<string>()
+            .HasMaxLength(3)
+            .HasDefaultValue(Domain.Enums.Currency.PEN);
+
         builder.HasIndex(e => e.UserId);
         builder.HasIndex(e => e.Date);
     }

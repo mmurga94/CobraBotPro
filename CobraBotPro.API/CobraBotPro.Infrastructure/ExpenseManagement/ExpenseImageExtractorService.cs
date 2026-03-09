@@ -10,7 +10,7 @@ internal class ExpenseImageExtractorService(OpenAIClient client) : IExpenseImage
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    public async Task<IEnumerable<ExtractedExpenseItem>> ExtractAsync(Stream imageStream, string contentType)
+    public async Task<IEnumerable<ExtractedExpenseItem>> ExtractAsync(Stream imageStream, string contentType, string localCurrency = "PEN")
     {
         var imageData = await BinaryData.FromStreamAsync(imageStream);
 
@@ -22,7 +22,12 @@ internal class ExpenseImageExtractorService(OpenAIClient client) : IExpenseImage
                 Eres un extractor de movimientos bancarios desde imágenes.
                 Extrae todos los movimientos o gastos que aparecen en la imagen.
                 Devuelve ÚNICAMENTE un JSON array con el siguiente formato, sin markdown ni texto extra:
-                [{"description":"descripción del movimiento","amount":99.99,"date":"YYYY-MM-DD"}]
+                [{"description":"descripción del movimiento","amount":99.99,"date":"YYYY-MM-DD","currency":"{{localCurrency}}"}]
+                La moneda local del usuario es {{localCurrency}}.
+                Usa "USD" solo si ves explícitamente "USD", "US$", "DOLLAR" o "DÓLAR".
+                Para cualquier otro símbolo "$" sin contexto claro de dólar americano, usa "{{localCurrency}}".
+                Si ves el símbolo propio de {{localCurrency}} (S/ para PEN, R$ para BRL, etc.), usa "{{localCurrency}}".
+                Si no puedes determinar la moneda, usa "{{localCurrency}}".
                 Si el año no aparece en la imagen, usa {{DateTime.Now.Year}}.
                 Si no hay movimientos claros, devuelve un array vacío: []
                 """),
@@ -37,7 +42,7 @@ internal class ExpenseImageExtractorService(OpenAIClient client) : IExpenseImage
         var json = response.Content[0].Text;
         var items = JsonSerializer.Deserialize<List<ExtractedExpenseItemRaw>>(json, JsonOptions) ?? [];
 
-        return items.Select(i => new ExtractedExpenseItem(i.Description, Math.Abs(i.Amount), ParseDate(i.Date)));
+        return items.Select(i => new ExtractedExpenseItem(i.Description, Math.Abs(i.Amount), ParseDate(i.Date), i.Currency ?? localCurrency));
     }
 
     private static DateTime ParseDate(string date)
@@ -47,5 +52,5 @@ internal class ExpenseImageExtractorService(OpenAIClient client) : IExpenseImage
         return DateTime.Now;
     }
 
-    private record ExtractedExpenseItemRaw(string Description, decimal Amount, string Date);
+    private record ExtractedExpenseItemRaw(string Description, decimal Amount, string Date, string? Currency);
 }

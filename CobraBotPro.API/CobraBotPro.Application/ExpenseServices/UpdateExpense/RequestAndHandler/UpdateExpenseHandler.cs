@@ -1,5 +1,6 @@
 using CobraBotPro.Application.Common;
 using CobraBotPro.Application.Enums;
+using CobraBotPro.Domain.Enums;
 using CobraBotPro.Domain.RepositoryInterfaces;
 using MediatR;
 
@@ -14,7 +15,8 @@ internal class UpdateExpenseHandler(IExpenseRepository expenseRepository, IUnitO
         if (expense is null)
             return CommandResponse.Failure<Unit>("Gasto no encontrado.", ErrorType.NotFound);
 
-        expense.Update(request.Amount, request.Description, request.Date, request.CategoryId);
+        var currency = Enum.TryParse<Currency>(request.Currency, true, out var parsed) ? parsed : Currency.PEN;
+        expense.Update(request.Amount, request.Description, request.Date, request.CategoryId, currency);
         await unitOfWork.SaveChangesAsync();
         return CommandResponse.Success(Unit.Value);
     }

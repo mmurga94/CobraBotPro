@@ -10,6 +10,7 @@ using CobraBotPro.Application.ExpenseServices.ExtractExpensesFromImage.Models;
 using CobraBotPro.Application.ExpenseServices.ExtractExpensesFromImage.RequestAndHandler;
 using CobraBotPro.Application.ExpenseServices.GetExpenses.Models;
 using CobraBotPro.Application.ExpenseServices.GetExpenses.RequestAndHandler;
+using CobraBotPro.Domain.RepositoryInterfaces;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -19,7 +20,7 @@ namespace CobraBotPro.API.ExpenseController;
 [Route("api/expenses")]
 [ApiController]
 [Authorize]
-public class ExpenseController(IMediator mediator) : ControllerBase
+public class ExpenseController(IMediator mediator, IUserSettingsRepository userSettingsRepository) : ControllerBase
 {
     [HttpGet]
     public async Task<IEnumerable<GetExpensesResponse>> GetExpenses([FromQuery] DateTime? startDate, [FromQuery] DateTime? endDate)
@@ -36,6 +37,7 @@ public class ExpenseController(IMediator mediator) : ControllerBase
             Description = dto.Description,
             Date = dto.Date,
             CategoryId = dto.CategoryId,
+            Currency = dto.Currency,
         };
 
         CommandResponse<CreateExpenseResponse> result = await mediator.Send(request);
@@ -58,6 +60,7 @@ public class ExpenseController(IMediator mediator) : ControllerBase
             Description = dto.Description,
             Date = dto.Date,
             CategoryId = dto.CategoryId,
+            Currency = dto.Currency,
         });
 
         if (result.IsFailure)
@@ -82,11 +85,15 @@ public class ExpenseController(IMediator mediator) : ControllerBase
     [HttpPost("extract-from-image")]
     public async Task<IEnumerable<ExtractedExpenseItemResponse>> ExtractFromImage(IFormFile image)
     {
+        var settings = await userSettingsRepository.GetByUserIdAsync();
+        var localCurrency = settings?.LocalCurrency.ToString() ?? "PEN";
+
         using var stream = image.OpenReadStream();
         return await mediator.Send(new ExtractExpensesFromImageRequest
         {
             ImageStream = stream,
             ContentType = image.ContentType,
+            LocalCurrency = localCurrency,
         });
     }
 
@@ -95,7 +102,7 @@ public class ExpenseController(IMediator mediator) : ControllerBase
     {
         await mediator.Send(new BulkCreateExpensesRequest
         {
-            Expenses = dto.Expenses.Select(e => new BulkExpenseItem(e.Amount, e.Description, e.Date, e.CategoryId)),
+            Expenses = dto.Expenses.Select(e => new BulkExpenseItem(e.Amount, e.Description, e.Date, e.CategoryId, e.Currency)),
         });
 
         return Created();

@@ -1,4 +1,5 @@
 import { useContext, useState } from 'react'
+import { useAtomValue } from 'jotai'
 import { Dialog } from '../../../shared/components/ui/dialog'
 import { Button } from '../../../shared/components/ui/button'
 import { Input } from '../../../shared/components/ui/input'
@@ -6,7 +7,9 @@ import { Label } from '../../../shared/components/ui/label'
 import { useUpdateExpense } from '../hooks/useUpdateExpense'
 import { useCategories } from '../hooks/useCategories'
 import { AlertContext } from '../../../app/providers/AlertProvider'
-import type { Expense } from '../types'
+import { localCurrencyAtom } from '../../settings/atoms/settingsAtom'
+import { SUPPORTED_CURRENCIES } from '../../settings/types'
+import type { Currency, Expense } from '../types'
 
 interface EditExpenseDialogProps {
   expense: Expense
@@ -18,11 +21,14 @@ export function EditExpenseDialog({ expense, open, onOpenChange }: EditExpenseDi
   const { mutateAsync, isPending } = useUpdateExpense()
   const { data: categories = [] } = useCategories()
   const alertContext = useContext(AlertContext)
+  const localCurrency = useAtomValue(localCurrencyAtom)
+  const localInfo = SUPPORTED_CURRENCIES.find((c) => c.code === localCurrency)
 
   const [amount, setAmount] = useState(String(expense.amount))
   const [description, setDescription] = useState(expense.description)
   const [date, setDate] = useState(expense.date.split('T')[0])
   const [categoryId, setCategoryId] = useState<string>(expense.categoryId ? String(expense.categoryId) : '')
+  const [currency, setCurrency] = useState<Currency>(expense.currency ?? 'PEN')
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -34,6 +40,7 @@ export function EditExpenseDialog({ expense, open, onOpenChange }: EditExpenseDi
           description,
           date: new Date(date).toISOString(),
           categoryId: categoryId ? parseInt(categoryId) : undefined,
+          currency,
         },
       })
       alertContext?.showAlert({
@@ -56,17 +63,35 @@ export function EditExpenseDialog({ expense, open, onOpenChange }: EditExpenseDi
       <form onSubmit={handleSubmit} className="mt-4 space-y-4">
         <div className="space-y-1">
           <Label htmlFor="edit-amount">Monto</Label>
-          <Input
-            id="edit-amount"
-            type="number"
-            step="0.01"
-            min="0.01"
-            placeholder="0.00"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            required
-            className="bg-gray-700 border-gray-600 text-white"
-          />
+          <div className="flex gap-2">
+            <div className="flex rounded-md border border-gray-600 overflow-hidden flex-shrink-0">
+              <button
+                type="button"
+                onClick={() => setCurrency(localCurrency)}
+                className={`px-3 py-2 text-sm font-medium transition-colors ${currency === localCurrency ? 'bg-yellow-500 text-black' : 'bg-gray-700 text-gray-400 hover:bg-gray-600'}`}
+              >
+                {localInfo?.symbol} {localInfo?.name ?? localCurrency}
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrency('USD')}
+                className={`px-3 py-2 text-sm font-medium transition-colors ${currency === 'USD' ? 'bg-yellow-500 text-black' : 'bg-gray-700 text-gray-400 hover:bg-gray-600'}`}
+              >
+                $ Dólares
+              </button>
+            </div>
+            <Input
+              id="edit-amount"
+              type="number"
+              step="0.01"
+              min="0.01"
+              placeholder="0.00"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              required
+              className="bg-gray-700 border-gray-600 text-white"
+            />
+          </div>
         </div>
 
         <div className="space-y-1">

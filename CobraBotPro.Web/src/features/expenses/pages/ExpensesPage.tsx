@@ -59,7 +59,9 @@ export function ExpensesPage() {
     )
   })()
 
-  const filteredTotal = filteredExpenses.reduce((sum, e) => sum + Number(e.amount), 0)
+  const filteredTotalPEN = filteredExpenses.filter(e => (e.currency ?? 'PEN') === 'PEN').reduce((sum, e) => sum + Number(e.amount), 0)
+  const filteredTotalUSD = filteredExpenses.filter(e => e.currency === 'USD').reduce((sum, e) => sum + Number(e.amount), 0)
+  const hasBothCurrencies = filteredTotalPEN > 0 && filteredTotalUSD > 0
 
   const categoryTotals = Object.values(
     (expenses ?? []).reduce<Record<string, { name: string; color: string; total: number }>>(
@@ -160,9 +162,26 @@ export function ExpensesPage() {
           <p className="text-gray-400 text-sm">
             {startDate} — {endDate}
           </p>
-          <p className="text-4xl font-bold text-green-400 mt-1">
-            ${filteredTotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-          </p>
+          {hasBothCurrencies ? (
+            <div className="flex gap-6 mt-1">
+              <div>
+                <p className="text-3xl font-bold text-green-400">
+                  S/{filteredTotalPEN.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                </p>
+                <p className="text-gray-500 text-xs mt-0.5">Soles</p>
+              </div>
+              <div>
+                <p className="text-3xl font-bold text-green-400">
+                  ${filteredTotalUSD.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                </p>
+                <p className="text-gray-500 text-xs mt-0.5">Dólares</p>
+              </div>
+            </div>
+          ) : (
+            <p className="text-4xl font-bold text-green-400 mt-1">
+              {filteredTotalUSD > 0 ? '$' : 'S/'}{(filteredTotalUSD > 0 ? filteredTotalUSD : filteredTotalPEN).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+            </p>
+          )}
           <p className="text-gray-400 text-sm mt-1">Total del período</p>
         </div>
 
@@ -263,7 +282,7 @@ export function ExpensesPage() {
                   <span className="font-medium text-white">{cat.name}</span>
                 </div>
                 <span className="text-sm font-semibold text-green-400">
-                  ${cat.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                  S/{cat.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
                 </span>
               </div>
             ))}

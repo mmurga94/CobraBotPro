@@ -13,6 +13,7 @@ using CobraBotPro.Infrastructure.SubscriptionManagement;
 using CobraBotPro.Infrastructure.UnitOfWorkManagement;
 using CobraBotPro.Infrastructure.ExpenseManagement;
 using CobraBotPro.Infrastructure.UserUsageManagement;
+using CobraBotPro.Infrastructure.UserSettingsManagement;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,6 +36,7 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<IPaymentRepository, PaymentRepository>();
         services.AddScoped<ISubscriptionRepository, SubscriptionRepository>();
         services.AddScoped<IUserUsageRepository, UserUsageRepository>();
+        services.AddScoped<IUserSettingsRepository, UserSettingsRepository>();
         services.AddScoped<IExpenseRepository, ExpenseRepository>();
         services.AddScoped<IExpenseCategoryRepository, ExpenseCategoryRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();

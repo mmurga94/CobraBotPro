@@ -1,4 +1,5 @@
 import { useContext, useRef, useState } from 'react'
+import { useAtomValue } from 'jotai'
 import { useNavigate } from 'react-router-dom'
 import { Camera, Loader2, ArrowLeft, Tag, Trash2, RotateCcw } from 'lucide-react'
 import { Button } from '../../../shared/components/ui/button'
@@ -8,10 +9,14 @@ import { useBulkCreateExpenses } from '../hooks/useBulkCreateExpenses'
 import { useCategories } from '../hooks/useCategories'
 import { AlertContext } from '../../../app/providers/AlertProvider'
 import { CreateCategoryDialog } from '../components/CreateCategoryDialog'
+import { localCurrencyAtom } from '../../settings/atoms/settingsAtom'
+import { SUPPORTED_CURRENCIES, currencySymbol } from '../../settings/types'
 import type { BulkCreateExpenseItem, EditableExpenseRow } from '../types'
 
 export function ImportExpensesPage() {
   const navigate = useNavigate()
+  const localCurrency = useAtomValue(localCurrencyAtom)
+  const localInfo = SUPPORTED_CURRENCIES.find((c) => c.code === localCurrency)
   const [step, setStep] = useState<'upload' | 'preview'>('upload')
   const [imageFile, setImageFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
@@ -47,6 +52,7 @@ export function ImportExpensesPage() {
           amount: item.amount.toString(),
           date: item.date.split('T')[0],
           categoryId: '',
+          currency: item.currency ?? localCurrency,
           selected: true,
         }))
       )
@@ -77,6 +83,7 @@ export function ImportExpensesPage() {
       amount: parseFloat(r.amount),
       date: new Date(r.date).toISOString(),
       categoryId: r.categoryId ? parseInt(r.categoryId) : undefined,
+      currency: r.currency,
     }))
 
     try {
@@ -322,11 +329,12 @@ export function ImportExpensesPage() {
                 {/* Cards */}
                 <div className="flex flex-col gap-2">
                   {/* Desktop column headers */}
-                  <div className="hidden md:grid md:grid-cols-[auto_1fr_6rem_8rem_9rem_5rem_auto] md:gap-2 md:px-3 text-xs text-gray-500 font-medium">
+                  <div className="hidden md:grid md:grid-cols-[auto_1fr_6rem_8rem_7rem_9rem_5rem_auto] md:gap-2 md:px-3 text-xs text-gray-500 font-medium">
                     <div />
                     <div>Descripción</div>
-                    <div>Monto (S/)</div>
+                    <div>Monto</div>
                     <div>Fecha</div>
+                    <div>Moneda</div>
                     <div>Categoría</div>
                     <div className="text-right">Total</div>
                     <div />
@@ -335,7 +343,7 @@ export function ImportExpensesPage() {
                   {(isCategoryMode ? rows.filter((r) => !r.categoryId && !deletedIds.includes(r.id)) : rows.filter((r) => !deletedIds.includes(r.id))).map((row) => (
                     <div key={row.id} className={`rounded-xl border transition-all
                       flex flex-col p-4 gap-3
-                      md:grid md:grid-cols-[auto_1fr_6rem_8rem_9rem_5rem_auto] md:items-center md:gap-2 md:p-2.5 md:rounded-lg
+                      md:grid md:grid-cols-[auto_1fr_6rem_8rem_7rem_9rem_5rem_auto] md:items-center md:gap-2 md:p-2.5 md:rounded-lg
                       ${isCategoryMode
                         ? categorySelectedIds.includes(row.id)
                           ? 'bg-gray-800 border-yellow-500'
@@ -368,7 +376,7 @@ export function ImportExpensesPage() {
                       {/* Monto + Fecha — 2 cols on mobile, transparent on desktop */}
                       <div className="grid grid-cols-2 gap-2 md:contents">
                         <div>
-                          <label className="text-xs text-gray-400 mb-1 block md:hidden">Monto (S/)</label>
+                          <label className="text-xs text-gray-400 mb-1 block md:hidden">Monto</label>
                           <Input
                             type="number"
                             step="0.01"
@@ -386,6 +394,27 @@ export function ImportExpensesPage() {
                             onChange={(e) => handleRowChange(row.id, 'date', e.target.value)}
                             className="w-full bg-gray-700 border border-gray-600 text-white text-sm rounded-md px-2 py-2 focus:outline-none focus:ring-2 focus:ring-green-500"
                           />
+                        </div>
+                      </div>
+
+                      {/* Moneda */}
+                      <div>
+                        <label className="text-xs text-gray-400 mb-1 block md:hidden">Moneda</label>
+                        <div className="flex rounded-md border border-gray-600 overflow-hidden">
+                          <button
+                            type="button"
+                            onClick={() => handleRowChange(row.id, 'currency', localCurrency)}
+                            className={`flex-1 px-2 py-1.5 text-xs font-medium transition-colors ${row.currency === localCurrency ? 'bg-green-600 text-white' : 'bg-gray-700 text-gray-400 hover:bg-gray-600'}`}
+                          >
+                            {localInfo?.symbol ?? localCurrency}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleRowChange(row.id, 'currency', 'USD')}
+                            className={`flex-1 px-2 py-1.5 text-xs font-medium transition-colors ${row.currency === 'USD' ? 'bg-green-600 text-white' : 'bg-gray-700 text-gray-400 hover:bg-gray-600'}`}
+                          >
+                            $
+                          </button>
                         </div>
                       </div>
 
@@ -407,7 +436,7 @@ export function ImportExpensesPage() {
                       {/* Total — desktop only */}
                       <div className="hidden md:block text-right">
                         <p className="text-green-400 font-bold text-sm whitespace-nowrap">
-                          S/ {parseFloat(row.amount || '0').toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                          {currencySymbol(row.currency)}{parseFloat(row.amount || '0').toLocaleString('es-MX', { minimumFractionDigits: 2 })}
                         </p>
                       </div>
 
@@ -435,7 +464,7 @@ export function ImportExpensesPage() {
                         <div className="flex items-center gap-3">
                           <div className="text-right">
                             <p className="text-green-400 font-bold text-xl">
-                              S/ {parseFloat(row.amount || '0').toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                              {currencySymbol(row.currency)}{parseFloat(row.amount || '0').toLocaleString('es-MX', { minimumFractionDigits: 2 })}
                             </p>
                           </div>
                           <button
@@ -472,7 +501,7 @@ export function ImportExpensesPage() {
                             <div className="flex-1 min-w-0">
                               <p className="text-sm text-gray-400 truncate line-through">{row.description}</p>
                               <p className="text-xs text-gray-500">
-                                S/ {parseFloat(row.amount || '0').toLocaleString('es-MX', { minimumFractionDigits: 2 })} · {row.date}
+                                {currencySymbol(row.currency)}{parseFloat(row.amount || '0').toLocaleString('es-MX', { minimumFractionDigits: 2 })} · {row.date}
                               </p>
                             </div>
                             <button

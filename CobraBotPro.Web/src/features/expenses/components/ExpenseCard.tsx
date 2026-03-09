@@ -4,6 +4,7 @@ import { Button } from '../../../shared/components/ui/button'
 import { useDeleteExpense } from '../hooks/useDeleteExpense'
 import { EditExpenseDialog } from './EditExpenseDialog'
 import type { Expense } from '../types'
+import { currencySymbol } from '../types'
 
 interface ExpenseCardProps {
   expense: Expense
@@ -32,7 +33,7 @@ export function ExpenseCard({ expense }: ExpenseCardProps) {
     <div className="bg-gray-800 border border-gray-700 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center gap-3">
       <div className="flex-1 min-w-0">
         <p className="text-2xl font-bold text-green-400">
-          ${expense.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+          {currencySymbol(expense.currency)}{expense.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
         </p>
         <p className="text-white font-medium truncate mt-1">{expense.description}</p>
         <p className="text-gray-400 text-sm mt-1">{formattedDate}</p>

@@ -1,6 +1,7 @@
 using CobraBotPro.Application.Common;
 using CobraBotPro.Application.ExpenseServices.CreateExpense.Models;
 using CobraBotPro.Domain.Entities;
+using CobraBotPro.Domain.Enums;
 using CobraBotPro.Domain.RepositoryInterfaces;
 using MediatR;
 
@@ -11,7 +12,8 @@ public class CreateExpenseHandler(IExpenseRepository expenseRepository, IUnitOfW
 {
     public async Task<CommandResponse<CreateExpenseResponse>> Handle(CreateExpenseRequest request, CancellationToken cancellationToken)
     {
-        Expense expense = Expense.Create(request.Amount, request.Description, request.Date, request.CategoryId);
+        var currency = Enum.TryParse<Currency>(request.Currency, true, out var parsed) ? parsed : Currency.PEN;
+        Expense expense = Expense.Create(request.Amount, request.Description, request.Date, request.CategoryId, currency);
         Expense created = await expenseRepository.CreateExpenseAsync(expense);
         await unitOfWork.SaveChangesAsync();
 

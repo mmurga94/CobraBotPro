@@ -7,4 +7,5 @@ public class ExtractExpensesFromImageRequest : IRequest<IEnumerable<ExtractedExp
 {
     public required Stream ImageStream { get; init; }
     public required string ContentType { get; init; }
+    public string LocalCurrency { get; init; } = "PEN";
 }

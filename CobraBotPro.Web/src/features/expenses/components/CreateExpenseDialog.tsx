@@ -1,4 +1,5 @@
 import { useContext, useState } from 'react'
+import { useAtomValue } from 'jotai'
 import { Dialog } from '../../../shared/components/ui/dialog'
 import { Button } from '../../../shared/components/ui/button'
 import { Input } from '../../../shared/components/ui/input'
@@ -6,6 +7,9 @@ import { Label } from '../../../shared/components/ui/label'
 import { useCreateExpense } from '../hooks/useCreateExpense'
 import { useCategories } from '../hooks/useCategories'
 import { AlertContext } from '../../../app/providers/AlertProvider'
+import { localCurrencyAtom } from '../../settings/atoms/settingsAtom'
+import { SUPPORTED_CURRENCIES, currencySymbol } from '../../settings/types'
+import type { Currency } from '../types'
 
 interface CreateExpenseDialogProps {
   open: boolean
@@ -20,11 +24,14 @@ export function CreateExpenseDialog({ open, onOpenChange }: CreateExpenseDialogP
   const { mutateAsync, isPending } = useCreateExpense()
   const { data: categories = [] } = useCategories()
   const alertContext = useContext(AlertContext)
+  const localCurrency = useAtomValue(localCurrencyAtom)
+  const localInfo = SUPPORTED_CURRENCIES.find((c) => c.code === localCurrency)
 
   const [amount, setAmount] = useState('')
   const [description, setDescription] = useState('')
   const [date, setDate] = useState(todayISODate())
   const [categoryId, setCategoryId] = useState<string>('')
+  const [currency, setCurrency] = useState<Currency>(localCurrency)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -34,16 +41,18 @@ export function CreateExpenseDialog({ open, onOpenChange }: CreateExpenseDialogP
         description,
         date: new Date(date).toISOString(),
         categoryId: categoryId ? parseInt(categoryId) : undefined,
+        currency,
       })
       alertContext?.showAlert({
         variant: 'success',
         title: 'Gasto registrado',
-        description: `"${description}" por $${amount}`,
+        description: `"${description}" por ${currencySymbol(currency)}${amount}`,
       })
       setAmount('')
       setDescription('')
       setDate(todayISODate())
       setCategoryId('')
+      setCurrency(localCurrency)
       onOpenChange(false)
     } catch (error) {
       alertContext?.showAlert({
@@ -59,17 +68,35 @@ export function CreateExpenseDialog({ open, onOpenChange }: CreateExpenseDialogP
       <form onSubmit={handleSubmit} className="mt-4 space-y-4">
         <div className="space-y-1">
           <Label htmlFor="amount">Monto</Label>
-          <Input
-            id="amount"
-            type="number"
-            step="0.01"
-            min="0.01"
-            placeholder="0.00"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            required
-            className="bg-gray-700 border-gray-600 text-white"
-          />
+          <div className="flex gap-2">
+            <div className="flex rounded-md border border-gray-600 overflow-hidden flex-shrink-0">
+              <button
+                type="button"
+                onClick={() => setCurrency(localCurrency)}
+                className={`px-3 py-2 text-sm font-medium transition-colors ${currency === localCurrency ? 'bg-green-600 text-white' : 'bg-gray-700 text-gray-400 hover:bg-gray-600'}`}
+              >
+                {localInfo?.symbol} {localInfo?.name ?? localCurrency}
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrency('USD')}
+                className={`px-3 py-2 text-sm font-medium transition-colors ${currency === 'USD' ? 'bg-green-600 text-white' : 'bg-gray-700 text-gray-400 hover:bg-gray-600'}`}
+              >
+                $ Dólares
+              </button>
+            </div>
+            <Input
+              id="amount"
+              type="number"
+              step="0.01"
+              min="0.01"
+              placeholder="0.00"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              required
+              className="bg-gray-700 border-gray-600 text-white"
+            />
+          </div>
         </div>
 
         <div className="space-y-1">

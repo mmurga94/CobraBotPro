@@ -9,6 +9,7 @@ import { SubscriptionSuccessPage, SubscriptionManagePage } from '../../features/
 import { ExpensesPage } from '../../features/expenses/pages/ExpensesPage'
 import { ExpenseCategoriesPage } from '../../features/expenses/pages/ExpenseCategoriesPage'
 import { ImportExpensesPage } from '../../features/expenses/pages/ImportExpensesPage'
+import { SettingsPage } from '../../features/settings/pages/SettingsPage'
 import { Layout } from '../../shared/components/layout/Layout'
 
 export const AppRouter = () => {
@@ -113,6 +114,17 @@ export const AppRouter = () => {
             <AuthGuard>
               <Layout>
                 <ExpenseCategoriesPage />
+              </Layout>
+            </AuthGuard>
+          }
+        />
+
+        <Route
+          path="/settings"
+          element={
+            <AuthGuard>
+              <Layout>
+                <SettingsPage />
               </Layout>
             </AuthGuard>
           }

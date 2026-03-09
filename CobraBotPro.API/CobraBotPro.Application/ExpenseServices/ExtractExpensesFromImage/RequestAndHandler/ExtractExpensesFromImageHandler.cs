@@ -9,13 +9,14 @@ public class ExtractExpensesFromImageHandler(IExpenseImageExtractorService extra
 {
     public async Task<IEnumerable<ExtractedExpenseItemResponse>> Handle(ExtractExpensesFromImageRequest request, CancellationToken cancellationToken)
     {
-        var items = await extractorService.ExtractAsync(request.ImageStream, request.ContentType);
+        var items = await extractorService.ExtractAsync(request.ImageStream, request.ContentType, request.LocalCurrency);
 
         return items.Select(i => new ExtractedExpenseItemResponse
         {
             Description = i.Description,
             Amount = i.Amount,
             Date = i.Date,
+            Currency = i.Currency,
         });
     }
 }

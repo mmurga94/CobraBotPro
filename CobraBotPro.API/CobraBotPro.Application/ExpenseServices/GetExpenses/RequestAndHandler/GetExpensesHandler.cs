@@ -21,6 +21,7 @@ public class GetExpensesHandler(IExpenseRepository expenseRepository)
             CategoryId = e.CategoryId,
             CategoryName = e.Category?.Name,
             CategoryColor = e.Category?.Color,
+            Currency = e.Currency.ToString(),
         });
     }
 }

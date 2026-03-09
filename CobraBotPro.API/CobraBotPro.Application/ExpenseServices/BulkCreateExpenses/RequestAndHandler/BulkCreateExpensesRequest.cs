@@ -7,4 +7,4 @@ public class BulkCreateExpensesRequest : IRequest<Unit>
     public IEnumerable<BulkExpenseItem> Expenses { get; init; } = [];
 }
 
-public record BulkExpenseItem(decimal Amount, string Description, DateTime Date, int? CategoryId);
+public record BulkExpenseItem(decimal Amount, string Description, DateTime Date, int? CategoryId, string Currency = "PEN");

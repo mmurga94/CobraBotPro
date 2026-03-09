@@ -27,7 +27,10 @@
       "Bash(/usr/bin/dotnet build:*)",
       "Bash(\"/mnt/c/Program Files/dotnet/dotnet.exe\" build:*)",
       "Bash(cmd.exe:*)",
-      "Bash(/usr/share/dotnet/dotnet build:*)"
+      "Bash(/usr/share/dotnet/dotnet build:*)",
+      "Bash(export:*)",
+      "Bash(\"/mnt/c/Program Files/dotnet/dotnet.exe\" ef:*)",
+      "Bash(xargs:*)"
     ],
     "deny": []
   }

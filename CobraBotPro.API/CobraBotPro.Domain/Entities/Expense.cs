@@ -1,4 +1,5 @@
 using CobraBotPro.Domain.Common;
+using CobraBotPro.Domain.Enums;
 
 namespace CobraBotPro.Domain.Entities;
 
@@ -20,14 +21,17 @@ public class Expense : IHasUserId
 
     public ExpenseCategory? Category { get; set; }
 
-    public static Expense Create(decimal amount, string description, DateTime date, int? categoryId = null)
-        => new() { Amount = amount, Description = description, Date = date, CategoryId = categoryId };
+    public Currency Currency { get; private set; } = Currency.PEN;
 
-    public void Update(decimal amount, string description, DateTime date, int? categoryId)
+    public static Expense Create(decimal amount, string description, DateTime date, int? categoryId = null, Currency currency = Currency.PEN)
+        => new() { Amount = amount, Description = description, Date = date, CategoryId = categoryId, Currency = currency };
+
+    public void Update(decimal amount, string description, DateTime date, int? categoryId, Currency currency)
     {
         Amount = amount;
         Description = description;
         Date = date;
         CategoryId = categoryId;
+        Currency = currency;
     }
 }
