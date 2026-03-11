@@ -38,6 +38,7 @@ public class ExpenseController(IMediator mediator, IUserSettingsRepository userS
             Date = dto.Date,
             CategoryId = dto.CategoryId,
             Currency = dto.Currency,
+            Detail = dto.Detail,
         };
 
         CommandResponse<CreateExpenseResponse> result = await mediator.Send(request);
@@ -61,6 +62,7 @@ public class ExpenseController(IMediator mediator, IUserSettingsRepository userS
             Date = dto.Date,
             CategoryId = dto.CategoryId,
             Currency = dto.Currency,
+            Detail = dto.Detail,
         });
 
         if (result.IsFailure)
@@ -102,7 +104,7 @@ public class ExpenseController(IMediator mediator, IUserSettingsRepository userS
     {
         await mediator.Send(new BulkCreateExpensesRequest
         {
-            Expenses = dto.Expenses.Select(e => new BulkExpenseItem(e.Amount, e.Description, e.Date, e.CategoryId, e.Currency)),
+            Expenses = dto.Expenses.Select(e => new BulkExpenseItem(e.Amount, e.Description, e.Date, e.CategoryId, e.Currency, e.Detail)),
         });
 
         return Created();

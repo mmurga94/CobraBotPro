@@ -11,4 +11,5 @@ public class CreateExpenseRequest : IRequest<CommandResponse<CreateExpenseRespon
     public DateTime Date { get; init; }
     public int? CategoryId { get; init; }
     public string Currency { get; init; } = "PEN";
+    public string? Detail { get; init; }
 }

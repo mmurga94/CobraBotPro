@@ -33,6 +33,10 @@ internal class ExpenseConfiguration : IEntityTypeConfiguration<Expense>
             .HasMaxLength(3)
             .HasDefaultValue(Domain.Enums.Currency.PEN);
 
+        builder.Property(e => e.Detail)
+            .HasMaxLength(200)
+            .IsRequired(false);
+
         builder.HasIndex(e => e.UserId);
         builder.HasIndex(e => e.Date);
     }

@@ -10,4 +10,5 @@ public class GetExpensesResponse
     public string? CategoryName { get; init; }
     public string? CategoryColor { get; init; }
     public string Currency { get; init; } = "PEN";
+    public string? Detail { get; init; }
 }

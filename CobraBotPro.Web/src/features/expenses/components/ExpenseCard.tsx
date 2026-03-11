@@ -30,6 +30,9 @@ export function ExpenseCard({ expense }: ExpenseCardProps) {
           {currencySymbol(expense.currency)}{expense.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
         </p>
         <p className="text-white font-medium truncate mt-1">{expense.description}</p>
+        {expense.detail && (
+          <p className="text-gray-400 text-sm truncate">{expense.detail}</p>
+        )}
         {expense.categoryName && (
           <span
             className="inline-flex items-center gap-1 mt-2 text-xs font-medium px-2 py-0.5 rounded-full"

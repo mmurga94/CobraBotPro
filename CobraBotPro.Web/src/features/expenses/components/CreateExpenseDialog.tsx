@@ -29,6 +29,7 @@ export function CreateExpenseDialog({ open, onOpenChange }: CreateExpenseDialogP
 
   const [amount, setAmount] = useState('')
   const [description, setDescription] = useState('')
+  const [detail, setDetail] = useState('')
   const [date, setDate] = useState(todayISODate())
   const [categoryId, setCategoryId] = useState<string>('')
   const [currency, setCurrency] = useState<Currency>(localCurrency)
@@ -42,6 +43,7 @@ export function CreateExpenseDialog({ open, onOpenChange }: CreateExpenseDialogP
         date: new Date(date).toISOString(),
         categoryId: categoryId ? parseInt(categoryId) : undefined,
         currency,
+        detail: detail || undefined,
       })
       alertContext?.showAlert({
         variant: 'success',
@@ -50,6 +52,7 @@ export function CreateExpenseDialog({ open, onOpenChange }: CreateExpenseDialogP
       })
       setAmount('')
       setDescription('')
+      setDetail('')
       setDate(todayISODate())
       setCategoryId('')
       setCurrency(localCurrency)
@@ -109,6 +112,19 @@ export function CreateExpenseDialog({ open, onOpenChange }: CreateExpenseDialogP
             onChange={(e) => setDescription(e.target.value)}
             required
             maxLength={500}
+            className="bg-gray-700 border-gray-600 text-white"
+          />
+        </div>
+
+        <div className="space-y-1">
+          <Label htmlFor="detail">Detalle (opcional)</Label>
+          <Input
+            id="detail"
+            type="text"
+            placeholder="Ej. Adidas (alias del comercio)"
+            value={detail}
+            onChange={(e) => setDetail(e.target.value)}
+            maxLength={200}
             className="bg-gray-700 border-gray-600 text-white"
           />
         </div>

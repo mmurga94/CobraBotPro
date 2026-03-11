@@ -7,4 +7,5 @@ public class CreateExpenseDto
     public required DateTime Date { get; init; }
     public int? CategoryId { get; init; }
     public string Currency { get; init; } = "PEN";
+    public string? Detail { get; init; }
 }

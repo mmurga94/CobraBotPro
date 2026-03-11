@@ -13,7 +13,7 @@ public class CreateExpenseHandler(IExpenseRepository expenseRepository, IUnitOfW
     public async Task<CommandResponse<CreateExpenseResponse>> Handle(CreateExpenseRequest request, CancellationToken cancellationToken)
     {
         var currency = Enum.TryParse<Currency>(request.Currency, true, out var parsed) ? parsed : Currency.PEN;
-        Expense expense = Expense.Create(request.Amount, request.Description, request.Date, request.CategoryId, currency);
+        Expense expense = Expense.Create(request.Amount, request.Description, request.Date, request.CategoryId, currency, request.Detail);
         Expense created = await expenseRepository.CreateExpenseAsync(expense);
         await unitOfWork.SaveChangesAsync();
 

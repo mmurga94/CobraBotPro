@@ -26,6 +26,7 @@ export function EditExpenseDialog({ expense, open, onOpenChange }: EditExpenseDi
 
   const [amount, setAmount] = useState(String(expense.amount))
   const [description, setDescription] = useState(expense.description)
+  const [detail, setDetail] = useState(expense.detail ?? '')
   const [date, setDate] = useState(expense.date.split('T')[0])
   const [categoryId, setCategoryId] = useState<string>(expense.categoryId ? String(expense.categoryId) : '')
   const [currency, setCurrency] = useState<Currency>(expense.currency ?? 'PEN')
@@ -41,6 +42,7 @@ export function EditExpenseDialog({ expense, open, onOpenChange }: EditExpenseDi
           date: new Date(date).toISOString(),
           categoryId: categoryId ? parseInt(categoryId) : undefined,
           currency,
+          detail: detail || undefined,
         },
       })
       alertContext?.showAlert({
@@ -104,6 +106,19 @@ export function EditExpenseDialog({ expense, open, onOpenChange }: EditExpenseDi
             onChange={(e) => setDescription(e.target.value)}
             required
             maxLength={500}
+            className="bg-gray-700 border-gray-600 text-white"
+          />
+        </div>
+
+        <div className="space-y-1">
+          <Label htmlFor="edit-detail">Detalle (opcional)</Label>
+          <Input
+            id="edit-detail"
+            type="text"
+            placeholder="Ej. Adidas (alias del comercio)"
+            value={detail}
+            onChange={(e) => setDetail(e.target.value)}
+            maxLength={200}
             className="bg-gray-700 border-gray-600 text-white"
           />
         </div>

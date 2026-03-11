@@ -13,7 +13,7 @@ public class BulkCreateExpensesHandler(IExpenseRepository expenseRepository, IUn
         foreach (var item in request.Expenses)
         {
             var currency = Enum.TryParse<Currency>(item.Currency, true, out var parsed) ? parsed : Currency.PEN;
-            Expense expense = Expense.Create(item.Amount, item.Description, item.Date, item.CategoryId, currency);
+            Expense expense = Expense.Create(item.Amount, item.Description, item.Date, item.CategoryId, currency, item.Detail);
             await expenseRepository.CreateExpenseAsync(expense);
         }
 

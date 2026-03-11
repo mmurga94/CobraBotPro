@@ -11,6 +11,7 @@ export interface Expense {
   categoryName?: string
   categoryColor?: string
   currency: Currency
+  detail?: string
 }
 
 export interface CreateExpenseDto {
@@ -19,6 +20,7 @@ export interface CreateExpenseDto {
   date: string
   categoryId?: number
   currency: Currency
+  detail?: string
 }
 
 export interface UpdateExpenseDto {
@@ -27,6 +29,7 @@ export interface UpdateExpenseDto {
   date: string
   categoryId?: number
   currency: Currency
+  detail?: string
 }
 
 export interface ExpenseCategory {
@@ -59,6 +62,7 @@ export interface BulkCreateExpenseItem {
   date: string
   categoryId?: number
   currency: Currency
+  detail?: string
 }
 
 export interface EditableExpenseRow {
@@ -69,4 +73,5 @@ export interface EditableExpenseRow {
   categoryId: string
   currency: Currency
   selected: boolean
+  detail: string
 }

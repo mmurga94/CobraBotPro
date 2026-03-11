@@ -23,15 +23,18 @@ public class Expense : IHasUserId
 
     public Currency Currency { get; private set; } = Currency.PEN;
 
-    public static Expense Create(decimal amount, string description, DateTime date, int? categoryId = null, Currency currency = Currency.PEN)
-        => new() { Amount = amount, Description = description, Date = date, CategoryId = categoryId, Currency = currency };
+    public string? Detail { get; private set; }
 
-    public void Update(decimal amount, string description, DateTime date, int? categoryId, Currency currency)
+    public static Expense Create(decimal amount, string description, DateTime date, int? categoryId = null, Currency currency = Currency.PEN, string? detail = null)
+        => new() { Amount = amount, Description = description, Date = date, CategoryId = categoryId, Currency = currency, Detail = detail };
+
+    public void Update(decimal amount, string description, DateTime date, int? categoryId, Currency currency, string? detail = null)
     {
         Amount = amount;
         Description = description;
         Date = date;
         CategoryId = categoryId;
         Currency = currency;
+        Detail = detail;
     }
 }

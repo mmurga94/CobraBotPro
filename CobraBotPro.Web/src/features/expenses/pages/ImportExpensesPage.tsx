@@ -54,6 +54,7 @@ export function ImportExpensesPage() {
           categoryId: '',
           currency: item.currency ?? localCurrency,
           selected: true,
+          detail: '',
         }))
       )
       setStep('preview')
@@ -84,6 +85,7 @@ export function ImportExpensesPage() {
       date: new Date(r.date).toISOString(),
       categoryId: r.categoryId ? parseInt(r.categoryId) : undefined,
       currency: r.currency,
+      detail: r.detail || undefined,
     }))
 
     try {
@@ -329,9 +331,10 @@ export function ImportExpensesPage() {
                 {/* Cards */}
                 <div className="flex flex-col gap-2">
                   {/* Desktop column headers */}
-                  <div className="hidden md:grid md:grid-cols-[auto_1fr_6rem_8rem_7rem_9rem_5rem_auto] md:gap-2 md:px-3 text-xs text-gray-500 font-medium">
+                  <div className="hidden md:grid md:grid-cols-[auto_1fr_1fr_6rem_8rem_7rem_9rem_5rem_auto] md:gap-2 md:px-3 text-xs text-gray-500 font-medium">
                     <div />
                     <div>Descripción</div>
+                    <div>Detalle</div>
                     <div>Monto</div>
                     <div>Fecha</div>
                     <div>Moneda</div>
@@ -343,7 +346,7 @@ export function ImportExpensesPage() {
                   {(isCategoryMode ? rows.filter((r) => !r.categoryId && !deletedIds.includes(r.id)) : rows.filter((r) => !deletedIds.includes(r.id))).map((row) => (
                     <div key={row.id} className={`rounded-xl border transition-all
                       flex flex-col p-4 gap-3
-                      md:grid md:grid-cols-[auto_1fr_6rem_8rem_7rem_9rem_5rem_auto] md:items-center md:gap-2 md:p-2.5 md:rounded-lg
+                      md:grid md:grid-cols-[auto_1fr_1fr_6rem_8rem_7rem_9rem_5rem_auto] md:items-center md:gap-2 md:p-2.5 md:rounded-lg
                       ${isCategoryMode
                         ? categorySelectedIds.includes(row.id)
                           ? 'bg-gray-800 border-yellow-500'
@@ -369,6 +372,17 @@ export function ImportExpensesPage() {
                           value={row.description}
                           onChange={(e) => handleRowChange(row.id, 'description', e.target.value)}
                           placeholder="Descripción"
+                          className="bg-gray-700 border-gray-600 text-white text-sm"
+                        />
+                      </div>
+
+                      {/* Detalle */}
+                      <div>
+                        <label className="text-xs text-gray-400 mb-1 block md:hidden">Detalle (opcional)</label>
+                        <Input
+                          value={row.detail}
+                          onChange={(e) => handleRowChange(row.id, 'detail', e.target.value)}
+                          placeholder="Alias o detalle"
                           className="bg-gray-700 border-gray-600 text-white text-sm"
                         />
                       </div>
