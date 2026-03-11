@@ -5,6 +5,14 @@ import { Button } from '../../../shared/components/ui/button'
 import { useExpenses } from '../hooks/useExpenses'
 import { ExpenseCard } from '../components/ExpenseCard'
 import { CreateExpenseDialog } from '../components/CreateExpenseDialog'
+import { currencySymbol } from '../../settings/types'
+
+function formatDayLabel(dateStr: string): string {
+  const d = new Date(dateStr + 'T00:00:00')
+  const opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' }
+  if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric'
+  return d.toLocaleDateString('es-MX', opts)
+}
 
 function currentMonthRange() {
   const now = new Date()
@@ -26,17 +34,27 @@ export function ExpensesPage() {
   const [startDate, setStartDate] = useState(defaultRange.start)
   const [endDate, setEndDate] = useState(defaultRange.end)
   const [selectedCategories, setSelectedCategories] = useState<Set<string>>(new Set())
-  const [sortOrder, setSortOrder] = useState<'desc' | 'asc' | null>(null)
+  const [sortBy, setSortBy] = useState<'amount' | 'date' | null>(null)
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
 
   const { data: expenses, isLoading, isError, error } = useExpenses(startDate, endDate)
 
   useEffect(() => {
     setSelectedCategories(new Set())
-    setSortOrder(null)
+    setSortBy(null)
+    setSortDir('desc')
   }, [startDate, endDate])
 
-  function toggleSort() {
-    setSortOrder(prev => prev === null ? 'desc' : prev === 'desc' ? 'asc' : null)
+  function handleSort(key: 'amount' | 'date') {
+    if (sortBy !== key) {
+      setSortBy(key)
+      setSortDir('desc')
+    } else if (sortDir === 'desc') {
+      setSortDir('asc')
+    } else {
+      setSortBy(null)
+      setSortDir('desc')
+    }
   }
 
   function toggleCategory(name: string) {
@@ -51,29 +69,46 @@ export function ExpensesPage() {
     const base = selectedCategories.size === 0
       ? (expenses ?? [])
       : (expenses ?? []).filter(e => selectedCategories.has(e.categoryName ?? 'Sin categoría'))
-    if (sortOrder === null) return base
-    return [...base].sort((a, b) =>
-      sortOrder === 'desc'
-        ? Number(b.amount) - Number(a.amount)
-        : Number(a.amount) - Number(b.amount)
-    )
+    if (sortBy === 'amount') {
+      return [...base].sort((a, b) =>
+        sortDir === 'desc'
+          ? Number(b.amount) - Number(a.amount)
+          : Number(a.amount) - Number(b.amount)
+      )
+    }
+    if (sortBy === 'date') {
+      return [...base].sort((a, b) =>
+        sortDir === 'desc'
+          ? b.date.localeCompare(a.date)
+          : a.date.localeCompare(b.date)
+      )
+    }
+    return base
   })()
 
-  const filteredTotalPEN = filteredExpenses.filter(e => (e.currency ?? 'PEN') === 'PEN').reduce((sum, e) => sum + Number(e.amount), 0)
-  const filteredTotalUSD = filteredExpenses.filter(e => e.currency === 'USD').reduce((sum, e) => sum + Number(e.amount), 0)
-  const hasBothCurrencies = filteredTotalPEN > 0 && filteredTotalUSD > 0
+  const currencyTotals = filteredExpenses.reduce<Record<string, number>>((acc, e) => {
+    const c = e.currency ?? 'PEN'
+    acc[c] = (acc[c] ?? 0) + Number(e.amount)
+    return acc
+  }, {})
+  const currencyEntries = Object.entries(currencyTotals)
 
   const categoryTotals = Object.values(
-    (expenses ?? []).reduce<Record<string, { name: string; color: string; total: number }>>(
+    (expenses ?? []).reduce<Record<string, { name: string; color: string; totalByCurrency: Record<string, number> }>>(
       (acc, e) => {
         const key = e.categoryName ?? '__none__'
-        if (!acc[key]) acc[key] = { name: e.categoryName ?? 'Sin categoría', color: e.categoryColor ?? '#6b7280', total: 0 }
-        acc[key].total += Number(e.amount)
+        const currency = e.currency ?? 'PEN'
+        if (!acc[key]) acc[key] = { name: e.categoryName ?? 'Sin categoría', color: e.categoryColor ?? '#6b7280', totalByCurrency: {} }
+        acc[key].totalByCurrency[currency] = (acc[key].totalByCurrency[currency] ?? 0) + Number(e.amount)
         return acc
       },
       {}
     )
-  ).sort((a, b) => b.total - a.total)
+  ).sort((a, b) => {
+    const sumA = Object.values(a.totalByCurrency).reduce((s, v) => s + v, 0)
+    const sumB = Object.values(b.totalByCurrency).reduce((s, v) => s + v, 0)
+    return sumB - sumA
+  })
 
   const isCurrentMonth =
     startDate === defaultRange.start && endDate === defaultRange.end
@@ -162,25 +197,23 @@ export function ExpensesPage() {
           <p className="text-gray-400 text-sm">
             {startDate} — {endDate}
           </p>
-          {hasBothCurrencies ? (
+          {currencyEntries.length > 1 ? (
             <div className="flex gap-6 mt-1">
-              <div>
-                <p className="text-3xl font-bold text-green-400">
-                  S/{filteredTotalPEN.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-                </p>
-                <p className="text-gray-500 text-xs mt-0.5">Soles</p>
-              </div>
-              <div>
-                <p className="text-3xl font-bold text-green-400">
-                  ${filteredTotalUSD.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-                </p>
-                <p className="text-gray-500 text-xs mt-0.5">Dólares</p>
-              </div>
+              {currencyEntries.map(([currency, total]) => (
+                <div key={currency}>
+                  <p className="text-3xl font-bold text-green-400">
+                    {currencySymbol(currency)}{total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                  </p>
+                  <p className="text-gray-500 text-xs mt-0.5">{currency}</p>
+                </div>
+              ))}
             </div>
-          ) : (
+          ) : currencyEntries.length === 1 ? (
             <p className="text-4xl font-bold text-green-400 mt-1">
-              {filteredTotalUSD > 0 ? '$' : 'S/'}{(filteredTotalUSD > 0 ? filteredTotalUSD : filteredTotalPEN).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+              {currencySymbol(currencyEntries[0][0])}{currencyEntries[0][1].toLocaleString('es-MX', { minimumFractionDigits: 2 })}
             </p>
+          ) : (
+            <p className="text-4xl font-bold text-green-400 mt-1">-</p>
           )}
           <p className="text-gray-400 text-sm mt-1">Total del período</p>
         </div>
@@ -198,7 +231,7 @@ export function ExpensesPage() {
               Lista
             </button>
             <button
-              onClick={() => { setViewMode('grouped'); setSelectedCategories(new Set()); setSortOrder(null) }}
+              onClick={() => { setViewMode('grouped'); setSelectedCategories(new Set()); setSortBy(null); setSortDir('desc') }}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
                 viewMode === 'grouped' ? 'bg-gray-700 text-white' : 'text-gray-400 hover:text-gray-200'
               }`}
@@ -238,19 +271,34 @@ export function ExpensesPage() {
                 Limpiar
               </button>
             )}
-            <button
-              onClick={toggleSort}
-              className={`ml-auto flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium border transition-colors ${
-                sortOrder !== null
-                  ? 'border-green-500 text-green-400'
-                  : 'border-gray-600 text-gray-400 hover:border-gray-400 hover:text-gray-200'
-              }`}
-            >
-              {sortOrder === 'desc' ? <ArrowDown className="w-3.5 h-3.5" /> :
-               sortOrder === 'asc'  ? <ArrowUp   className="w-3.5 h-3.5" /> :
-                                      <ArrowUpDown className="w-3.5 h-3.5" />}
-              Monto
-            </button>
+            <div className="ml-auto flex items-center gap-2">
+              <button
+                onClick={() => handleSort('date')}
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium border transition-colors ${
+                  sortBy === 'date'
+                    ? 'border-green-500 text-green-400'
+                    : 'border-gray-600 text-gray-400 hover:border-gray-400 hover:text-gray-200'
+                }`}
+              >
+                {sortBy === 'date' && sortDir === 'desc' ? <ArrowDown className="w-3.5 h-3.5" /> :
+                 sortBy === 'date' && sortDir === 'asc'  ? <ArrowUp   className="w-3.5 h-3.5" /> :
+                                                           <ArrowUpDown className="w-3.5 h-3.5" />}
+                Fecha
+              </button>
+              <button
+                onClick={() => handleSort('amount')}
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium border transition-colors ${
+                  sortBy === 'amount'
+                    ? 'border-green-500 text-green-400'
+                    : 'border-gray-600 text-gray-400 hover:border-gray-400 hover:text-gray-200'
+                }`}
+              >
+                {sortBy === 'amount' && sortDir === 'desc' ? <ArrowDown className="w-3.5 h-3.5" /> :
+                 sortBy === 'amount' && sortDir === 'asc'  ? <ArrowUp   className="w-3.5 h-3.5" /> :
+                                                             <ArrowUpDown className="w-3.5 h-3.5" />}
+                Monto
+              </button>
+            </div>
           </div>
         )}
 
@@ -268,11 +316,36 @@ export function ExpensesPage() {
             </Button>
           </div>
         ) : viewMode === 'list' ? (
-          <div className="space-y-3">
-            {filteredExpenses.map((expense) => (
-              <ExpenseCard key={expense.id} expense={expense} />
-            ))}
-          </div>
+          sortBy === 'amount' ? (
+            <div className="space-y-3">
+              {filteredExpenses.map(expense => (
+                <ExpenseCard key={expense.id} expense={expense} />
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {filteredExpenses.reduce<{ date: string; expenses: typeof filteredExpenses }[]>(
+                (acc, e) => {
+                  const day = e.date.slice(0, 10)
+                  const existing = acc.find(g => g.date === day)
+                  if (existing) existing.expenses.push(e)
+                  else acc.push({ date: day, expenses: [e] })
+                  return acc
+                }, []
+              ).map(({ date, expenses: dayExpenses }) => (
+                <div key={date}>
+                  <p className="text-gray-500 text-xs font-medium uppercase tracking-wide mb-2">
+                    {formatDayLabel(date)}
+                  </p>
+                  <div className="space-y-3">
+                    {dayExpenses.map(expense => (
+                      <ExpenseCard key={expense.id} expense={expense} />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )
         ) : (
           <div className="space-y-2">
             {categoryTotals.map((cat) => (
@@ -281,9 +354,13 @@ export function ExpensesPage() {
                   <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: cat.color }} />
                   <span className="font-medium text-white">{cat.name}</span>
                 </div>
-                <span className="text-sm font-semibold text-green-400">
-                  S/{cat.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-                </span>
+                <div className="flex flex-col items-end gap-0.5">
+                  {Object.entries(cat.totalByCurrency).map(([currency, total]) => (
+                    <span key={currency} className="text-sm font-semibold text-green-400">
+                      {currencySymbol(currency)}{total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                    </span>
+                  ))}
+                </div>
               </div>
             ))}
           </div>

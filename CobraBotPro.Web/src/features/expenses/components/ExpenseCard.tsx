@@ -15,12 +15,6 @@ export function ExpenseCard({ expense }: ExpenseCardProps) {
   const [isEditOpen, setIsEditOpen] = useState(false)
   const { mutate: deleteExpense, isPending } = useDeleteExpense()
 
-  const formattedDate = new Date(expense.date).toLocaleDateString('es-MX', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  })
-
   const handleDelete = () => {
     if (confirmDelete) {
       deleteExpense(expense.id)
@@ -30,13 +24,12 @@ export function ExpenseCard({ expense }: ExpenseCardProps) {
   }
 
   return (
-    <div className="bg-gray-800 border border-gray-700 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+    <div className="bg-gray-800 border border-gray-700 rounded-lg p-4 flex flex-row items-center gap-3">
       <div className="flex-1 min-w-0">
         <p className="text-2xl font-bold text-green-400">
           {currencySymbol(expense.currency)}{expense.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
         </p>
         <p className="text-white font-medium truncate mt-1">{expense.description}</p>
-        <p className="text-gray-400 text-sm mt-1">{formattedDate}</p>
         {expense.categoryName && (
           <span
             className="inline-flex items-center gap-1 mt-2 text-xs font-medium px-2 py-0.5 rounded-full"
