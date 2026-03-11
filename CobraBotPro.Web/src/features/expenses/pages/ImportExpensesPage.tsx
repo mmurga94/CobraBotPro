@@ -7,8 +7,10 @@ import { Input } from '../../../shared/components/ui/input'
 import { useExtractExpensesFromImage } from '../hooks/useExtractExpensesFromImage'
 import { useBulkCreateExpenses } from '../hooks/useBulkCreateExpenses'
 import { useCategories } from '../hooks/useCategories'
+import { useTags } from '../hooks/useTags'
 import { AlertContext } from '../../../app/providers/AlertProvider'
 import { CreateCategoryDialog } from '../components/CreateCategoryDialog'
+import { TagSelector } from '../components/TagSelector'
 import { localCurrencyAtom } from '../../settings/atoms/settingsAtom'
 import { SUPPORTED_CURRENCIES, currencySymbol } from '../../settings/types'
 import type { BulkCreateExpenseItem, EditableExpenseRow } from '../types'
@@ -26,6 +28,7 @@ export function ImportExpensesPage() {
   const { mutateAsync: extractFromImage, isPending: isExtracting } = useExtractExpensesFromImage()
   const { mutateAsync: bulkCreate, isPending: isSaving } = useBulkCreateExpenses()
   const { data: categories = [] } = useCategories()
+  const { data: tags = [] } = useTags()
   const alertContext = useContext(AlertContext)
 
   const handleFileChange = (file: File) => {
@@ -55,6 +58,7 @@ export function ImportExpensesPage() {
           currency: item.currency ?? localCurrency,
           selected: true,
           detail: '',
+          tagIds: [],
         }))
       )
       setStep('preview')
@@ -69,6 +73,10 @@ export function ImportExpensesPage() {
 
   const handleRowChange = (id: string, field: keyof EditableExpenseRow, value: string | boolean) => {
     setRows((prev) => prev.map((row) => (row.id === id ? { ...row, [field]: value } : row)))
+  }
+
+  const handleTagChange = (id: string, tagIds: number[]) => {
+    setRows((prev) => prev.map((row) => (row.id === id ? { ...row, tagIds } : row)))
   }
 
   const handleSelectAll = (checked: boolean) => {
@@ -86,6 +94,7 @@ export function ImportExpensesPage() {
       categoryId: r.categoryId ? parseInt(r.categoryId) : undefined,
       currency: r.currency,
       detail: r.detail || undefined,
+      tagIds: r.tagIds,
     }))
 
     try {
@@ -331,7 +340,7 @@ export function ImportExpensesPage() {
                 {/* Cards */}
                 <div className="flex flex-col gap-2">
                   {/* Desktop column headers */}
-                  <div className="hidden md:grid md:grid-cols-[auto_1fr_1fr_6rem_8rem_7rem_9rem_5rem_auto] md:gap-2 md:px-3 text-xs text-gray-500 font-medium">
+                  <div className="hidden md:grid md:grid-cols-[auto_1fr_1fr_6rem_8rem_7rem_9rem_9rem_5rem_auto] md:gap-2 md:px-3 text-xs text-gray-500 font-medium">
                     <div />
                     <div>Descripción</div>
                     <div>Detalle</div>
@@ -339,6 +348,7 @@ export function ImportExpensesPage() {
                     <div>Fecha</div>
                     <div>Moneda</div>
                     <div>Categoría</div>
+                    <div>Tags</div>
                     <div className="text-right">Total</div>
                     <div />
                   </div>
@@ -346,7 +356,7 @@ export function ImportExpensesPage() {
                   {(isCategoryMode ? rows.filter((r) => !r.categoryId && !deletedIds.includes(r.id)) : rows.filter((r) => !deletedIds.includes(r.id))).map((row) => (
                     <div key={row.id} className={`rounded-xl border transition-all
                       flex flex-col p-4 gap-3
-                      md:grid md:grid-cols-[auto_1fr_1fr_6rem_8rem_7rem_9rem_5rem_auto] md:items-center md:gap-2 md:p-2.5 md:rounded-lg
+                      md:grid md:grid-cols-[auto_1fr_1fr_6rem_8rem_7rem_9rem_9rem_5rem_auto] md:items-center md:gap-2 md:p-2.5 md:rounded-lg
                       ${isCategoryMode
                         ? categorySelectedIds.includes(row.id)
                           ? 'bg-gray-800 border-yellow-500'
@@ -446,6 +456,19 @@ export function ImportExpensesPage() {
                           ))}
                         </select>
                       </div>
+
+                      {/* Tags */}
+                      {tags.length > 0 && (
+                        <div>
+                          <label className="text-xs text-gray-400 mb-1 block md:hidden">Tags</label>
+                          <TagSelector
+                            tags={tags}
+                            selectedIds={row.tagIds}
+                            onChange={(ids) => handleTagChange(row.id, ids)}
+                          />
+                        </div>
+                      )}
+                      {tags.length === 0 && <div className="hidden md:block" />}
 
                       {/* Total — desktop only */}
                       <div className="hidden md:block text-right">

@@ -39,6 +39,7 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<IUserSettingsRepository, UserSettingsRepository>();
         services.AddScoped<IExpenseRepository, ExpenseRepository>();
         services.AddScoped<IExpenseCategoryRepository, ExpenseCategoryRepository>();
+        services.AddScoped<IExpenseTagRepository, ExpenseTagRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IAgentService, AgentService>();
         services.AddScoped<ISubscriptionService, SubscriptionService>();

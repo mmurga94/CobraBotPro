@@ -11,4 +11,7 @@ public class GetExpensesResponse
     public string? CategoryColor { get; init; }
     public string Currency { get; init; } = "PEN";
     public string? Detail { get; init; }
+    public IEnumerable<ExpenseTagItem> Tags { get; init; } = [];
 }
+
+public record ExpenseTagItem(int Id, string Name, string Color);

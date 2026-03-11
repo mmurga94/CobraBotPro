@@ -45,6 +45,19 @@ export function ExpenseCard({ expense }: ExpenseCardProps) {
             {expense.categoryName}
           </span>
         )}
+        {expense.tags && expense.tags.length > 0 && (
+          <div className="flex flex-wrap gap-1 mt-1.5">
+            {expense.tags.map((tag) => (
+              <span
+                key={tag.id}
+                className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium"
+                style={{ backgroundColor: `${tag.color}22`, color: tag.color, border: `1px solid ${tag.color}44` }}
+              >
+                {tag.name}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
       <EditExpenseDialog expense={expense} open={isEditOpen} onOpenChange={setIsEditOpen} />

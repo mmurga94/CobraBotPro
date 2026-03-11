@@ -39,5 +39,9 @@ internal class ExpenseConfiguration : IEntityTypeConfiguration<Expense>
 
         builder.HasIndex(e => e.UserId);
         builder.HasIndex(e => e.Date);
+
+        builder.HasMany(e => e.Tags)
+            .WithMany(t => t.Expenses)
+            .UsingEntity(j => j.ToTable("ExpenseTagAssignments"));
     }
 }

@@ -6,6 +6,8 @@ import { Input } from '../../../shared/components/ui/input'
 import { Label } from '../../../shared/components/ui/label'
 import { useUpdateExpense } from '../hooks/useUpdateExpense'
 import { useCategories } from '../hooks/useCategories'
+import { useTags } from '../hooks/useTags'
+import { TagSelector } from './TagSelector'
 import { AlertContext } from '../../../app/providers/AlertProvider'
 import { localCurrencyAtom } from '../../settings/atoms/settingsAtom'
 import { SUPPORTED_CURRENCIES } from '../../settings/types'
@@ -20,6 +22,7 @@ interface EditExpenseDialogProps {
 export function EditExpenseDialog({ expense, open, onOpenChange }: EditExpenseDialogProps) {
   const { mutateAsync, isPending } = useUpdateExpense()
   const { data: categories = [] } = useCategories()
+  const { data: tags = [] } = useTags()
   const alertContext = useContext(AlertContext)
   const localCurrency = useAtomValue(localCurrencyAtom)
   const localInfo = SUPPORTED_CURRENCIES.find((c) => c.code === localCurrency)
@@ -30,6 +33,7 @@ export function EditExpenseDialog({ expense, open, onOpenChange }: EditExpenseDi
   const [date, setDate] = useState(expense.date.split('T')[0])
   const [categoryId, setCategoryId] = useState<string>(expense.categoryId ? String(expense.categoryId) : '')
   const [currency, setCurrency] = useState<Currency>(expense.currency ?? 'PEN')
+  const [selectedTagIds, setSelectedTagIds] = useState<number[]>(expense.tags?.map((t) => t.id) ?? [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -43,6 +47,7 @@ export function EditExpenseDialog({ expense, open, onOpenChange }: EditExpenseDi
           categoryId: categoryId ? parseInt(categoryId) : undefined,
           currency,
           detail: detail || undefined,
+          tagIds: selectedTagIds,
         },
       })
       alertContext?.showAlert({
@@ -139,6 +144,13 @@ export function EditExpenseDialog({ expense, open, onOpenChange }: EditExpenseDi
                 </option>
               ))}
             </select>
+          </div>
+        )}
+
+        {tags.length > 0 && (
+          <div className="space-y-1">
+            <Label>Tags</Label>
+            <TagSelector tags={tags} selectedIds={selectedTagIds} onChange={setSelectedTagIds} />
           </div>
         )}
 

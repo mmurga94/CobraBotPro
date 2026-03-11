@@ -165,6 +165,34 @@ namespace CobraBotPro.Infrastructure.Migrations
                     b.ToTable("ExpenseCategories", (string)null);
                 });
 
+            modelBuilder.Entity("CobraBotPro.Domain.Entities.ExpenseTag", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("ExpenseTags", (string)null);
+                });
+
             modelBuilder.Entity("CobraBotPro.Domain.Entities.Payment", b =>
                 {
                     b.Property<int>("Id")
@@ -337,6 +365,21 @@ namespace CobraBotPro.Infrastructure.Migrations
                     b.ToTable("UserUsages", (string)null);
                 });
 
+            modelBuilder.Entity("ExpenseExpenseTag", b =>
+                {
+                    b.Property<int>("ExpensesId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TagsId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ExpensesId", "TagsId");
+
+                    b.HasIndex("TagsId");
+
+                    b.ToTable("ExpenseTagAssignments", (string)null);
+                });
+
             modelBuilder.Entity("CobraBotPro.Domain.Entities.AccountsReceivable", b =>
                 {
                     b.HasOne("CobraBotPro.Domain.DebtorAggregate.Debtor", "Debtor")
@@ -386,6 +429,21 @@ namespace CobraBotPro.Infrastructure.Migrations
                     b.Navigation("AccountsReceivable");
 
                     b.Navigation("Payment");
+                });
+
+            modelBuilder.Entity("ExpenseExpenseTag", b =>
+                {
+                    b.HasOne("CobraBotPro.Domain.Entities.Expense", null)
+                        .WithMany()
+                        .HasForeignKey("ExpensesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CobraBotPro.Domain.Entities.ExpenseTag", null)
+                        .WithMany()
+                        .HasForeignKey("TagsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CobraBotPro.Domain.DebtorAggregate.Debtor", b =>

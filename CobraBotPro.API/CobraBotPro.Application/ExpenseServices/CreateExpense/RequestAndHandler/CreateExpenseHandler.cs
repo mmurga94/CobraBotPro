@@ -7,7 +7,7 @@ using MediatR;
 
 namespace CobraBotPro.Application.ExpenseServices.CreateExpense.RequestAndHandler;
 
-public class CreateExpenseHandler(IExpenseRepository expenseRepository, IUnitOfWork unitOfWork)
+public class CreateExpenseHandler(IExpenseRepository expenseRepository, IExpenseTagRepository tagRepository, IUnitOfWork unitOfWork)
     : IRequestHandler<CreateExpenseRequest, CommandResponse<CreateExpenseResponse>>
 {
     public async Task<CommandResponse<CreateExpenseResponse>> Handle(CreateExpenseRequest request, CancellationToken cancellationToken)
@@ -15,6 +15,13 @@ public class CreateExpenseHandler(IExpenseRepository expenseRepository, IUnitOfW
         var currency = Enum.TryParse<Currency>(request.Currency, true, out var parsed) ? parsed : Currency.PEN;
         Expense expense = Expense.Create(request.Amount, request.Description, request.Date, request.CategoryId, currency, request.Detail);
         Expense created = await expenseRepository.CreateExpenseAsync(expense);
+
+        if (request.TagIds.Any())
+        {
+            var tags = await tagRepository.GetByIdsAsync(request.TagIds);
+            foreach (var tag in tags) created.Tags.Add(tag);
+        }
+
         await unitOfWork.SaveChangesAsync();
 
         return CommandResponse.Success(new CreateExpenseResponse { ExpenseId = created.Id });

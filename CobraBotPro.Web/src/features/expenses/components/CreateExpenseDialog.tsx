@@ -6,6 +6,8 @@ import { Input } from '../../../shared/components/ui/input'
 import { Label } from '../../../shared/components/ui/label'
 import { useCreateExpense } from '../hooks/useCreateExpense'
 import { useCategories } from '../hooks/useCategories'
+import { useTags } from '../hooks/useTags'
+import { TagSelector } from './TagSelector'
 import { AlertContext } from '../../../app/providers/AlertProvider'
 import { localCurrencyAtom } from '../../settings/atoms/settingsAtom'
 import { SUPPORTED_CURRENCIES, currencySymbol } from '../../settings/types'
@@ -23,6 +25,7 @@ function todayISODate() {
 export function CreateExpenseDialog({ open, onOpenChange }: CreateExpenseDialogProps) {
   const { mutateAsync, isPending } = useCreateExpense()
   const { data: categories = [] } = useCategories()
+  const { data: tags = [] } = useTags()
   const alertContext = useContext(AlertContext)
   const localCurrency = useAtomValue(localCurrencyAtom)
   const localInfo = SUPPORTED_CURRENCIES.find((c) => c.code === localCurrency)
@@ -33,6 +36,7 @@ export function CreateExpenseDialog({ open, onOpenChange }: CreateExpenseDialogP
   const [date, setDate] = useState(todayISODate())
   const [categoryId, setCategoryId] = useState<string>('')
   const [currency, setCurrency] = useState<Currency>(localCurrency)
+  const [selectedTagIds, setSelectedTagIds] = useState<number[]>([])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -44,6 +48,7 @@ export function CreateExpenseDialog({ open, onOpenChange }: CreateExpenseDialogP
         categoryId: categoryId ? parseInt(categoryId) : undefined,
         currency,
         detail: detail || undefined,
+        tagIds: selectedTagIds,
       })
       alertContext?.showAlert({
         variant: 'success',
@@ -56,6 +61,7 @@ export function CreateExpenseDialog({ open, onOpenChange }: CreateExpenseDialogP
       setDate(todayISODate())
       setCategoryId('')
       setCurrency(localCurrency)
+      setSelectedTagIds([])
       onOpenChange(false)
     } catch (error) {
       alertContext?.showAlert({
@@ -145,6 +151,13 @@ export function CreateExpenseDialog({ open, onOpenChange }: CreateExpenseDialogP
                 </option>
               ))}
             </select>
+          </div>
+        )}
+
+        {tags.length > 0 && (
+          <div className="space-y-1">
+            <Label>Tags</Label>
+            <TagSelector tags={tags} selectedIds={selectedTagIds} onChange={setSelectedTagIds} />
           </div>
         )}
 

@@ -12,11 +12,11 @@ internal class ExpenseRepository(CobraBotProDbContext dbContext) : IExpenseRepos
     }
 
     public async Task<Expense?> GetExpenseByIdAsync(int expenseId)
-        => await dbContext.Expenses.FindAsync(expenseId);
+        => await dbContext.Expenses.Include(e => e.Tags).FirstOrDefaultAsync(e => e.Id == expenseId);
 
     public async Task<IEnumerable<Expense>> GetExpensesByUserAsync(DateTime? startDate = null, DateTime? endDate = null)
     {
-        var query = dbContext.Expenses.Include(e => e.Category).AsQueryable();
+        var query = dbContext.Expenses.Include(e => e.Category).Include(e => e.Tags).AsQueryable();
 
         if (startDate.HasValue)
             query = query.Where(e => e.Date >= DateTime.SpecifyKind(startDate.Value, DateTimeKind.Utc));

@@ -8,6 +8,7 @@ import { AccountsReceivablePage } from '../../features/accounts-receivable/pages
 import { SubscriptionSuccessPage, SubscriptionManagePage } from '../../features/subscription'
 import { ExpensesPage } from '../../features/expenses/pages/ExpensesPage'
 import { ExpenseCategoriesPage } from '../../features/expenses/pages/ExpenseCategoriesPage'
+import { ExpenseTagsPage } from '../../features/expenses/pages/ExpenseTagsPage'
 import { ImportExpensesPage } from '../../features/expenses/pages/ImportExpensesPage'
 import { SettingsPage } from '../../features/settings/pages/SettingsPage'
 import { Layout } from '../../shared/components/layout/Layout'
@@ -114,6 +115,17 @@ export const AppRouter = () => {
             <AuthGuard>
               <Layout>
                 <ExpenseCategoriesPage />
+              </Layout>
+            </AuthGuard>
+          }
+        />
+
+        <Route
+          path="/expenses/tags"
+          element={
+            <AuthGuard>
+              <Layout>
+                <ExpenseTagsPage />
               </Layout>
             </AuthGuard>
           }

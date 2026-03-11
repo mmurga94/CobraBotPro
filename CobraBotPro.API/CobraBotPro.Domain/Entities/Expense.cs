@@ -25,6 +25,8 @@ public class Expense : IHasUserId
 
     public string? Detail { get; private set; }
 
+    public ICollection<ExpenseTag> Tags { get; set; } = [];
+
     public static Expense Create(decimal amount, string description, DateTime date, int? categoryId = null, Currency currency = Currency.PEN, string? detail = null)
         => new() { Amount = amount, Description = description, Date = date, CategoryId = categoryId, Currency = currency, Detail = detail };
 

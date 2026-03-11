@@ -12,6 +12,7 @@ export interface Expense {
   categoryColor?: string
   currency: Currency
   detail?: string
+  tags?: ExpenseTag[]
 }
 
 export interface CreateExpenseDto {
@@ -21,6 +22,7 @@ export interface CreateExpenseDto {
   categoryId?: number
   currency: Currency
   detail?: string
+  tagIds?: number[]
 }
 
 export interface UpdateExpenseDto {
@@ -30,6 +32,7 @@ export interface UpdateExpenseDto {
   categoryId?: number
   currency: Currency
   detail?: string
+  tagIds?: number[]
 }
 
 export interface ExpenseCategory {
@@ -56,6 +59,23 @@ export interface ExtractedExpense {
   currency: Currency
 }
 
+export interface ExpenseTag {
+  id: number
+  name: string
+  color: string
+}
+
+export interface CreateExpenseTagDto {
+  name: string
+  color: string
+}
+
+export interface UpdateExpenseTagDto {
+  id: number
+  name: string
+  color: string
+}
+
 export interface BulkCreateExpenseItem {
   description: string
   amount: number
@@ -63,6 +83,7 @@ export interface BulkCreateExpenseItem {
   categoryId?: number
   currency: Currency
   detail?: string
+  tagIds?: number[]
 }
 
 export interface EditableExpenseRow {
@@ -74,4 +95,5 @@ export interface EditableExpenseRow {
   currency: Currency
   selected: boolean
   detail: string
+  tagIds: number[]
 }
