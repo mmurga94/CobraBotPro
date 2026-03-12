@@ -26,10 +26,7 @@ export function ExpenseCard({ expense }: ExpenseCardProps) {
   return (
     <div className="bg-gray-800 border border-gray-700 rounded-lg p-4 flex flex-row items-center gap-3">
       <div className="flex-1 min-w-0">
-        <p className="text-2xl font-bold text-green-400">
-          {currencySymbol(expense.currency)}{expense.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-        </p>
-        <p className="text-white font-medium truncate mt-1">{expense.description}</p>
+        <p className="text-white font-medium truncate">{expense.description}</p>
         {expense.detail && (
           <p className="text-gray-400 text-sm truncate">{expense.detail}</p>
         )}
@@ -62,47 +59,52 @@ export function ExpenseCard({ expense }: ExpenseCardProps) {
 
       <EditExpenseDialog expense={expense} open={isEditOpen} onOpenChange={setIsEditOpen} />
 
-      <div className="flex items-center gap-2 sm:flex-shrink-0">
-        {confirmDelete ? (
-          <>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setConfirmDelete(false)}
-              disabled={isPending}
-              className="border-gray-600 text-gray-300 hover:bg-gray-700"
-            >
-              Cancelar
-            </Button>
-            <Button
-              size="sm"
-              onClick={handleDelete}
-              disabled={isPending}
-              className="bg-red-600 hover:bg-red-700 text-white"
-            >
-              {isPending ? 'Borrando...' : 'Confirmar'}
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setIsEditOpen(true)}
-              className="text-gray-400 hover:text-yellow-400"
-            >
-              <Pencil className="w-4 h-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleDelete}
-              className="text-gray-400 hover:text-red-400"
-            >
-              <Trash2 className="w-4 h-4" />
-            </Button>
-          </>
-        )}
+      <div className="flex flex-col items-end gap-2 sm:flex-shrink-0">
+        <div className="flex items-center gap-1">
+          {confirmDelete ? (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setConfirmDelete(false)}
+                disabled={isPending}
+                className="border-gray-600 text-gray-300 hover:bg-gray-700"
+              >
+                Cancelar
+              </Button>
+              <Button
+                size="sm"
+                onClick={handleDelete}
+                disabled={isPending}
+                className="bg-red-600 hover:bg-red-700 text-white"
+              >
+                {isPending ? 'Borrando...' : 'Confirmar'}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setIsEditOpen(true)}
+                className="text-gray-400 hover:text-yellow-400"
+              >
+                <Pencil className="w-4 h-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleDelete}
+                className="text-gray-400 hover:text-red-400"
+              >
+                <Trash2 className="w-4 h-4" />
+              </Button>
+            </>
+          )}
+        </div>
+        <p className="text-xl font-bold text-green-400 whitespace-nowrap">
+          {currencySymbol(expense.currency)}{expense.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+        </p>
       </div>
     </div>
   )
