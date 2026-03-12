@@ -193,32 +193,6 @@ export function ExpensesPage() {
           )}
         </div>
 
-        {/* Total card */}
-        <div className="bg-gray-800 border border-gray-700 rounded-xl p-5 mb-6">
-          <p className="text-gray-400 text-sm">
-            {startDate} — {endDate}
-          </p>
-          {currencyEntries.length > 1 ? (
-            <div className="flex gap-6 mt-1">
-              {currencyEntries.map(([currency, total]) => (
-                <div key={currency}>
-                  <p className="text-3xl font-bold text-green-400">
-                    {currencySymbol(currency)}{total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-                  </p>
-                  <p className="text-gray-500 text-xs mt-0.5">{currency}</p>
-                </div>
-              ))}
-            </div>
-          ) : currencyEntries.length === 1 ? (
-            <p className="text-4xl font-bold text-green-400 mt-1">
-              {currencySymbol(currencyEntries[0][0])}{currencyEntries[0][1].toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-            </p>
-          ) : (
-            <p className="text-4xl font-bold text-green-400 mt-1">-</p>
-          )}
-          <p className="text-gray-400 text-sm mt-1">Total del período</p>
-        </div>
-
         {/* View toggle */}
         {expenses && expenses.length > 0 && (
           <div className="flex items-center gap-1 mb-4 bg-gray-800 border border-gray-700 rounded-lg p-1 w-fit">
@@ -240,6 +214,34 @@ export function ExpensesPage() {
               <LayoutGrid className="w-4 h-4" />
               Por categoría
             </button>
+          </div>
+        )}
+
+        {/* Total card */}
+        {viewMode === 'list' && expenses && expenses.length > 0 && (
+          <div className="bg-gray-800 border border-gray-700 rounded-xl p-5 mb-4">
+            <p className="text-gray-400 text-sm">
+              {startDate} — {endDate}
+            </p>
+            {currencyEntries.length > 1 ? (
+              <div className="flex gap-6 mt-1">
+                {currencyEntries.map(([currency, total]) => (
+                  <div key={currency}>
+                    <p className="text-3xl font-bold text-green-400">
+                      {currencySymbol(currency)}{total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                    </p>
+                    <p className="text-gray-500 text-xs mt-0.5">{currency}</p>
+                  </div>
+                ))}
+              </div>
+            ) : currencyEntries.length === 1 ? (
+              <p className="text-4xl font-bold text-green-400 mt-1">
+                {currencySymbol(currencyEntries[0][0])}{currencyEntries[0][1].toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+              </p>
+            ) : (
+              <p className="text-4xl font-bold text-green-400 mt-1">-</p>
+            )}
+            <p className="text-gray-400 text-sm mt-1">Total del período</p>
           </div>
         )}
 
@@ -317,7 +319,8 @@ export function ExpensesPage() {
             </Button>
           </div>
         ) : viewMode === 'list' ? (
-          sortBy === 'amount' ? (
+          <>
+            {sortBy === 'amount' ? (
             <div className="space-y-3">
               {filteredExpenses.map(expense => (
                 <ExpenseCard key={expense.id} expense={expense} />
@@ -346,7 +349,8 @@ export function ExpensesPage() {
                 </div>
               ))}
             </div>
-          )
+          )}
+          </>
         ) : (
           <div className="space-y-4">
             {(() => {
@@ -372,6 +376,19 @@ export function ExpensesPage() {
                           />
                         </PieChart>
                       </ResponsiveContainer>
+                    </div>
+                  )}
+                  {/* Totals by currency */}
+                  {currencyEntries.length > 0 && (
+                    <div className="flex gap-6 px-1">
+                      {currencyEntries.map(([currency, total]) => (
+                        <div key={currency}>
+                          <p className="text-2xl font-bold text-green-400">
+                            {currencySymbol(currency)}{total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                          </p>
+                          <p className="text-gray-500 text-xs mt-0.5">{currency} · Total del período</p>
+                        </div>
+                      ))}
                     </div>
                   )}
                   <div className="space-y-2">
