@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
 import { useNavigate } from 'react-router-dom'
 import { Receipt, Loader2, AlertCircle, Plus, Camera, List, LayoutGrid, ArrowUpDown, ArrowDown, ArrowUp } from 'lucide-react'
 import { Button } from '../../../shared/components/ui/button'
@@ -347,22 +348,62 @@ export function ExpensesPage() {
             </div>
           )
         ) : (
-          <div className="space-y-2">
-            {categoryTotals.map((cat) => (
-              <div key={cat.name} className="flex items-center justify-between bg-gray-800 border border-gray-700 rounded-xl px-4 py-3">
-                <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: cat.color }} />
-                  <span className="font-medium text-white">{cat.name}</span>
-                </div>
-                <div className="flex flex-col items-end gap-0.5">
-                  {Object.entries(cat.totalByCurrency).map(([currency, total]) => (
-                    <span key={currency} className="text-sm font-semibold text-green-400">
-                      {currencySymbol(currency)}{total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ))}
+          <div className="space-y-4">
+            {(() => {
+              const chartData = categoryTotals
+                .map(cat => ({
+                  name: cat.name,
+                  color: cat.color,
+                  total: Object.values(cat.totalByCurrency).reduce((s, v) => s + v, 0),
+                }))
+                .filter(c => c.total > 0)
+              return (
+                <>
+                  {chartData.length > 0 && (
+                    <div className="relative">
+                      <ResponsiveContainer width="100%" height={220}>
+                        <PieChart>
+                          <Pie data={chartData} cx="50%" cy="50%" innerRadius={65} outerRadius={95} dataKey="total" nameKey="name">
+                            {chartData.map((cat) => <Cell key={cat.name} fill={cat.color} />)}
+                          </Pie>
+                          <Tooltip
+                            contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #374151', borderRadius: '8px' }}
+                            formatter={(value, name) => [`${Number(value).toLocaleString('es-MX', { minimumFractionDigits: 2 })}`, name]}
+                          />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
+                  <div className="space-y-2">
+                    {(() => {
+                      const grandTotal = chartData.reduce((s, c) => s + c.total, 0)
+                      return categoryTotals.map((cat) => {
+                        const catTotal = Object.values(cat.totalByCurrency).reduce((s, v) => s + v, 0)
+                        const pct = grandTotal > 0 ? (catTotal / grandTotal) * 100 : 0
+                        return (
+                          <div key={cat.name} className="flex items-center justify-between bg-gray-800 border border-gray-700 rounded-xl px-4 py-3">
+                            <div className="flex items-center gap-2">
+                              <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: cat.color }} />
+                              <span className="font-medium text-white">{cat.name}</span>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <span className="text-xs text-gray-400">{pct.toFixed(1)}%</span>
+                              <div className="flex flex-col items-end gap-0.5">
+                                {Object.entries(cat.totalByCurrency).map(([currency, total]) => (
+                                  <span key={currency} className="text-sm font-semibold text-green-400">
+                                    {currencySymbol(currency)}{total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        )
+                      })
+                    })()}
+                  </div>
+                </>
+              )
+            })()}
           </div>
         )}
       </div>
