@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, type PieLabelRenderProps } from 'recharts'
 import { useNavigate } from 'react-router-dom'
 import { Receipt, Loader2, AlertCircle, Plus, Camera, List, LayoutGrid, ArrowUpDown, ArrowDown, ArrowUp } from 'lucide-react'
 import { Button } from '../../../shared/components/ui/button'
@@ -361,13 +361,36 @@ export function ExpensesPage() {
                   total: Object.values(cat.totalByCurrency).reduce((s, v) => s + v, 0),
                 }))
                 .filter(c => c.total > 0)
+              const RADIAN = Math.PI / 180
+              const renderCustomLabel = ({ cx, cy, midAngle, outerRadius, name, fill }: PieLabelRenderProps) => {
+                const angle = -(midAngle as number) * RADIAN
+                const cos = Math.cos(angle)
+                const sin = Math.sin(angle)
+                const cxN = cx as number
+                const cyN = cy as number
+                const outerR = outerRadius as number
+                const sx = cxN + (outerR + 4) * cos
+                const sy = cyN + (outerR + 4) * sin
+                const ex = cxN + (outerR + 20) * cos
+                const ey = cyN + (outerR + 20) * sin
+                const tx = cxN + (outerR + 28) * cos
+                const ty = cyN + (outerR + 28) * sin
+                return (
+                  <g>
+                    <line x1={sx} y1={sy} x2={ex} y2={ey} stroke={fill as string} strokeWidth={1.5} />
+                    <text x={tx} y={ty} fill="white" textAnchor={tx > cxN ? 'start' : 'end'} dominantBaseline="central" fontSize={11}>
+                      {name}
+                    </text>
+                  </g>
+                )
+              }
               return (
                 <>
                   {chartData.length > 0 && (
                     <div className="relative">
-                      <ResponsiveContainer width="100%" height={220}>
+                      <ResponsiveContainer width="100%" height={280}>
                         <PieChart>
-                          <Pie data={chartData} cx="50%" cy="50%" innerRadius={65} outerRadius={95} dataKey="total" nameKey="name">
+                          <Pie data={chartData} cx="50%" cy="50%" innerRadius={65} outerRadius={95} dataKey="total" nameKey="name" label={renderCustomLabel} labelLine={false}>
                             {chartData.map((cat) => <Cell key={cat.name} fill={cat.color} />)}
                           </Pie>
                           <Tooltip

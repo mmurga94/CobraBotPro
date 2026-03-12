@@ -30,7 +30,8 @@
       "Bash(/usr/share/dotnet/dotnet build:*)",
       "Bash(export:*)",
       "Bash(\"/mnt/c/Program Files/dotnet/dotnet.exe\" ef:*)",
-      "Bash(xargs:*)"
+      "Bash(xargs:*)",
+      "Bash(npx tsc:*)"
     ],
     "deny": []
   }
