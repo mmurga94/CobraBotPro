@@ -1,7 +1,7 @@
 import { useContext, useRef, useState } from 'react'
 import { useAtomValue } from 'jotai'
 import { useNavigate } from 'react-router-dom'
-import { Camera, Loader2, ArrowLeft, Tag, Trash2, RotateCcw } from 'lucide-react'
+import { Camera, Loader2, ArrowLeft, Tag, Trash2, RotateCcw, ImagePlus, X } from 'lucide-react'
 import { Button } from '../../../shared/components/ui/button'
 import { Input } from '../../../shared/components/ui/input'
 import { useExtractExpensesFromImage } from '../hooks/useExtractExpensesFromImage'
@@ -20,36 +20,49 @@ export function ImportExpensesPage() {
   const localCurrency = useAtomValue(localCurrencyAtom)
   const localInfo = SUPPORTED_CURRENCIES.find((c) => c.code === localCurrency)
   const [step, setStep] = useState<'upload' | 'preview'>('upload')
-  const [imageFile, setImageFile] = useState<File | null>(null)
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [imageFiles, setImageFiles] = useState<File[]>([])
+  const [previewUrls, setPreviewUrls] = useState<string[]>([])
+  const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [rows, setRows] = useState<EditableExpenseRow[]>([])
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const { mutateAsync: extractFromImage, isPending: isExtracting } = useExtractExpensesFromImage()
+  const { mutateAsync: extractFromImage } = useExtractExpensesFromImage()
   const { mutateAsync: bulkCreate, isPending: isSaving } = useBulkCreateExpenses()
   const { data: categories = [] } = useCategories()
   const { data: tags = [] } = useTags()
   const alertContext = useContext(AlertContext)
 
-  const handleFileChange = (file: File) => {
-    setImageFile(file)
-    setPreviewUrl(URL.createObjectURL(file))
+  const handleAddFiles = (files: File[]) => {
+    const imageOnly = files.filter((f) => f.type.startsWith('image/'))
+    if (imageOnly.length === 0) return
+    setImageFiles((prev) => [...prev, ...imageOnly])
+    setPreviewUrls((prev) => [...prev, ...imageOnly.map((f) => URL.createObjectURL(f))])
+  }
+
+  const handleRemoveImage = (index: number) => {
+    URL.revokeObjectURL(previewUrls[index])
+    setImageFiles((prev) => prev.filter((_, i) => i !== index))
+    setPreviewUrls((prev) => prev.filter((_, i) => i !== index))
   }
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault()
-    const file = e.dataTransfer.files[0]
-    if (file) handleFileChange(file)
+    handleAddFiles(Array.from(e.dataTransfer.files))
   }
 
   const handleAnalyze = async () => {
-    if (!imageFile) return
-    const formData = new FormData()
-    formData.append('image', imageFile)
+    if (imageFiles.length === 0) return
+    setIsAnalyzing(true)
     try {
-      const extracted = await extractFromImage(formData)
+      const allExtracted = await Promise.all(
+        imageFiles.map((file) => {
+          const formData = new FormData()
+          formData.append('image', file)
+          return extractFromImage(formData)
+        })
+      )
       setRows(
-        extracted.map((item) => ({
+        allExtracted.flat().map((item) => ({
           id: crypto.randomUUID(),
           description: item.description,
           amount: item.amount.toString(),
@@ -65,9 +78,11 @@ export function ImportExpensesPage() {
     } catch (error) {
       alertContext?.showAlert({
         variant: 'destructive',
-        title: 'Error al analizar la imagen',
+        title: 'Error al analizar las imágenes',
         description: error instanceof Error ? error.message : 'Ocurrió un error inesperado',
       })
+    } finally {
+      setIsAnalyzing(false)
     }
   }
 
@@ -172,60 +187,94 @@ export function ImportExpensesPage() {
           </button>
           <div>
             <h1 className="text-white font-semibold text-lg leading-tight">
-              {step === 'upload' ? 'Importar desde foto' : 'Gastos detectados'}
+              {step === 'upload' ? 'Importar desde fotos' : 'Gastos detectados'}
             </h1>
             {step === 'preview' && (
               <p className="text-gray-400 text-sm">{rows.length} encontrado{rows.length !== 1 ? 's' : ''}</p>
             )}
           </div>
         </div>
+
         {step === 'upload' ? (
           <>
-            {/* Drop zone */}
-            <div
-              className="border-2 border-dashed border-gray-600 rounded-xl p-8 text-center cursor-pointer hover:border-green-500 transition-colors"
-              onClick={() => fileInputRef.current?.click()}
-              onDrop={handleDrop}
-              onDragOver={(e) => e.preventDefault()}
-            >
-              {previewUrl ? (
-                <img src={previewUrl} alt="Vista previa" className="max-h-72 mx-auto rounded-lg object-contain" />
-              ) : (
-                <>
-                  <Camera className="w-14 h-14 text-gray-500 mx-auto mb-3" />
-                  <p className="text-gray-300 text-base font-medium mb-1">
-                    Arrastra una imagen o toca para seleccionar
-                  </p>
-                  <p className="text-gray-500 text-sm">Capturas de Yape, BCP, BBVA, etc.</p>
-                </>
-              )}
-            </div>
+            {previewUrls.length === 0 ? (
+              /* Empty drop zone */
+              <div
+                className="border-2 border-dashed border-gray-600 rounded-xl p-8 text-center cursor-pointer hover:border-green-500 transition-colors"
+                onClick={() => fileInputRef.current?.click()}
+                onDrop={handleDrop}
+                onDragOver={(e) => e.preventDefault()}
+              >
+                <Camera className="w-14 h-14 text-gray-500 mx-auto mb-3" />
+                <p className="text-gray-300 text-base font-medium mb-1">
+                  Arrastra imágenes o toca para seleccionar
+                </p>
+                <p className="text-gray-500 text-sm">Capturas de Yape, BCP, BBVA, etc.</p>
+              </div>
+            ) : (
+              /* Thumbnails grid */
+              <div
+                className="rounded-xl border border-gray-700 p-3"
+                onDrop={handleDrop}
+                onDragOver={(e) => e.preventDefault()}
+              >
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                  {previewUrls.map((url, index) => (
+                    <div key={index} className="relative group aspect-square">
+                      <img
+                        src={url}
+                        alt={`Imagen ${index + 1}`}
+                        className="w-full h-full object-cover rounded-lg"
+                      />
+                      <button
+                        onClick={() => handleRemoveImage(index)}
+                        className="absolute top-1 right-1 bg-black/60 hover:bg-black/80 text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                  {/* Add more button */}
+                  <button
+                    onClick={() => fileInputRef.current?.click()}
+                    className="aspect-square rounded-lg border-2 border-dashed border-gray-600 hover:border-green-500 transition-colors flex flex-col items-center justify-center gap-1 text-gray-500 hover:text-green-400"
+                  >
+                    <ImagePlus className="w-6 h-6" />
+                    <span className="text-xs">Añadir</span>
+                  </button>
+                </div>
+              </div>
+            )}
 
             <input
               ref={fileInputRef}
               type="file"
               accept="image/*"
+              multiple
               className="hidden"
               onChange={(e) => {
-                const file = e.target.files?.[0]
-                if (file) handleFileChange(file)
+                const files = Array.from(e.target.files ?? [])
+                if (files.length > 0) handleAddFiles(files)
+                e.target.value = ''
               }}
             />
 
             <Button
               onClick={handleAnalyze}
-              disabled={!imageFile || isExtracting}
+              disabled={imageFiles.length === 0 || isAnalyzing}
               className="w-full bg-green-600 hover:bg-green-700 text-white h-12 text-base"
             >
-              {isExtracting ? (
+              {isAnalyzing ? (
                 <>
                   <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                  Analizando imagen...
+                  Analizando {imageFiles.length} imagen{imageFiles.length !== 1 ? 'es' : ''}...
                 </>
               ) : (
                 <>
                   <Camera className="w-5 h-5 mr-2" />
-                  Analizar foto
+                  {imageFiles.length > 1
+                    ? `Analizar ${imageFiles.length} fotos`
+                    : 'Analizar foto'}
                 </>
               )}
             </Button>
@@ -234,7 +283,7 @@ export function ImportExpensesPage() {
           <>
             {rows.length === 0 ? (
               <div className="text-center py-16 space-y-4">
-                <p className="text-gray-400 text-lg">No se detectaron movimientos en la imagen.</p>
+                <p className="text-gray-400 text-lg">No se detectaron movimientos en las imágenes.</p>
                 <Button
                   variant="outline"
                   onClick={() => setStep('upload')}
