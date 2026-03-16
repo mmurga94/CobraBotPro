@@ -5,13 +5,14 @@ import { Button } from '../../../shared/components/ui/button'
 import { Input } from '../../../shared/components/ui/input'
 import { Label } from '../../../shared/components/ui/label'
 import { useCreateExpense } from '../hooks/useCreateExpense'
+import { useBulkCreateExpenses } from '../hooks/useBulkCreateExpenses'
 import { useCategories } from '../hooks/useCategories'
 import { useTags } from '../hooks/useTags'
 import { TagSelector } from './TagSelector'
 import { AlertContext } from '../../../app/providers/AlertProvider'
 import { localCurrencyAtom } from '../../settings/atoms/settingsAtom'
 import { SUPPORTED_CURRENCIES, currencySymbol } from '../../settings/types'
-import type { Currency } from '../types'
+import type { BulkCreateExpenseItem, Currency } from '../types'
 
 interface CreateExpenseDialogProps {
   open: boolean
@@ -24,6 +25,7 @@ function todayISODate() {
 
 export function CreateExpenseDialog({ open, onOpenChange }: CreateExpenseDialogProps) {
   const { mutateAsync, isPending } = useCreateExpense()
+  const { mutateAsync: bulkCreate, isPending: isBulkPending } = useBulkCreateExpenses()
   const { data: categories = [] } = useCategories()
   const { data: tags = [] } = useTags()
   const alertContext = useContext(AlertContext)
@@ -37,31 +39,64 @@ export function CreateExpenseDialog({ open, onOpenChange }: CreateExpenseDialogP
   const [categoryId, setCategoryId] = useState<string>('')
   const [currency, setCurrency] = useState<Currency>(localCurrency)
   const [selectedTagIds, setSelectedTagIds] = useState<number[]>([])
+  const [installments, setInstallments] = useState(false)
+  const [installmentCount, setInstallmentCount] = useState(3)
+
+  const pending = isPending || isBulkPending
+
+  const resetForm = () => {
+    setAmount('')
+    setDescription('')
+    setDetail('')
+    setDate(todayISODate())
+    setCategoryId('')
+    setCurrency(localCurrency)
+    setSelectedTagIds([])
+    setInstallments(false)
+    setInstallmentCount(3)
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await mutateAsync({
-        amount: parseFloat(amount),
-        description,
-        date: new Date(date).toISOString(),
-        categoryId: categoryId ? parseInt(categoryId) : undefined,
-        currency,
-        detail: detail || undefined,
-        tagIds: selectedTagIds,
-      })
-      alertContext?.showAlert({
-        variant: 'success',
-        title: 'Gasto registrado',
-        description: `"${description}" por ${currencySymbol(currency)}${amount}`,
-      })
-      setAmount('')
-      setDescription('')
-      setDetail('')
-      setDate(todayISODate())
-      setCategoryId('')
-      setCurrency(localCurrency)
-      setSelectedTagIds([])
+      if (installments) {
+        const startDate = new Date(date)
+        const items: BulkCreateExpenseItem[] = Array.from({ length: installmentCount }, (_, i) => {
+          const d = new Date(startDate)
+          d.setMonth(d.getMonth() + i)
+          return {
+            amount: parseFloat(amount),
+            description: `${description} ${i + 1}/${installmentCount}`,
+            date: d.toISOString(),
+            categoryId: categoryId ? parseInt(categoryId) : undefined,
+            currency,
+            detail: detail || undefined,
+            tagIds: selectedTagIds,
+          }
+        })
+        await bulkCreate(items)
+        alertContext?.showAlert({
+          variant: 'success',
+          title: 'Gastos en cuotas registrados',
+          description: `"${description}" — ${installmentCount} cuotas de ${currencySymbol(currency)}${amount}`,
+        })
+      } else {
+        await mutateAsync({
+          amount: parseFloat(amount),
+          description,
+          date: new Date(date).toISOString(),
+          categoryId: categoryId ? parseInt(categoryId) : undefined,
+          currency,
+          detail: detail || undefined,
+          tagIds: selectedTagIds,
+        })
+        alertContext?.showAlert({
+          variant: 'success',
+          title: 'Gasto registrado',
+          description: `"${description}" por ${currencySymbol(currency)}${amount}`,
+        })
+      }
+      resetForm()
       onOpenChange(false)
     } catch (error) {
       alertContext?.showAlert({
@@ -75,8 +110,29 @@ export function CreateExpenseDialog({ open, onOpenChange }: CreateExpenseDialogP
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Registrar Gasto">
       <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+        <div className="flex items-center gap-3">
+          <input
+            type="checkbox"
+            id="installments-toggle"
+            checked={installments}
+            onChange={e => setInstallments(e.target.checked)}
+            className="w-4 h-4 accent-indigo-500"
+          />
+          <Label htmlFor="installments-toggle">Dividir en cuotas</Label>
+          {installments && (
+            <Input
+              type="number"
+              min={2}
+              max={36}
+              value={installmentCount}
+              onChange={e => setInstallmentCount(Math.max(2, Math.min(36, parseInt(e.target.value) || 2)))}
+              className="w-20 bg-gray-700 border-gray-600 text-white"
+            />
+          )}
+        </div>
+
         <div className="space-y-1">
-          <Label htmlFor="amount">Monto</Label>
+          <Label htmlFor="amount">{installments ? 'Monto por cuota' : 'Monto'}</Label>
           <div className="flex gap-2">
             <div className="flex rounded-md border border-gray-600 overflow-hidden flex-shrink-0">
               <button
@@ -178,17 +234,17 @@ export function CreateExpenseDialog({ open, onOpenChange }: CreateExpenseDialogP
             type="button"
             variant="outline"
             onClick={() => onOpenChange(false)}
-            disabled={isPending}
+            disabled={pending}
             className="border-gray-600 text-gray-300 hover:bg-gray-700"
           >
             Cancelar
           </Button>
           <Button
             type="submit"
-            disabled={isPending}
+            disabled={pending}
             className="bg-green-600 hover:bg-green-700 text-white"
           >
-            {isPending ? 'Guardando...' : 'Registrar Gasto'}
+            {pending ? 'Guardando...' : 'Registrar Gasto'}
           </Button>
         </div>
       </form>
