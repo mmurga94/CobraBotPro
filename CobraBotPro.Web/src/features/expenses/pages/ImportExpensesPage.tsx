@@ -1,7 +1,7 @@
 import { useContext, useRef, useState } from 'react'
 import { useAtomValue } from 'jotai'
 import { useNavigate } from 'react-router-dom'
-import { Camera, Loader2, ArrowLeft, Tag, Trash2, RotateCcw, ImagePlus, X } from 'lucide-react'
+import { Camera, Loader2, ArrowLeft, Tag, Trash2, RotateCcw, ImagePlus, X, AlertTriangle } from 'lucide-react'
 import { Button } from '../../../shared/components/ui/button'
 import { Input } from '../../../shared/components/ui/input'
 import { useExtractExpensesFromImage } from '../hooks/useExtractExpensesFromImage'
@@ -72,6 +72,7 @@ export function ImportExpensesPage() {
           selected: true,
           detail: '',
           tagIds: [],
+          isDuplicate: item.isDuplicate ?? false,
         }))
       )
       setStep('preview')
@@ -410,9 +411,13 @@ export function ImportExpensesPage() {
                         ? categorySelectedIds.includes(row.id)
                           ? 'bg-gray-800 border-yellow-500'
                           : 'bg-gray-800 border-gray-700'
-                        : row.selected
-                          ? 'bg-gray-800 border-green-600'
-                          : 'bg-gray-800/50 border-gray-700 opacity-60'
+                        : row.isDuplicate
+                          ? row.selected
+                            ? 'bg-red-900/20 border-red-500'
+                            : 'bg-red-900/10 border-red-800 opacity-60'
+                          : row.selected
+                            ? 'bg-gray-800 border-green-600'
+                            : 'bg-gray-800/50 border-gray-700 opacity-60'
                       }`}>
 
                       {/* Checkbox — desktop only (left col) */}
@@ -427,6 +432,12 @@ export function ImportExpensesPage() {
                       {/* Descripción */}
                       <div>
                         <label className="text-xs text-gray-400 mb-1 block md:hidden">Descripción</label>
+                        {row.isDuplicate && (
+                          <div className="flex items-center gap-1 text-red-400 text-xs mb-1">
+                            <AlertTriangle className="w-3 h-3" />
+                            <span>Ya existe un gasto igual</span>
+                          </div>
+                        )}
                         <Input
                           value={row.description}
                           onChange={(e) => handleRowChange(row.id, 'description', e.target.value)}

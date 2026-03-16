@@ -6,4 +6,5 @@ public class ExtractedExpenseItemResponse
     public decimal Amount { get; init; }
     public DateTime Date { get; init; }
     public string Currency { get; init; } = "PEN";
+    public bool IsDuplicate { get; init; }
 }

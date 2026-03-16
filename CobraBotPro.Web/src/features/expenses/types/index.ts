@@ -57,6 +57,7 @@ export interface ExtractedExpense {
   amount: number
   date: string
   currency: Currency
+  isDuplicate?: boolean
 }
 
 export interface ExpenseTag {
@@ -96,4 +97,5 @@ export interface EditableExpenseRow {
   selected: boolean
   detail: string
   tagIds: number[]
+  isDuplicate?: boolean
 }
