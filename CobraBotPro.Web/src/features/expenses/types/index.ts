@@ -58,6 +58,9 @@ export interface ExtractedExpense {
   date: string
   currency: Currency
   isDuplicate?: boolean
+  autoCategoryId?: number
+  autoCategoryName?: string
+  autoCategoryColor?: string
 }
 
 export interface ExpenseTag {
@@ -98,4 +101,5 @@ export interface EditableExpenseRow {
   detail: string
   tagIds: number[]
   isDuplicate?: boolean
+  isAutoCategory?: boolean
 }

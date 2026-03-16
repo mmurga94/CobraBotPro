@@ -19,16 +19,34 @@ public class ExtractExpensesFromImageHandler(
         var maxDate = itemsList.Max(i => i.Date.Date);
         var existingExpenses = await expenseRepository.GetExpensesByUserAsync(minDate, maxDate);
 
-        return itemsList.Select(i => new ExtractedExpenseItemResponse
+        var lookbackStart = minDate.AddMonths(-1);
+        var lookbackEnd = minDate.AddDays(-1);
+        var lookbackExpenses = await expenseRepository.GetExpensesByUserAsync(lookbackStart, lookbackEnd);
+
+        var categoryByDescription = lookbackExpenses
+            .Where(e => e.CategoryId.HasValue)
+            .GroupBy(e => e.Description.Trim().ToLower())
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(e => e.Date).First());
+
+        return itemsList.Select(i =>
         {
-            Description = i.Description,
-            Amount = i.Amount,
-            Date = i.Date,
-            Currency = i.Currency,
-            IsDuplicate = existingExpenses.Any(e =>
-                string.Equals(e.Description.Trim(), i.Description.Trim(), StringComparison.OrdinalIgnoreCase) &&
-                e.Amount == i.Amount &&
-                e.Date.Date == i.Date.Date),
+            var key = i.Description.Trim().ToLower();
+            var matched = categoryByDescription.GetValueOrDefault(key);
+
+            return new ExtractedExpenseItemResponse
+            {
+                Description = i.Description,
+                Amount = i.Amount,
+                Date = i.Date,
+                Currency = i.Currency,
+                IsDuplicate = existingExpenses.Any(e =>
+                    string.Equals(e.Description.Trim(), i.Description.Trim(), StringComparison.OrdinalIgnoreCase) &&
+                    e.Amount == i.Amount &&
+                    e.Date.Date == i.Date.Date),
+                AutoCategoryId = matched?.CategoryId,
+                AutoCategoryName = matched?.Category?.Name,
+                AutoCategoryColor = matched?.Category?.Color,
+            };
         });
     }
 }
