@@ -1,7 +1,7 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, type PieLabelRenderProps } from 'recharts'
 import { useNavigate } from 'react-router-dom'
-import { Receipt, Loader2, AlertCircle, Plus, Camera, List, LayoutGrid, ArrowUpDown, ArrowDown, ArrowUp, Info } from 'lucide-react'
+import { Receipt, Loader2, AlertCircle, Plus, Camera, List, LayoutGrid, ArrowUpDown, ArrowDown, ArrowUp, Info, ChevronDown, ChevronRight } from 'lucide-react'
 import { Button } from '../../../shared/components/ui/button'
 import { useExpenses } from '../hooks/useExpenses'
 import { useExpenseSuperCategories } from '../hooks/useExpenseSuperCategories'
@@ -27,6 +27,41 @@ function currentMonthRange() {
   }
 }
 
+function SuperCatInfoTooltip() {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLSpanElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    function handleOutside(e: MouseEvent | TouchEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleOutside)
+    document.addEventListener('touchstart', handleOutside)
+    return () => {
+      document.removeEventListener('mousedown', handleOutside)
+      document.removeEventListener('touchstart', handleOutside)
+    }
+  }, [open])
+
+  return (
+    <span
+      ref={ref}
+      className="relative text-gray-500 hover:text-gray-300 transition-colors cursor-pointer"
+      onClick={e => { e.preventDefault(); e.stopPropagation(); setOpen(v => !v) }}
+    >
+      <Info className="w-3.5 h-3.5" />
+      {open && (
+        <span className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 w-56 bg-gray-700 border border-gray-600 text-gray-200 text-xs rounded-lg px-3 py-2 shadow-lg z-50 pointer-events-none">
+          Muestra las super categorías junto con las categorías que no pertenecen a ninguna.
+        </span>
+      )}
+    </span>
+  )
+}
+
 export function ExpensesPage() {
   const navigate = useNavigate()
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
@@ -39,6 +74,7 @@ export function ExpensesPage() {
   const [sortBy, setSortBy] = useState<'amount' | 'date' | null>(null)
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
   const [showSuperCategories, setShowSuperCategories] = useState(true)
+  const [expandedSuperCats, setExpandedSuperCats] = useState<Set<string>>(new Set())
 
   const { data: expenses, isLoading, isError, error } = useExpenses(startDate, endDate)
   const { data: superCategories = [] } = useExpenseSuperCategories()
@@ -134,16 +170,18 @@ export function ExpensesPage() {
   })
 
   const displayTotals = useMemo(() => {
-    if (!showSuperCategories || superCategories.length === 0) return categoryTotals
+    if (!showSuperCategories || superCategories.length === 0) {
+      return categoryTotals.map(c => ({ ...c, isSuperCategory: false }))
+    }
 
-    const acc: Record<string, { name: string; color: string; totalByCurrency: Record<string, number> }> = {}
+    const acc: Record<string, { name: string; color: string; totalByCurrency: Record<string, number>; isSuperCategory: boolean }> = {}
     for (const expense of expenses ?? []) {
       const superCat = expense.categoryId != null ? categoryToSuperCat.get(expense.categoryId) : undefined
       const key = superCat ? `__sc__${superCat.name}` : (expense.categoryName ?? '__none__')
       const label = superCat ? superCat.name : (expense.categoryName ?? 'Sin categoría')
       const color = superCat ? superCat.color : (expense.categoryColor ?? '#6b7280')
       const currency = expense.currency ?? 'PEN'
-      if (!acc[key]) acc[key] = { name: label, color, totalByCurrency: {} }
+      if (!acc[key]) acc[key] = { name: label, color, totalByCurrency: {}, isSuperCategory: !!superCat }
       acc[key].totalByCurrency[currency] = (acc[key].totalByCurrency[currency] ?? 0) + Number(expense.amount)
     }
     return Object.values(acc).sort((a, b) => {
@@ -152,6 +190,25 @@ export function ExpensesPage() {
       return sumB - sumA
     })
   }, [showSuperCategories, superCategories, categoryTotals, expenses, categoryToSuperCat])
+
+  const superCategoryChildren = useMemo(() => {
+    const map = new Map<string, Array<{ name: string; color: string; totalByCurrency: Record<string, number> }>>()
+    for (const expense of expenses ?? []) {
+      const superCat = expense.categoryId != null ? categoryToSuperCat.get(expense.categoryId) : undefined
+      if (!superCat) continue
+      const label = expense.categoryName ?? 'Sin categoría'
+      if (!map.has(superCat.name)) map.set(superCat.name, [])
+      const children = map.get(superCat.name)!
+      let child = children.find(c => c.name === label)
+      if (!child) {
+        child = { name: label, color: expense.categoryColor ?? '#6b7280', totalByCurrency: {} }
+        children.push(child)
+      }
+      const currency = expense.currency ?? 'PEN'
+      child.totalByCurrency[currency] = (child.totalByCurrency[currency] ?? 0) + Number(expense.amount)
+    }
+    return map
+  }, [expenses, categoryToSuperCat])
 
   const isCurrentMonth =
     startDate === defaultRange.start && endDate === defaultRange.end
@@ -299,13 +356,7 @@ export function ExpensesPage() {
                   className="w-4 h-4 accent-indigo-500"
                 />
                 Mostrar super categorías
-                <span
-                  title="Muestra las super categorías junto con las categorías que no pertenecen a ninguna."
-                  className="text-gray-500 hover:text-gray-300 transition-colors cursor-default"
-                  onClick={e => e.preventDefault()}
-                >
-                  <Info className="w-3.5 h-3.5" />
-                </span>
+                <SuperCatInfoTooltip />
               </label>
             )}
             {(showSuperCategories && superCategories.length > 0 ? displayTotals : categoryTotals).length > 1 &&
@@ -419,17 +470,11 @@ export function ExpensesPage() {
               <input
                 type="checkbox"
                 checked={showSuperCategories}
-                onChange={e => setShowSuperCategories(e.target.checked)}
+                onChange={e => { setShowSuperCategories(e.target.checked); setExpandedSuperCats(new Set()) }}
                 className="w-4 h-4 accent-indigo-500"
               />
               Mostrar super categorías
-              <span
-                title="Muestra las super categorías junto con las categorías que no pertenecen a ninguna."
-                className="text-gray-500 hover:text-gray-300 transition-colors cursor-default"
-                onClick={e => e.preventDefault()}
-              >
-                <Info className="w-3.5 h-3.5" />
-              </span>
+              <SuperCatInfoTooltip />
             </label>
             {(() => {
               const chartData = displayTotals
@@ -498,22 +543,51 @@ export function ExpensesPage() {
                       return displayTotals.map((cat) => {
                         const catTotal = Object.values(cat.totalByCurrency).reduce((s, v) => s + v, 0)
                         const pct = grandTotal > 0 ? (catTotal / grandTotal) * 100 : 0
+                        const isExpanded = expandedSuperCats.has(cat.name)
+                        const children = superCategoryChildren.get(cat.name) ?? []
                         return (
-                          <div key={cat.name} className="flex items-center justify-between bg-gray-800 border border-gray-700 rounded-xl px-4 py-3">
-                            <div className="flex items-center gap-2">
-                              <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: cat.color }} />
-                              <span className="font-medium text-white">{cat.name}</span>
-                            </div>
-                            <div className="flex items-center gap-3">
-                              <span className="text-xs text-gray-400">{pct.toFixed(1)}%</span>
-                              <div className="flex flex-col items-end gap-0.5">
-                                {Object.entries(cat.totalByCurrency).map(([currency, total]) => (
-                                  <span key={currency} className="text-sm font-semibold text-green-400">
-                                    {currencySymbol(currency)}{total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-                                  </span>
-                                ))}
+                          <div key={cat.name}>
+                            <div
+                              className={`flex items-center justify-between bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 ${cat.isSuperCategory ? 'cursor-pointer hover:bg-gray-750' : ''}`}
+                              onClick={cat.isSuperCategory ? () => setExpandedSuperCats(prev => {
+                                const next = new Set(prev)
+                                next.has(cat.name) ? next.delete(cat.name) : next.add(cat.name)
+                                return next
+                              }) : undefined}
+                            >
+                              <div className="flex items-center gap-2">
+                                {cat.isSuperCategory
+                                  ? (isExpanded ? <ChevronDown className="w-4 h-4 text-gray-400" /> : <ChevronRight className="w-4 h-4 text-gray-400" />)
+                                  : <span className="w-4 h-4" />}
+                                <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: cat.color }} />
+                                <span className="font-medium text-white">{cat.name}</span>
+                              </div>
+                              <div className="flex items-center gap-3">
+                                <span className="text-xs text-gray-400">{pct.toFixed(1)}%</span>
+                                <div className="flex flex-col items-end gap-0.5">
+                                  {Object.entries(cat.totalByCurrency).map(([currency, total]) => (
+                                    <span key={currency} className="text-sm font-semibold text-green-400">
+                                      {currencySymbol(currency)}{total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                                    </span>
+                                  ))}
+                                </div>
                               </div>
                             </div>
+                            {cat.isSuperCategory && isExpanded && children.map(child => (
+                              <div key={child.name} className="flex items-center justify-between bg-gray-800/60 border border-gray-700/60 rounded-xl px-4 py-2 mt-1 ml-6">
+                                <div className="flex items-center gap-2">
+                                  <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: child.color }} />
+                                  <span className="text-sm text-gray-300">{child.name}</span>
+                                </div>
+                                <div className="flex flex-col items-end gap-0.5">
+                                  {Object.entries(child.totalByCurrency).map(([currency, total]) => (
+                                    <span key={currency} className="text-sm text-green-400/80">
+                                      {currencySymbol(currency)}{total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                            ))}
                           </div>
                         )
                       })

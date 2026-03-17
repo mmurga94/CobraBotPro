@@ -11,7 +11,7 @@ import { EditSuperCategoryDialog } from '../components/EditSuperCategoryDialog'
 import type { ExpenseSuperCategory } from '../types'
 
 function SuperCategorySection({ superCategory }: { superCategory: ExpenseSuperCategory }) {
-  const [expanded, setExpanded] = useState(true)
+  const [expanded, setExpanded] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const { mutate: deleteSuperCategory, isPending } = useDeleteSuperCategory()
