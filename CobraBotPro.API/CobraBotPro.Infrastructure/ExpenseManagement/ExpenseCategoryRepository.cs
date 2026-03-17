@@ -14,6 +14,7 @@ internal class ExpenseCategoryRepository(CobraBotProDbContext dbContext) : IExpe
     public async Task<IEnumerable<ExpenseCategory>> GetByUserAsync()
     {
         return await dbContext.ExpenseCategories
+            .Include(c => c.SuperCategory)
             .OrderBy(c => c.Name)
             .ToListAsync();
     }

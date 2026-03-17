@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, type PieLabelRenderProps } from 'recharts'
 import { useNavigate } from 'react-router-dom'
-import { Receipt, Loader2, AlertCircle, Plus, Camera, List, LayoutGrid, ArrowUpDown, ArrowDown, ArrowUp } from 'lucide-react'
+import { Receipt, Loader2, AlertCircle, Plus, Camera, List, LayoutGrid, ArrowUpDown, ArrowDown, ArrowUp, Info } from 'lucide-react'
 import { Button } from '../../../shared/components/ui/button'
 import { useExpenses } from '../hooks/useExpenses'
+import { useExpenseSuperCategories } from '../hooks/useExpenseSuperCategories'
 import { ExpenseCard } from '../components/ExpenseCard'
 import { CreateExpenseDialog } from '../components/CreateExpenseDialog'
 import { currencySymbol } from '../../settings/types'
@@ -37,8 +38,10 @@ export function ExpensesPage() {
   const [selectedCategories, setSelectedCategories] = useState<Set<string>>(new Set())
   const [sortBy, setSortBy] = useState<'amount' | 'date' | null>(null)
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
+  const [showSuperCategories, setShowSuperCategories] = useState(true)
 
   const { data: expenses, isLoading, isError, error } = useExpenses(startDate, endDate)
+  const { data: superCategories = [] } = useExpenseSuperCategories()
 
   useEffect(() => {
     setSelectedCategories(new Set())
@@ -66,10 +69,29 @@ export function ExpensesPage() {
     })
   }
 
+  const categoryToSuperCat = useMemo(() => {
+    const map = new Map<number, { name: string; color: string }>()
+    for (const sc of superCategories) {
+      for (const cat of sc.categories) {
+        map.set(cat.id, { name: sc.name, color: sc.color })
+      }
+    }
+    return map
+  }, [superCategories])
+
   const filteredExpenses = (() => {
-    const base = selectedCategories.size === 0
-      ? (expenses ?? [])
-      : (expenses ?? []).filter(e => selectedCategories.has(e.categoryName ?? 'Sin categoría'))
+    let base: NonNullable<typeof expenses>
+    if (selectedCategories.size === 0) {
+      base = expenses ?? []
+    } else if (showSuperCategories && superCategories.length > 0) {
+      base = (expenses ?? []).filter(e => {
+        const superCat = e.categoryId != null ? categoryToSuperCat.get(e.categoryId) : undefined
+        const key = superCat ? superCat.name : (e.categoryName ?? 'Sin categoría')
+        return selectedCategories.has(key)
+      })
+    } else {
+      base = (expenses ?? []).filter(e => selectedCategories.has(e.categoryName ?? 'Sin categoría'))
+    }
     if (sortBy === 'amount') {
       return [...base].sort((a, b) =>
         sortDir === 'desc'
@@ -110,6 +132,26 @@ export function ExpensesPage() {
     const sumB = Object.values(b.totalByCurrency).reduce((s, v) => s + v, 0)
     return sumB - sumA
   })
+
+  const displayTotals = useMemo(() => {
+    if (!showSuperCategories || superCategories.length === 0) return categoryTotals
+
+    const acc: Record<string, { name: string; color: string; totalByCurrency: Record<string, number> }> = {}
+    for (const expense of expenses ?? []) {
+      const superCat = expense.categoryId != null ? categoryToSuperCat.get(expense.categoryId) : undefined
+      const key = superCat ? `__sc__${superCat.name}` : (expense.categoryName ?? '__none__')
+      const label = superCat ? superCat.name : (expense.categoryName ?? 'Sin categoría')
+      const color = superCat ? superCat.color : (expense.categoryColor ?? '#6b7280')
+      const currency = expense.currency ?? 'PEN'
+      if (!acc[key]) acc[key] = { name: label, color, totalByCurrency: {} }
+      acc[key].totalByCurrency[currency] = (acc[key].totalByCurrency[currency] ?? 0) + Number(expense.amount)
+    }
+    return Object.values(acc).sort((a, b) => {
+      const sumA = Object.values(a.totalByCurrency).reduce((s, v) => s + v, 0)
+      const sumB = Object.values(b.totalByCurrency).reduce((s, v) => s + v, 0)
+      return sumB - sumA
+    })
+  }, [showSuperCategories, superCategories, categoryTotals, expenses, categoryToSuperCat])
 
   const isCurrentMonth =
     startDate === defaultRange.start && endDate === defaultRange.end
@@ -248,7 +290,26 @@ export function ExpensesPage() {
         {/* Category chips + sort button (list view only) */}
         {viewMode === 'list' && expenses && expenses.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 mb-4">
-            {categoryTotals.length > 1 && categoryTotals.map(cat => {
+            {superCategories.length > 0 && (
+              <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer select-none w-full">
+                <input
+                  type="checkbox"
+                  checked={showSuperCategories}
+                  onChange={e => { setShowSuperCategories(e.target.checked); setSelectedCategories(new Set()) }}
+                  className="w-4 h-4 accent-indigo-500"
+                />
+                Mostrar super categorías
+                <span
+                  title="Muestra las super categorías junto con las categorías que no pertenecen a ninguna."
+                  className="text-gray-500 hover:text-gray-300 transition-colors cursor-default"
+                  onClick={e => e.preventDefault()}
+                >
+                  <Info className="w-3.5 h-3.5" />
+                </span>
+              </label>
+            )}
+            {(showSuperCategories && superCategories.length > 0 ? displayTotals : categoryTotals).length > 1 &&
+              (showSuperCategories && superCategories.length > 0 ? displayTotals : categoryTotals).map(cat => {
               const active = selectedCategories.has(cat.name)
               return (
                 <button
@@ -353,8 +414,25 @@ export function ExpensesPage() {
           </>
         ) : (
           <div className="space-y-4">
+            {/* Checkbox super categorías */}
+            <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={showSuperCategories}
+                onChange={e => setShowSuperCategories(e.target.checked)}
+                className="w-4 h-4 accent-indigo-500"
+              />
+              Mostrar super categorías
+              <span
+                title="Muestra las super categorías junto con las categorías que no pertenecen a ninguna."
+                className="text-gray-500 hover:text-gray-300 transition-colors cursor-default"
+                onClick={e => e.preventDefault()}
+              >
+                <Info className="w-3.5 h-3.5" />
+              </span>
+            </label>
             {(() => {
-              const chartData = categoryTotals
+              const chartData = displayTotals
                 .map(cat => ({
                   name: cat.name,
                   color: cat.color,
@@ -417,7 +495,7 @@ export function ExpensesPage() {
                   <div className="space-y-2">
                     {(() => {
                       const grandTotal = chartData.reduce((s, c) => s + c.total, 0)
-                      return categoryTotals.map((cat) => {
+                      return displayTotals.map((cat) => {
                         const catTotal = Object.values(cat.totalByCurrency).reduce((s, v) => s + v, 0)
                         const pct = grandTotal > 0 ? (catTotal / grandTotal) * 100 : 0
                         return (

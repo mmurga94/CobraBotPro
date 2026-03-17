@@ -39,6 +39,9 @@ export interface ExpenseCategory {
   id: number
   name: string
   color: string
+  superCategoryId?: number
+  superCategoryName?: string
+  superCategoryColor?: string
 }
 
 export interface CreateExpenseCategoryDto {
@@ -47,6 +50,25 @@ export interface CreateExpenseCategoryDto {
 }
 
 export interface UpdateExpenseCategoryDto {
+  id: number
+  name: string
+  color: string
+  superCategoryId?: number | null
+}
+
+export interface ExpenseSuperCategory {
+  id: number
+  name: string
+  color: string
+  categories: Pick<ExpenseCategory, 'id' | 'name' | 'color'>[]
+}
+
+export interface CreateExpenseSuperCategoryDto {
+  name: string
+  color: string
+}
+
+export interface UpdateExpenseSuperCategoryDto {
   id: number
   name: string
   color: string

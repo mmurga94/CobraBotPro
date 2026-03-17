@@ -155,6 +155,39 @@ namespace CobraBotPro.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<int?>("SuperCategoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SuperCategoryId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("ExpenseCategories", (string)null);
+                });
+
+            modelBuilder.Entity("CobraBotPro.Domain.Entities.ExpenseSuperCategory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
@@ -162,7 +195,7 @@ namespace CobraBotPro.Infrastructure.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("ExpenseCategories", (string)null);
+                    b.ToTable("ExpenseSuperCategories", (string)null);
                 });
 
             modelBuilder.Entity("CobraBotPro.Domain.Entities.ExpenseTag", b =>
@@ -401,6 +434,16 @@ namespace CobraBotPro.Infrastructure.Migrations
                     b.Navigation("Category");
                 });
 
+            modelBuilder.Entity("CobraBotPro.Domain.Entities.ExpenseCategory", b =>
+                {
+                    b.HasOne("CobraBotPro.Domain.Entities.ExpenseSuperCategory", "SuperCategory")
+                        .WithMany("Categories")
+                        .HasForeignKey("SuperCategoryId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("SuperCategory");
+                });
+
             modelBuilder.Entity("CobraBotPro.Domain.Entities.Payment", b =>
                 {
                     b.HasOne("CobraBotPro.Domain.DebtorAggregate.Debtor", "Debtor")
@@ -459,6 +502,11 @@ namespace CobraBotPro.Infrastructure.Migrations
             modelBuilder.Entity("CobraBotPro.Domain.Entities.ExpenseCategory", b =>
                 {
                     b.Navigation("Expenses");
+                });
+
+            modelBuilder.Entity("CobraBotPro.Domain.Entities.ExpenseSuperCategory", b =>
+                {
+                    b.Navigation("Categories");
                 });
 
             modelBuilder.Entity("CobraBotPro.Domain.Entities.Payment", b =>

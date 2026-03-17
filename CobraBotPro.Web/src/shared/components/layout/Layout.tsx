@@ -23,7 +23,7 @@ export function Layout({ children }: LayoutProps) {
     <div className="flex h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-black">
       <Sidebar isOpen={isSidebarOpen} onClose={handleCloseSidebar} />
 
-      <main className="flex-1 overflow-hidden relative">
+      <main className="flex-1 overflow-y-auto relative">
         {/* Hamburger button - only visible on mobile when sidebar is closed */}
         {!isSidebarOpen && (
           <button

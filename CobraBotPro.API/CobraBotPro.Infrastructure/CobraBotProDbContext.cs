@@ -29,6 +29,8 @@ public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options
 
     public DbSet<ExpenseTag> ExpenseTags { get; set; }
 
+    public DbSet<ExpenseSuperCategory> ExpenseSuperCategories { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CobraBotProDbContext).Assembly);
@@ -44,6 +46,7 @@ public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options
         modelBuilder.Entity<ExpenseCategory>().HasQueryFilter(c => c.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<UserSettings>().HasQueryFilter(s => s.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<ExpenseTag>().HasQueryFilter(t => t.UserId == currentUserService.GetCurrentUserId());
+        modelBuilder.Entity<ExpenseSuperCategory>().HasQueryFilter(c => c.UserId == currentUserService.GetCurrentUserId());
     }
 
     public override int SaveChanges()

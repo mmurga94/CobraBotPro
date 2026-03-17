@@ -31,7 +31,8 @@
       "Bash(export:*)",
       "Bash(\"/mnt/c/Program Files/dotnet/dotnet.exe\" ef:*)",
       "Bash(xargs:*)",
-      "Bash(npx tsc:*)"
+      "Bash(npx tsc:*)",
+      "Bash(ls:*)"
     ],
     "deny": []
   }

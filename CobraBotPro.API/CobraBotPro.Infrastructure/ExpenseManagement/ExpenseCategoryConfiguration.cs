@@ -27,6 +27,8 @@ internal class ExpenseCategoryConfiguration : IEntityTypeConfiguration<ExpenseCa
 
         builder.HasIndex(c => c.UserId);
 
+        builder.Property(c => c.SuperCategoryId).IsRequired(false);
+
         builder.HasMany(c => c.Expenses)
             .WithOne(e => e.Category)
             .HasForeignKey(e => e.CategoryId)
