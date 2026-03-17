@@ -19,6 +19,23 @@ function formatDayLabel(dateStr: string): string {
   return d.toLocaleDateString('es-MX', opts)
 }
 
+function todayRange() {
+  const d = new Date().toISOString().slice(0, 10)
+  return { start: d, end: d }
+}
+
+function thisWeekRange() {
+  const now = new Date()
+  const day = now.getDay()
+  const diff = day === 0 ? -6 : 1 - day
+  const mon = new Date(now); mon.setDate(now.getDate() + diff)
+  const sun = new Date(mon); sun.setDate(mon.getDate() + 6)
+  return {
+    start: mon.toISOString().slice(0, 10),
+    end:   sun.toISOString().slice(0, 10),
+  }
+}
+
 function currentMonthRange() {
   const now = new Date()
   const y = now.getFullYear()
@@ -71,14 +88,22 @@ export function ExpensesPage() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
   const [viewMode, setViewMode] = useState<'list' | 'grouped'>('list')
 
-  const defaultRange = currentMonthRange()
-  const [startDate, setStartDate] = useState(defaultRange.start)
-  const [endDate, setEndDate] = useState(defaultRange.end)
+  type PeriodFilter = 'today' | 'week' | 'month' | 'custom'
+  const [periodFilter, setPeriodFilter] = useState<PeriodFilter>('month')
+  const [customStart, setCustomStart] = useState('')
+  const [customEnd, setCustomEnd] = useState('')
   const [selectedCategories, setSelectedCategories] = useState<Set<string>>(new Set())
   const [sortBy, setSortBy] = useState<'amount' | 'date' | null>(null)
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
   const [showSuperCategories, setShowSuperCategories] = useState(true)
   const [expandedSuperCats, setExpandedSuperCats] = useState<Set<string>>(new Set())
+
+  const { startDate, endDate } = useMemo(() => {
+    if (periodFilter === 'today') { const r = todayRange(); return { startDate: r.start, endDate: r.end } }
+    if (periodFilter === 'week')  { const r = thisWeekRange(); return { startDate: r.start, endDate: r.end } }
+    if (periodFilter === 'month') { const r = currentMonthRange(); return { startDate: r.start, endDate: r.end } }
+    return { startDate: customStart, endDate: customEnd }
+  }, [periodFilter, customStart, customEnd])
 
   const { data: expenses, isLoading, isError, error } = useExpenses(startDate, endDate)
   const { data: superCategories = [] } = useExpenseSuperCategories()
@@ -255,8 +280,64 @@ export function ExpensesPage() {
     return map
   }, [expenses, categoryToSuperCat])
 
-  const isCurrentMonth =
-    startDate === defaultRange.start && endDate === defaultRange.end
+  const filteredLocalByCurrency = useMemo(() => {
+    const map = new Map<string, { total: number; hasUnknown: boolean }>()
+    for (const e of filteredExpenses) {
+      const c = e.currency ?? 'PEN'
+      if (c === localCurrency) continue
+      if (!map.has(c)) map.set(c, { total: 0, hasUnknown: false })
+      const entry = map.get(c)!
+      if (e.localCurrencyAmount != null) entry.total += Number(e.localCurrencyAmount)
+      else entry.hasUnknown = true
+    }
+    return map
+  }, [filteredExpenses, localCurrency])
+
+  const categoryLocalAmounts = useMemo(() => {
+    const map = new Map<string, Record<string, { total: number; hasUnknown: boolean }>>()
+    for (const expense of expenses ?? []) {
+      const c = expense.currency ?? 'PEN'
+      if (c === localCurrency) continue
+      const superCat = showSuperCategories && superCategories.length > 0
+        ? (expense.categoryId != null ? categoryToSuperCat.get(expense.categoryId) : undefined)
+        : undefined
+      const key = superCat ? superCat.name : (expense.categoryName ?? 'Sin categoría')
+      if (!map.has(key)) map.set(key, {})
+      const currMap = map.get(key)!
+      if (!currMap[c]) currMap[c] = { total: 0, hasUnknown: false }
+      if (expense.localCurrencyAmount != null) currMap[c].total += Number(expense.localCurrencyAmount)
+      else currMap[c].hasUnknown = true
+    }
+    return map
+  }, [expenses, localCurrency, showSuperCategories, superCategories, categoryToSuperCat])
+
+  const childLocalAmounts = useMemo(() => {
+    const map = new Map<string, Map<string, Record<string, { total: number; hasUnknown: boolean }>>>()
+    for (const expense of expenses ?? []) {
+      const c = expense.currency ?? 'PEN'
+      if (c === localCurrency) continue
+      const superCat = expense.categoryId != null ? categoryToSuperCat.get(expense.categoryId) : undefined
+      if (!superCat) continue
+      const childName = expense.categoryName ?? 'Sin categoría'
+      if (!map.has(superCat.name)) map.set(superCat.name, new Map())
+      const childMap = map.get(superCat.name)!
+      if (!childMap.has(childName)) childMap.set(childName, {})
+      const currMap = childMap.get(childName)!
+      if (!currMap[c]) currMap[c] = { total: 0, hasUnknown: false }
+      if (expense.localCurrencyAmount != null) currMap[c].total += Number(expense.localCurrencyAmount)
+      else currMap[c].hasUnknown = true
+    }
+    return map
+  }, [expenses, localCurrency, categoryToSuperCat])
+
+  function localEquivSpan(localData: { total: number; hasUnknown: boolean } | undefined) {
+    if (!localData || (localData.total === 0 && localData.hasUnknown)) return null
+    return (
+      <span className="text-gray-400 font-normal mx-2 text-[0.85em]">
+        ({localData.hasUnknown ? '~' : ''}{currencySymbol(localCurrency)}{localData.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })})
+      </span>
+    )
+  }
 
   if (isLoading) {
     return (
@@ -329,28 +410,48 @@ export function ExpensesPage() {
           </div>
         )}
 
-        {/* Date filter */}
+        {/* Period filter */}
         <div className="flex flex-wrap items-center gap-2 mb-4">
-          <input
-            type="date"
-            value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-            className="bg-gray-800 border border-gray-700 text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500"
-          />
-          <span className="text-gray-500 text-sm">—</span>
-          <input
-            type="date"
-            value={endDate}
-            onChange={(e) => setEndDate(e.target.value)}
-            className="bg-gray-800 border border-gray-700 text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500"
-          />
-          {!isCurrentMonth && (
+          {(['today', 'week', 'month', 'custom'] as const).map(opt => (
             <button
-              onClick={() => { setStartDate(defaultRange.start); setEndDate(defaultRange.end) }}
-              className="text-xs text-green-400 hover:text-green-300 transition-colors"
+              key={opt}
+              onClick={() => {
+                if (opt === 'custom' && !customStart && !customEnd) {
+                  const r = currentMonthRange()
+                  setCustomStart(r.start)
+                  setCustomEnd(r.end)
+                }
+                setPeriodFilter(opt)
+              }}
+              className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors border ${
+                periodFilter === opt
+                  ? 'bg-green-600 border-green-600 text-white'
+                  : 'bg-gray-800 border-gray-700 text-gray-400 hover:text-gray-200'
+              }`}
             >
-              Este mes
+              {opt === 'today' ? 'Hoy'
+               : opt === 'week'  ? 'Esta semana'
+               : opt === 'month' ? 'Este mes'
+               :                   'Período'}
             </button>
+          ))}
+
+          {periodFilter === 'custom' && (
+            <>
+              <input
+                type="date"
+                value={customStart}
+                onChange={e => setCustomStart(e.target.value)}
+                className="bg-gray-800 border border-gray-700 text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500"
+              />
+              <span className="text-gray-500 text-sm">—</span>
+              <input
+                type="date"
+                value={customEnd}
+                onChange={e => setCustomEnd(e.target.value)}
+                className="bg-gray-800 border border-gray-700 text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500"
+              />
+            </>
           )}
         </div>
 
@@ -398,6 +499,7 @@ export function ExpensesPage() {
             ) : currencyEntries.length === 1 ? (
               <p className="text-4xl font-bold text-green-400 mt-1">
                 {currencySymbol(currencyEntries[0][0])}{currencyEntries[0][1].toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                {currencyEntries[0][0] !== localCurrency && localEquivSpan(filteredLocalByCurrency.get(currencyEntries[0][0]))}
               </p>
             ) : (
               <p className="text-4xl font-bold text-green-400 mt-1">-</p>
@@ -408,7 +510,10 @@ export function ExpensesPage() {
                 {currencyEntries.map(([currency, total]) => (
                   <div key={currency} className="flex justify-between text-sm">
                     <span className="text-gray-400">Total {currency}</span>
-                    <span className="text-gray-200">{currencySymbol(currency)}{total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+                    <span className="text-gray-200">
+                      {currency !== localCurrency && localEquivSpan(filteredLocalByCurrency.get(currency))}
+                      {currencySymbol(currency)}{total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                    </span>
                   </div>
                 ))}
                 <div className="flex justify-between text-sm font-semibold pt-1">
@@ -553,11 +658,17 @@ export function ExpensesPage() {
               <SuperCatInfoTooltip />
             </label>
             {(() => {
+              const catLocalTotal = (catName: string, totalByCurrency: Record<string, number>): number => {
+                const localAmt = totalByCurrency[localCurrency] ?? 0
+                const foreignAmt = Object.values(categoryLocalAmounts.get(catName) ?? {})
+                  .reduce((s, data) => s + data.total, 0)
+                return localAmt + foreignAmt
+              }
               const chartData = displayTotals
                 .map(cat => ({
                   name: cat.name,
                   color: cat.color,
-                  total: Object.values(cat.totalByCurrency).reduce((s, v) => s + v, 0),
+                  total: catLocalTotal(cat.name, cat.totalByCurrency),
                 }))
                 .filter(c => c.total > 0)
               const RADIAN = Math.PI / 180
@@ -619,7 +730,10 @@ export function ExpensesPage() {
                       {currencyEntries.map(([currency, total]) => (
                         <div key={currency} className="flex justify-between text-sm">
                           <span className="text-gray-400">Total {currency}</span>
-                          <span className="text-gray-200">{currencySymbol(currency)}{total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+                          <span className="text-gray-200">
+                            {currency !== localCurrency && localEquivSpan(filteredLocalByCurrency.get(currency))}
+                            {currencySymbol(currency)}{total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                          </span>
                         </div>
                       ))}
                       <div className="flex justify-between text-sm font-semibold pt-1 border-t border-gray-700">
@@ -632,7 +746,7 @@ export function ExpensesPage() {
                     {(() => {
                       const grandTotal = chartData.reduce((s, c) => s + c.total, 0)
                       return displayTotals.map((cat) => {
-                        const catTotal = Object.values(cat.totalByCurrency).reduce((s, v) => s + v, 0)
+                        const catTotal = catLocalTotal(cat.name, cat.totalByCurrency)
                         const pct = grandTotal > 0 ? (catTotal / grandTotal) * 100 : 0
                         const isExpanded = expandedSuperCats.has(cat.name)
                         const children = superCategoryChildren.get(cat.name) ?? []
@@ -656,11 +770,15 @@ export function ExpensesPage() {
                               <div className="flex items-center gap-3">
                                 <span className="text-xs text-gray-400">{pct.toFixed(1)}%</span>
                                 <div className="flex flex-col items-end gap-0.5">
-                                  {Object.entries(cat.totalByCurrency).map(([currency, total]) => (
-                                    <span key={currency} className="text-sm font-semibold text-green-400">
-                                      {currencySymbol(currency)}{total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-                                    </span>
-                                  ))}
+                                  {Object.entries(cat.totalByCurrency).map(([currency, total]) => {
+                                    const localData = currency !== localCurrency ? categoryLocalAmounts.get(cat.name)?.[currency] : undefined
+                                    return (
+                                      <span key={currency} className="text-sm font-semibold text-green-400">
+                                        {localData && localEquivSpan(localData)}
+                                        {currencySymbol(currency)}{total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                                      </span>
+                                    )
+                                  })}
                                 </div>
                               </div>
                             </div>
@@ -671,11 +789,15 @@ export function ExpensesPage() {
                                   <span className="text-sm text-gray-300">{child.name}</span>
                                 </div>
                                 <div className="flex flex-col items-end gap-0.5">
-                                  {Object.entries(child.totalByCurrency).map(([currency, total]) => (
-                                    <span key={currency} className="text-sm text-green-400/80">
-                                      {currencySymbol(currency)}{total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-                                    </span>
-                                  ))}
+                                  {Object.entries(child.totalByCurrency).map(([currency, total]) => {
+                                    const localData = currency !== localCurrency ? childLocalAmounts.get(cat.name)?.get(child.name)?.[currency] : undefined
+                                    return (
+                                      <span key={currency} className="text-sm text-green-400/80">
+                                        {localData && localEquivSpan(localData)}
+                                        {currencySymbol(currency)}{total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                                      </span>
+                                    )
+                                  })}
                                 </div>
                               </div>
                             ))}

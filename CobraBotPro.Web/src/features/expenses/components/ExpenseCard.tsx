@@ -107,18 +107,13 @@ export function ExpenseCard({ expense }: ExpenseCardProps) {
           )}
         </div>
         <p className="text-xl font-bold text-green-400 whitespace-nowrap">
+          {isForeignCurrency && expense.localCurrencyAmount != null && (
+            <span className="text-gray-500 font-normal mx-2 text-xs">
+              ({currencySymbol(localCurrency)}{expense.localCurrencyAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })})
+            </span>
+          )}
           {currencySymbol(expense.currency)}{expense.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
         </p>
-        {isForeignCurrency && expense.localCurrencyAmount != null && (
-          <div className="flex flex-col items-end">
-            <p className="text-sm text-gray-400 whitespace-nowrap">
-              ≈ {currencySymbol(localCurrency)}{expense.localCurrencyAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-            </p>
-            {expense.exchangeRate != null && (
-              <p className="text-xs text-gray-500 whitespace-nowrap">TC: {expense.exchangeRate}</p>
-            )}
-          </div>
-        )}
       </div>
     </div>
   )
