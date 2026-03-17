@@ -12,6 +12,8 @@ export interface Expense {
   categoryColor?: string
   currency: Currency
   detail?: string
+  exchangeRate?: number
+  localCurrencyAmount?: number
   tags?: ExpenseTag[]
 }
 

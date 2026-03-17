@@ -32,7 +32,9 @@
       "Bash(\"/mnt/c/Program Files/dotnet/dotnet.exe\" ef:*)",
       "Bash(xargs:*)",
       "Bash(npx tsc:*)",
-      "Bash(ls:*)"
+      "Bash(ls:*)",
+      "WebFetch(domain:docs.openexchangerates.org)",
+      "WebFetch(domain:docs.openexchangerats.org)"
     ],
     "deny": []
   }

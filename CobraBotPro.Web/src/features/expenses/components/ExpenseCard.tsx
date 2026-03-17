@@ -1,10 +1,12 @@
 import { useState } from 'react'
+import { useAtomValue } from 'jotai'
 import { Pencil, Trash2 } from 'lucide-react'
 import { Button } from '../../../shared/components/ui/button'
 import { useDeleteExpense } from '../hooks/useDeleteExpense'
 import { EditExpenseDialog } from './EditExpenseDialog'
 import type { Expense } from '../types'
 import { currencySymbol } from '../types'
+import { localCurrencyAtom } from '../../settings/atoms/settingsAtom'
 
 interface ExpenseCardProps {
   expense: Expense
@@ -14,6 +16,8 @@ export function ExpenseCard({ expense }: ExpenseCardProps) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [isEditOpen, setIsEditOpen] = useState(false)
   const { mutate: deleteExpense, isPending } = useDeleteExpense()
+  const localCurrency = useAtomValue(localCurrencyAtom)
+  const isForeignCurrency = expense.currency !== localCurrency
 
   const handleDelete = () => {
     if (confirmDelete) {
@@ -105,6 +109,16 @@ export function ExpenseCard({ expense }: ExpenseCardProps) {
         <p className="text-xl font-bold text-green-400 whitespace-nowrap">
           {currencySymbol(expense.currency)}{expense.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
         </p>
+        {isForeignCurrency && expense.localCurrencyAmount != null && (
+          <div className="flex flex-col items-end">
+            <p className="text-sm text-gray-400 whitespace-nowrap">
+              ≈ {currencySymbol(localCurrency)}{expense.localCurrencyAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+            </p>
+            {expense.exchangeRate != null && (
+              <p className="text-xs text-gray-500 whitespace-nowrap">TC: {expense.exchangeRate}</p>
+            )}
+          </div>
+        )}
       </div>
     </div>
   )

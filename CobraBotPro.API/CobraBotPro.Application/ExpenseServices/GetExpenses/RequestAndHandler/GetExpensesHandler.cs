@@ -23,6 +23,8 @@ public class GetExpensesHandler(IExpenseRepository expenseRepository)
             CategoryColor = e.Category?.Color,
             Currency = e.Currency.ToString(),
             Detail = e.Detail,
+            ExchangeRate = e.ExchangeRate,
+            LocalCurrencyAmount = e.LocalCurrencyAmount,
             Tags = e.Tags.Select(t => new ExpenseTagItem(t.Id, t.Name, t.Color)),
         });
     }

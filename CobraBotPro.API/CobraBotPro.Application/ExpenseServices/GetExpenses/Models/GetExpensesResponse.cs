@@ -11,6 +11,8 @@ public class GetExpensesResponse
     public string? CategoryColor { get; init; }
     public string Currency { get; init; } = "PEN";
     public string? Detail { get; init; }
+    public decimal? ExchangeRate { get; init; }
+    public decimal? LocalCurrencyAmount { get; init; }
     public IEnumerable<ExpenseTagItem> Tags { get; init; } = [];
 }
 

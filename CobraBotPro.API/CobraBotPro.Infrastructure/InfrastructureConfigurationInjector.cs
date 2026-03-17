@@ -56,8 +56,10 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<IInterpreterService, InterpreterService>();
         services.AddScoped<IAudioValidationService, AudioValidationService>();
         services.AddScoped<IExpenseImageExtractorService, ExpenseImageExtractorService>();
+        services.AddMemoryCache();
         services.AddHttpClient<ISpeechToTextService, SpeechToTextService>();
         services.AddHttpClient<ILemonSqueezyApiService, LemonSqueezyApiService>();
+        services.AddHttpClient<IExchangeRateService, ExchangeRateService>();
 
         services.ConfigureKernelPlugins(configuration);
         services.ConfigureAudioClient(configuration);

@@ -24,4 +24,7 @@ export const expensesApi = {
 
   bulkCreate: (expenses: BulkCreateExpenseItem[]): Promise<void> =>
     apiClient.post<void>('/expenses/bulk', { expenses }),
+
+  reconcileExpenses: (): Promise<{ reconciledCount: number }> =>
+    apiClient.post<{ reconciledCount: number }>('/expenses/reconcile'),
 }

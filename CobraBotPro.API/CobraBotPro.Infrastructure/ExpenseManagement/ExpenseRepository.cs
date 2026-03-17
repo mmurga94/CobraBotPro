@@ -27,6 +27,11 @@ internal class ExpenseRepository(CobraBotProDbContext dbContext) : IExpenseRepos
         return await query.OrderByDescending(e => e.Date).ToListAsync();
     }
 
+    public async Task<IEnumerable<Expense>> GetUnreconciledExpensesAsync()
+        => await dbContext.Expenses
+            .Where(e => e.LocalCurrencyAmount == null)
+            .ToListAsync();
+
     public async Task DeleteExpenseAsync(int expenseId)
     {
         await dbContext.Expenses

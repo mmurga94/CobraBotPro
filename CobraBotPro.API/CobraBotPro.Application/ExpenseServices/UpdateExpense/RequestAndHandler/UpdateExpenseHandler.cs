@@ -1,12 +1,19 @@
 using CobraBotPro.Application.Common;
 using CobraBotPro.Application.Enums;
+using CobraBotPro.Application.Services;
+using CobraBotPro.Domain.Entities;
 using CobraBotPro.Domain.Enums;
 using CobraBotPro.Domain.RepositoryInterfaces;
 using MediatR;
 
 namespace CobraBotPro.Application.ExpenseServices.UpdateExpense.RequestAndHandler;
 
-internal class UpdateExpenseHandler(IExpenseRepository expenseRepository, IExpenseTagRepository tagRepository, IUnitOfWork unitOfWork)
+internal class UpdateExpenseHandler(
+    IExpenseRepository expenseRepository,
+    IExpenseTagRepository tagRepository,
+    IUnitOfWork unitOfWork,
+    IExchangeRateService exchangeRateService,
+    IUserSettingsRepository userSettingsRepository)
     : IRequestHandler<UpdateExpenseRequest, CommandResponse<Unit>>
 {
     public async Task<CommandResponse<Unit>> Handle(UpdateExpenseRequest request, CancellationToken cancellationToken)
@@ -16,7 +23,21 @@ internal class UpdateExpenseHandler(IExpenseRepository expenseRepository, IExpen
             return CommandResponse.Failure<Unit>("Gasto no encontrado.", ErrorType.NotFound);
 
         var currency = Enum.TryParse<Currency>(request.Currency, true, out var parsed) ? parsed : Currency.PEN;
-        expense.Update(request.Amount, request.Description, request.Date, request.CategoryId, currency, request.Detail);
+
+        var settings = await userSettingsRepository.GetByUserIdAsync() ?? UserSettings.CreateDefault();
+        var localCurrency = settings.LocalCurrency;
+
+        decimal? exchangeRate = null;
+        decimal? localAmount = null;
+
+        if (currency != localCurrency)
+        {
+            exchangeRate = await exchangeRateService.GetRateAsync(currency.ToString(), localCurrency.ToString(), request.Date, cancellationToken);
+            if (exchangeRate.HasValue)
+                localAmount = request.Amount * exchangeRate.Value;
+        }
+
+        expense.Update(request.Amount, request.Description, request.Date, request.CategoryId, currency, request.Detail, exchangeRate, localAmount);
 
         expense.Tags.Clear();
         var tags = await tagRepository.GetByIdsAsync(request.TagIds);

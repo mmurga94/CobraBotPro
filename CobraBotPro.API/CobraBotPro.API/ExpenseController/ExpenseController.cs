@@ -6,6 +6,7 @@ using CobraBotPro.Application.ExpenseServices.CreateExpense.Models;
 using CobraBotPro.Application.ExpenseServices.CreateExpense.RequestAndHandler;
 using CobraBotPro.Application.ExpenseServices.DeleteExpense.RequestAndHandler;
 using CobraBotPro.Application.ExpenseServices.UpdateExpense.RequestAndHandler;
+using CobraBotPro.Application.ExpenseServices.ReconcileExpenses.RequestAndHandler;
 using CobraBotPro.Application.ExpenseServices.ExtractExpensesFromImage.Models;
 using CobraBotPro.Application.ExpenseServices.ExtractExpensesFromImage.RequestAndHandler;
 using CobraBotPro.Application.ExpenseServices.GetExpenses.Models;
@@ -99,6 +100,13 @@ public class ExpenseController(IMediator mediator, IUserSettingsRepository userS
             ContentType = image.ContentType,
             LocalCurrency = localCurrency,
         });
+    }
+
+    [HttpPost("reconcile")]
+    public async Task<IActionResult> ReconcileExpenses()
+    {
+        var result = await mediator.Send(new ReconcileExpensesRequest());
+        return Ok(result);
     }
 
     [HttpPost("bulk")]

@@ -1,13 +1,16 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
+import { useAtomValue } from 'jotai'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, type PieLabelRenderProps } from 'recharts'
 import { useNavigate } from 'react-router-dom'
 import { Receipt, Loader2, AlertCircle, Plus, Camera, List, LayoutGrid, ArrowUpDown, ArrowDown, ArrowUp, Info, ChevronDown, ChevronRight } from 'lucide-react'
 import { Button } from '../../../shared/components/ui/button'
 import { useExpenses } from '../hooks/useExpenses'
 import { useExpenseSuperCategories } from '../hooks/useExpenseSuperCategories'
+import { useReconcileExpenses } from '../hooks/useReconcileExpenses'
 import { ExpenseCard } from '../components/ExpenseCard'
 import { CreateExpenseDialog } from '../components/CreateExpenseDialog'
 import { currencySymbol } from '../../settings/types'
+import { localCurrencyAtom } from '../../settings/atoms/settingsAtom'
 
 function formatDayLabel(dateStr: string): string {
   const d = new Date(dateStr + 'T00:00:00')
@@ -64,6 +67,7 @@ function SuperCatInfoTooltip() {
 
 export function ExpensesPage() {
   const navigate = useNavigate()
+  const localCurrency = useAtomValue(localCurrencyAtom)
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
   const [viewMode, setViewMode] = useState<'list' | 'grouped'>('list')
 
@@ -78,6 +82,11 @@ export function ExpensesPage() {
 
   const { data: expenses, isLoading, isError, error } = useExpenses(startDate, endDate)
   const { data: superCategories = [] } = useExpenseSuperCategories()
+  const { mutate: reconcile, isPending: isReconciling } = useReconcileExpenses()
+
+  const unreconciledCount = (expenses ?? []).filter(
+    e => e.currency !== localCurrency && e.localCurrencyAmount == null
+  ).length
 
   useEffect(() => {
     setSelectedCategories(new Set())
@@ -151,6 +160,42 @@ export function ExpensesPage() {
     return acc
   }, {})
   const currencyEntries = Object.entries(currencyTotals)
+
+  const foreignCurrencies = currencyEntries.filter(([c]) => c !== localCurrency)
+  const hasMultiCurrency = foreignCurrencies.length > 0
+
+  const grandTotalLocal = useMemo(() => {
+    const localTotal = filteredExpenses
+      .filter(e => (e.currency ?? 'PEN') === localCurrency)
+      .reduce((sum, e) => sum + Number(e.amount), 0)
+
+    const foreignInLocal = filteredExpenses
+      .filter(e => (e.currency ?? 'PEN') !== localCurrency)
+      .reduce((sum, e) => sum + (e.localCurrencyAmount != null ? Number(e.localCurrencyAmount) : 0), 0)
+
+    const hasUnknown = filteredExpenses.some(
+      e => (e.currency ?? 'PEN') !== localCurrency && e.localCurrencyAmount == null
+    )
+
+    return { total: localTotal + foreignInLocal, hasUnknown }
+  }, [filteredExpenses, localCurrency])
+
+  const allExpensesGrandTotal = useMemo(() => {
+    const all = expenses ?? []
+    const localTotal = all
+      .filter(e => (e.currency ?? 'PEN') === localCurrency)
+      .reduce((sum, e) => sum + Number(e.amount), 0)
+
+    const foreignInLocal = all
+      .filter(e => (e.currency ?? 'PEN') !== localCurrency)
+      .reduce((sum, e) => sum + (e.localCurrencyAmount != null ? Number(e.localCurrencyAmount) : 0), 0)
+
+    const hasUnknown = all.some(
+      e => (e.currency ?? 'PEN') !== localCurrency && e.localCurrencyAmount == null
+    )
+
+    return { total: localTotal + foreignInLocal, hasUnknown }
+  }, [expenses, localCurrency])
 
   const categoryTotals = Object.values(
     (expenses ?? []).reduce<Record<string, { name: string; color: string; totalByCurrency: Record<string, number> }>>(
@@ -267,6 +312,23 @@ export function ExpensesPage() {
           </div>
         </div>
 
+        {/* Reconcile banner */}
+        {unreconciledCount > 0 && (
+          <div className="flex items-center justify-between gap-3 bg-yellow-900/30 border border-yellow-700/50 rounded-lg px-4 py-3 mb-4">
+            <p className="text-yellow-300 text-sm">
+              {unreconciledCount} {unreconciledCount === 1 ? 'gasto sin' : 'gastos sin'} conversión a moneda local
+            </p>
+            <Button
+              size="sm"
+              onClick={() => reconcile()}
+              disabled={isReconciling}
+              className="bg-yellow-600 hover:bg-yellow-700 text-white flex-shrink-0"
+            >
+              {isReconciling ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Reconciliar'}
+            </Button>
+          </div>
+        )}
+
         {/* Date filter */}
         <div className="flex flex-wrap items-center gap-2 mb-4">
           <input
@@ -341,6 +403,20 @@ export function ExpensesPage() {
               <p className="text-4xl font-bold text-green-400 mt-1">-</p>
             )}
             <p className="text-gray-400 text-sm mt-1">Total del período</p>
+            {hasMultiCurrency && (
+              <div className="mt-3 pt-3 border-t border-gray-700 space-y-1">
+                {currencyEntries.map(([currency, total]) => (
+                  <div key={currency} className="flex justify-between text-sm">
+                    <span className="text-gray-400">Total {currency}</span>
+                    <span className="text-gray-200">{currencySymbol(currency)}{total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+                  </div>
+                ))}
+                <div className="flex justify-between text-sm font-semibold pt-1">
+                  <span className="text-gray-300">Gran total ({localCurrency}){grandTotalLocal.hasUnknown ? ' ~' : ''}</span>
+                  <span className="text-green-400">{currencySymbol(localCurrency)}{grandTotalLocal.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -535,6 +611,21 @@ export function ExpensesPage() {
                           <p className="text-gray-500 text-xs mt-0.5">{currency} · Total del período</p>
                         </div>
                       ))}
+                    </div>
+                  )}
+                  {/* Grand total in local currency (multi-currency) */}
+                  {hasMultiCurrency && (
+                    <div className="bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 space-y-1">
+                      {currencyEntries.map(([currency, total]) => (
+                        <div key={currency} className="flex justify-between text-sm">
+                          <span className="text-gray-400">Total {currency}</span>
+                          <span className="text-gray-200">{currencySymbol(currency)}{total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+                        </div>
+                      ))}
+                      <div className="flex justify-between text-sm font-semibold pt-1 border-t border-gray-700">
+                        <span className="text-gray-300">Gran total ({localCurrency}){allExpensesGrandTotal.hasUnknown ? ' ~' : ''}</span>
+                        <span className="text-green-400">{currencySymbol(localCurrency)}{allExpensesGrandTotal.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+                      </div>
                     </div>
                   )}
                   <div className="space-y-2">

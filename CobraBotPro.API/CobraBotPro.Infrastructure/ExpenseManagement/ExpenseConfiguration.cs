@@ -37,6 +37,14 @@ internal class ExpenseConfiguration : IEntityTypeConfiguration<Expense>
             .HasMaxLength(200)
             .IsRequired(false);
 
+        builder.Property(e => e.ExchangeRate)
+            .HasPrecision(18, 4)
+            .IsRequired(false);
+
+        builder.Property(e => e.LocalCurrencyAmount)
+            .HasPrecision(18, 4)
+            .IsRequired(false);
+
         builder.HasIndex(e => e.UserId);
         builder.HasIndex(e => e.Date);
 
