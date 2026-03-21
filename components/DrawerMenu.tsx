@@ -1,0 +1,189 @@
+import React, { useEffect, useRef } from 'react';
+import {
+  Animated,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import FontAwesome from '@expo/vector-icons/FontAwesome';
+import { useRouter, usePathname } from 'expo-router';
+import { useAuth } from '@/features/auth/AuthContext';
+
+interface DrawerMenuProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+const DRAWER_WIDTH = 280;
+
+const navItems = [
+  { label: 'Inicio', icon: 'home' as const, route: '/(tabs)/' },
+  { label: 'Tab Two', icon: 'list' as const, route: '/(tabs)/two' },
+];
+
+export default function DrawerMenu({ isOpen, onClose }: DrawerMenuProps) {
+  const translateX = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
+  const { user, signOut } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    Animated.timing(translateX, {
+      toValue: isOpen ? 0 : -DRAWER_WIDTH,
+      duration: 250,
+      useNativeDriver: true,
+    }).start();
+  }, [isOpen]);
+
+  const handleClose = () => {
+    Animated.timing(translateX, {
+      toValue: -DRAWER_WIDTH,
+      duration: 250,
+      useNativeDriver: true,
+    }).start(() => onClose());
+  };
+
+  const handleNav = (route: string) => {
+    handleClose();
+    router.replace(route as never);
+  };
+
+  const handleSignOut = () => {
+    handleClose();
+    signOut();
+  };
+
+  return (
+    <Modal visible={isOpen} transparent animationType="none" onRequestClose={handleClose}>
+      <View style={styles.overlay}>
+        <Animated.View style={[styles.drawer, { transform: [{ translateX }] }]}>
+          {/* Header */}
+          <View style={styles.drawerHeader}>
+            <FontAwesome name="user-circle" size={32} color="#9ca3af" />
+            <Text style={styles.emailText} numberOfLines={1}>
+              {user?.email ?? ''}
+            </Text>
+          </View>
+
+          {/* Nav items */}
+          <View style={styles.nav}>
+            {navItems.map((item) => {
+              const isActive = pathname === item.route.replace('/(tabs)', '') ||
+                (item.route === '/(tabs)/' && pathname === '/');
+              return (
+                <TouchableOpacity
+                  key={item.route}
+                  style={[styles.navItem, isActive && styles.navItemActive]}
+                  onPress={() => handleNav(item.route)}
+                >
+                  <FontAwesome
+                    name={item.icon}
+                    size={18}
+                    color={isActive ? '#ffffff' : '#9ca3af'}
+                    style={styles.navIcon}
+                  />
+                  <Text style={[styles.navLabel, isActive && styles.navLabelActive]}>
+                    {item.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {/* Footer */}
+          <View style={styles.footer}>
+            <TouchableOpacity style={styles.signOutButton} onPress={handleSignOut}>
+              <FontAwesome name="sign-out" size={18} color="#f87171" style={styles.navIcon} />
+              <Text style={styles.signOutText}>Cerrar sesión</Text>
+            </TouchableOpacity>
+          </View>
+        </Animated.View>
+
+        {/* Backdrop */}
+        <Pressable style={styles.backdrop} onPress={handleClose} />
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    flexDirection: 'row',
+  },
+  drawer: {
+    width: DRAWER_WIDTH,
+    backgroundColor: '#1f2937',
+    borderRightWidth: 1,
+    borderRightColor: '#374151',
+    flexDirection: 'column',
+  },
+  drawerHeader: {
+    paddingTop: 60,
+    paddingBottom: 20,
+    paddingHorizontal: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: '#374151',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#111827',
+  },
+  emailText: {
+    color: '#e5e7eb',
+    fontSize: 14,
+    flex: 1,
+  },
+  nav: {
+    flex: 1,
+    paddingTop: 12,
+    paddingHorizontal: 12,
+  },
+  navItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    marginBottom: 4,
+  },
+  navItemActive: {
+    backgroundColor: '#374151',
+  },
+  navIcon: {
+    width: 24,
+  },
+  navLabel: {
+    color: '#9ca3af',
+    fontSize: 15,
+    marginLeft: 8,
+  },
+  navLabelActive: {
+    color: '#ffffff',
+    fontWeight: '600',
+  },
+  footer: {
+    padding: 16,
+    borderTopWidth: 1,
+    borderTopColor: '#374151',
+  },
+  signOutButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+  },
+  signOutText: {
+    color: '#f87171',
+    fontSize: 15,
+    marginLeft: 8,
+  },
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+  },
+});
