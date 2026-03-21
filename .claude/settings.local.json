@@ -34,7 +34,15 @@
       "Bash(npx tsc:*)",
       "Bash(ls:*)",
       "WebFetch(domain:docs.openexchangerates.org)",
-      "WebFetch(domain:docs.openexchangerats.org)"
+      "WebFetch(domain:docs.openexchangerats.org)",
+      "Bash(npx create-expo-app:*)",
+      "Bash(npx expo:*)",
+      "Bash(git mv:*)",
+      "Bash(git -C /mnt/c/proyectos/CobraBotPro status CobraBotPro.Mobile)",
+      "Bash(npm ls:*)",
+      "Bash(find /mnt/c/proyectos/CobraBotPro/MisGastosDiarios.Mobile/src -type f \\\\\\(-name *.ts -o -name *.tsx \\\\\\))",
+      "Bash(ls /mnt/c/proyectos/CobraBotPro/MisGastosDiarios.Mobile/app/\\\\\\(tabs\\\\\\))",
+      "Bash(echo \"exit: $?\")"
     ],
     "deny": []
   }
