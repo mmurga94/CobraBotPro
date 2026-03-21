@@ -20,30 +20,45 @@ interface DrawerMenuProps {
 const DRAWER_WIDTH = 280;
 
 const navItems = [
-  { label: 'Inicio', icon: 'home' as const, route: '/(tabs)/' },
-  { label: 'Tab Two', icon: 'list' as const, route: '/(tabs)/two' },
+  { label: 'Gastos', icon: 'money' as const, route: '/(tabs)/' },
+  { label: 'Categorías', icon: 'tags' as const, route: '/(tabs)/two' },
 ];
 
 export default function DrawerMenu({ isOpen, onClose }: DrawerMenuProps) {
-  const translateX = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
+  const translateX = useRef(new Animated.Value(DRAWER_WIDTH)).current;
+  const backdropOpacity = useRef(new Animated.Value(0)).current;
   const { user, signOut } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
-    Animated.timing(translateX, {
-      toValue: isOpen ? 0 : -DRAWER_WIDTH,
-      duration: 250,
-      useNativeDriver: true,
-    }).start();
+    Animated.parallel([
+      Animated.timing(translateX, {
+        toValue: isOpen ? 0 : DRAWER_WIDTH,
+        duration: 250,
+        useNativeDriver: true,
+      }),
+      Animated.timing(backdropOpacity, {
+        toValue: isOpen ? 1 : 0,
+        duration: 250,
+        useNativeDriver: true,
+      }),
+    ]).start();
   }, [isOpen]);
 
   const handleClose = () => {
-    Animated.timing(translateX, {
-      toValue: -DRAWER_WIDTH,
-      duration: 250,
-      useNativeDriver: true,
-    }).start(() => onClose());
+    Animated.parallel([
+      Animated.timing(translateX, {
+        toValue: DRAWER_WIDTH,
+        duration: 250,
+        useNativeDriver: true,
+      }),
+      Animated.timing(backdropOpacity, {
+        toValue: 0,
+        duration: 250,
+        useNativeDriver: true,
+      }),
+    ]).start(() => onClose());
   };
 
   const handleNav = (route: string) => {
@@ -59,6 +74,10 @@ export default function DrawerMenu({ isOpen, onClose }: DrawerMenuProps) {
   return (
     <Modal visible={isOpen} transparent animationType="none" onRequestClose={handleClose}>
       <View style={styles.overlay}>
+        {/* Backdrop */}
+        <Animated.View style={[styles.backdrop, { opacity: backdropOpacity }]}>
+          <Pressable style={{ flex: 1 }} onPress={handleClose} />
+        </Animated.View>
         <Animated.View style={[styles.drawer, { transform: [{ translateX }] }]}>
           {/* Header */}
           <View style={styles.drawerHeader}>
@@ -101,9 +120,6 @@ export default function DrawerMenu({ isOpen, onClose }: DrawerMenuProps) {
             </TouchableOpacity>
           </View>
         </Animated.View>
-
-        {/* Backdrop */}
-        <Pressable style={styles.backdrop} onPress={handleClose} />
       </View>
     </Modal>
   );
@@ -117,8 +133,8 @@ const styles = StyleSheet.create({
   drawer: {
     width: DRAWER_WIDTH,
     backgroundColor: '#1f2937',
-    borderRightWidth: 1,
-    borderRightColor: '#374151',
+    borderLeftWidth: 1,
+    borderLeftColor: '#374151',
     flexDirection: 'column',
   },
   drawerHeader: {

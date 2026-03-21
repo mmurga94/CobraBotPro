@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { expensesApi } from '../api/expensesApi'
 import { Expense } from '../types'
 
@@ -6,6 +6,7 @@ export function useExpenses(startDate?: string, endDate?: string) {
   const [data, setData] = useState<Expense[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [tick, setTick] = useState(0)
 
   useEffect(() => {
     setIsLoading(true)
@@ -14,7 +15,9 @@ export function useExpenses(startDate?: string, endDate?: string) {
       .then(setData)
       .catch(e => setError(e.message))
       .finally(() => setIsLoading(false))
-  }, [startDate, endDate])
+  }, [startDate, endDate, tick])
 
-  return { data, isLoading, error }
+  const refetch = useCallback(() => setTick(t => t + 1), [])
+
+  return { data, isLoading, error, refetch }
 }

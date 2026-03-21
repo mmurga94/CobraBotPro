@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { Tabs } from 'expo-router';
-import { Pressable } from 'react-native';
+import { Pressable, Text } from 'react-native';
 
 import Colors from '@/constants/Colors';
 import { useColorScheme } from '@/components/useColorScheme';
@@ -30,15 +30,15 @@ export default function TabLayout() {
         <Tabs.Screen
           name="index"
           options={{
-            title: 'Tab One',
-            tabBarIcon: ({ color }) => <TabBarIcon name="code" color={color} />,
+            title: 'Gastos',
+            tabBarIcon: ({ color }) => <TabBarIcon name="money" color={color} />,
           }}
         />
         <Tabs.Screen
           name="two"
           options={{
-            title: 'Tab Two',
-            tabBarIcon: ({ color }) => <TabBarIcon name="code" color={color} />,
+            title: 'Categorías',
+            tabBarIcon: ({ color }) => <TabBarIcon name="tags" color={color} />,
           }}
         />
         <Tabs.Screen
@@ -48,9 +48,10 @@ export default function TabLayout() {
             tabBarButton: () => (
               <Pressable
                 onPress={() => setDrawerOpen(true)}
-                style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
+                style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 }}
               >
                 <FontAwesome name="bars" size={24} color={Colors[colorScheme ?? 'light'].tabIconDefault} />
+                <Text style={{ fontSize: 10, color: Colors[colorScheme ?? 'light'].tabIconDefault }}>Menú</Text>
               </Pressable>
             ),
           }}

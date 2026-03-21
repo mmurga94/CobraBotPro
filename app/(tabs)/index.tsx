@@ -1,20 +1,47 @@
 import { useState, useMemo } from 'react'
+import { Ionicons } from '@expo/vector-icons'
 import {
   ActivityIndicator,
+  Modal,
   SectionList,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native'
+import { Calendar } from 'react-native-calendars'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { LinearGradient } from 'expo-linear-gradient'
 import { useExpenses } from '@/features/expenses/hooks/useExpenses'
+import { useDeleteExpense } from '@/features/expenses/hooks/useDeleteExpense'
 import { useExpenseCategories } from '@/features/expenses/hooks/useExpenseCategories'
 import { useExpenseSuperCategories } from '@/features/expenses/hooks/useExpenseSuperCategories'
 import { Expense } from '@/features/expenses/types'
 import { useUserSettings } from '@/features/settings/hooks/useUserSettings'
+import { CreateExpenseModal } from '@/features/expenses/components/CreateExpenseModal'
+import { EditExpenseModal } from '@/features/expenses/components/EditExpenseModal'
+import { ImportFromPhotoModal } from '@/features/expenses/components/ImportFromPhotoModal'
 
-type Period = 'today' | 'week' | 'month'
+type Period = 'today' | 'week' | 'month' | 'custom'
+
+function buildMarkedDates(start: string, end: string): Record<string, object> {
+  if (!start) return {}
+  if (!end) return { [start]: { startingDay: true, endingDay: true, color: '#16a34a', textColor: '#fff' } }
+  const marks: Record<string, object> = {}
+  const cur = new Date(start + 'T00:00:00')
+  const last = new Date(end + 'T00:00:00')
+  while (cur <= last) {
+    const iso = cur.toISOString().split('T')[0]
+    marks[iso] = {
+      startingDay: iso === start,
+      endingDay: iso === end,
+      color: '#16a34a',
+      textColor: '#fff',
+    }
+    cur.setDate(cur.getDate() + 1)
+  }
+  return marks
+}
 
 function formatDayLabel(dateStr: string): string {
   const d = new Date(dateStr + 'T00:00:00')
@@ -56,11 +83,13 @@ function currencySymbol(code: string): string {
   return CURRENCY_SYMBOLS[code] ?? code
 }
 
-function ExpenseItem({ item, localCurrency }: { item: Expense; localCurrency: string }) {
+function ExpenseItem({ item, localCurrency, onDelete, onEdit }: { item: Expense; localCurrency: string; onDelete: () => void; onEdit: () => void }) {
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const { deleteExpense, isDeleting } = useDeleteExpense()
   const color = item.categoryColor ?? '#6b7280'
   const isForeignCurrency = item.currency !== localCurrency
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, isDeleting && { opacity: 0.5 }]}>
       <View style={styles.leftCol}>
         <Text style={styles.description} numberOfLines={1}>{item.description}</Text>
         {item.detail ? <Text style={styles.detail} numberOfLines={1}>{item.detail}</Text> : null}
@@ -72,6 +101,35 @@ function ExpenseItem({ item, localCurrency }: { item: Expense; localCurrency: st
         ) : null}
       </View>
       <View style={styles.rightCol}>
+        <View style={styles.deleteArea}>
+          {isDeleting ? (
+            <ActivityIndicator size="small" color="#dc2626" />
+          ) : confirmDelete ? (
+            <>
+              <TouchableOpacity
+                style={styles.cancelBtn}
+                onPress={() => setConfirmDelete(false)}
+              >
+                <Text style={styles.cancelBtnText}>Cancelar</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.confirmBtn}
+                onPress={() => deleteExpense(item.id, onDelete)}
+              >
+                <Text style={styles.confirmBtnText}>Eliminar</Text>
+              </TouchableOpacity>
+            </>
+          ) : (
+            <>
+              <TouchableOpacity onPress={onEdit} style={{ marginRight: 8 }}>
+                <Ionicons name="pencil-outline" size={18} color="#6b7280" />
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => setConfirmDelete(true)}>
+                <Ionicons name="trash-outline" size={18} color="#6b7280" />
+              </TouchableOpacity>
+            </>
+          )}
+        </View>
         <Text style={styles.amount} numberOfLines={2}>
           {isForeignCurrency && item.localCurrencyAmount != null
             ? <Text style={styles.conversion}>({currencySymbol(localCurrency)}{item.localCurrencyAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}) </Text>
@@ -89,8 +147,16 @@ export default function ExpensesScreen() {
   const [useSuperCategories, setUseSuperCategories] = useState(true)
   const [selectedSuperCategoryIds, setSelectedSuperCategoryIds] = useState<number[]>([])
   const [selectedOrphanCategoryIds, setSelectedOrphanCategoryIds] = useState<number[]>([])
+  const [customStart, setCustomStart] = useState('')
+  const [customEnd, setCustomEnd] = useState('')
+  const [showPeriodModal, setShowPeriodModal] = useState(false)
+  const [rangeStart, setRangeStart] = useState('')
+  const [rangeEnd, setRangeEnd] = useState('')
   const [sortBy, setSortBy] = useState<'amount' | 'date' | null>(null)
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
+  const [showModal, setShowModal] = useState(false)
+  const [showImportModal, setShowImportModal] = useState(false)
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null)
 
   function toggleId(ids: number[], id: number): number[] {
     return ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]
@@ -114,10 +180,11 @@ export default function ExpensesScreen() {
   const [startDate, endDate] = useMemo(() => {
     if (period === 'today') return todayRange()
     if (period === 'week') return thisWeekRange()
+    if (period === 'custom' && customStart && customEnd) return [customStart, customEnd]
     return currentMonthRange()
-  }, [period])
+  }, [period, customStart, customEnd])
 
-  const { data, isLoading, error } = useExpenses(startDate, endDate)
+  const { data, isLoading, error, refetch } = useExpenses(startDate, endDate)
 
   const orphanCategories = useMemo(() => {
     const idsInSuperCats = new Set(superCategories.flatMap(s => s.categories.map(c => c.id)))
@@ -200,11 +267,25 @@ export default function ExpensesScreen() {
   const hasMultiCurrency = currencyEntries.length > 1
 
   return (
-    <SafeAreaView style={styles.container}>
+    <LinearGradient
+      colors={['#111827', '#1f2937', '#000000']}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={styles.container}
+    >
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.flex}>
       <SectionList
         sections={sections}
         keyExtractor={item => String(item.id)}
-        renderItem={({ item }) => <ExpenseItem item={item} localCurrency={localCurrency} />}
+        renderItem={({ item }) => (
+          <ExpenseItem
+            item={item}
+            localCurrency={localCurrency}
+            onDelete={refetch}
+            onEdit={() => setEditingExpense(item)}
+          />
+        )}
         renderSectionHeader={({ section: { title } }) =>
           title ? <Text style={styles.dayHeader}>{formatDayLabel(title)}</Text> : null
         }
@@ -213,33 +294,42 @@ export default function ExpensesScreen() {
         ItemSeparatorComponent={() => <View style={styles.itemSeparator} />}
         ListHeaderComponent={
           <View>
-            {/* Título */}
+            {/* Acciones */}
             <View style={styles.header}>
-              <Text style={styles.title}>Mis Gastos</Text>
+              <TouchableOpacity style={styles.headerBtn} onPress={() => setShowModal(true)}>
+                <Text style={styles.headerBtnText}>+ Nuevo gasto</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.headerBtnSecondary} onPress={() => setShowImportModal(true)}>
+                <Text style={styles.headerBtnSecondaryText}>📷 Importar foto</Text>
+              </TouchableOpacity>
             </View>
 
             {/* Filtros de período */}
             <View style={styles.filterRow}>
-              {(['today', 'week', 'month'] as Period[]).map(p => (
+              {(['today', 'week', 'month', 'custom'] as Period[]).map(p => (
                 <TouchableOpacity
                   key={p}
                   style={[styles.filterBtn, period === p && styles.filterBtnActive]}
                   onPress={() => {
-                    setPeriod(p)
-                    setSelectedCategoryIds([])
-                    setSelectedSuperCategoryIds([])
-                    setSelectedOrphanCategoryIds([])
+                    if (p === 'custom') {
+                      setShowPeriodModal(true)
+                    } else {
+                      setPeriod(p)
+                      setSelectedCategoryIds([])
+                      setSelectedSuperCategoryIds([])
+                      setSelectedOrphanCategoryIds([])
+                    }
                   }}
                 >
                   <Text style={[styles.filterText, period === p && styles.filterTextActive]}>
-                    {p === 'today' ? 'Hoy' : p === 'week' ? 'Semana' : 'Mes'}
+                    {p === 'today' ? 'Hoy' : p === 'week' ? 'Semana' : p === 'month' ? 'Mes' : 'Periodo'}
                   </Text>
                 </TouchableOpacity>
               ))}
             </View>
 
             {/* Estado: cargando */}
-            {isLoading && (
+            {isLoading && data.length === 0 && (
               <View style={styles.centeredHeader}>
                 <ActivityIndicator size="large" color="#4ade80" />
               </View>
@@ -260,7 +350,7 @@ export default function ExpensesScreen() {
             )}
 
             {/* Tarjeta resumen */}
-            {!isLoading && !error && filteredData.length > 0 && (
+            {!error && filteredData.length > 0 && (
               <View style={styles.summaryCard}>
                 <Text style={styles.summaryDate}>{startDate} — {endDate}</Text>
                 {currencyEntries.length > 1 ? (
@@ -408,28 +498,151 @@ export default function ExpensesScreen() {
           </View>
         }
       />
+      <CreateExpenseModal
+        visible={showModal}
+        onClose={() => setShowModal(false)}
+        onSuccess={refetch}
+        localCurrency={localCurrency}
+      />
+      <ImportFromPhotoModal
+        visible={showImportModal}
+        onClose={() => setShowImportModal(false)}
+        onSuccess={refetch}
+        localCurrency={localCurrency}
+      />
+      {editingExpense && (
+        <EditExpenseModal
+          visible={true}
+          expense={editingExpense}
+          localCurrency={localCurrency}
+          onClose={() => setEditingExpense(null)}
+          onSuccess={() => { setEditingExpense(null); refetch() }}
+        />
+      )}
+      <Modal
+        visible={showPeriodModal}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setShowPeriodModal(false)}
+      >
+        <View style={styles.periodOverlay}>
+          <View style={styles.periodSheet}>
+            <Text style={styles.periodTitle}>Seleccionar periodo</Text>
+            <Text style={styles.periodHint}>
+              {!rangeStart
+                ? 'Toca el día de inicio'
+                : !rangeEnd
+                ? 'Toca el día de fin'
+                : `${rangeStart}  →  ${rangeEnd}`}
+            </Text>
+            <Calendar
+              markingType="period"
+              markedDates={buildMarkedDates(rangeStart, rangeEnd)}
+              onDayPress={(day: { dateString: string }) => {
+                if (!rangeStart || (rangeStart && rangeEnd)) {
+                  setRangeStart(day.dateString)
+                  setRangeEnd('')
+                } else {
+                  if (day.dateString < rangeStart) {
+                    setRangeEnd(rangeStart)
+                    setRangeStart(day.dateString)
+                  } else {
+                    setRangeEnd(day.dateString)
+                  }
+                }
+              }}
+              theme={{
+                backgroundColor: '#1f2937',
+                calendarBackground: '#1f2937',
+                dayTextColor: '#f9fafb',
+                monthTextColor: '#ffffff',
+                arrowColor: '#4ade80',
+                todayTextColor: '#4ade80',
+                textDisabledColor: '#4b5563',
+                selectedDayBackgroundColor: '#16a34a',
+              }}
+            />
+            <View style={styles.periodActions}>
+              <TouchableOpacity
+                style={styles.periodCancelBtn}
+                onPress={() => {
+                  setRangeStart('')
+                  setRangeEnd('')
+                  setShowPeriodModal(false)
+                }}
+              >
+                <Text style={styles.periodCancelText}>Cancelar</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.periodApplyBtn, (!rangeStart || !rangeEnd) && styles.periodApplyBtnDisabled]}
+                disabled={!rangeStart || !rangeEnd}
+                onPress={() => {
+                  setCustomStart(rangeStart)
+                  setCustomEnd(rangeEnd)
+                  setPeriod('custom')
+                  setSelectedCategoryIds([])
+                  setSelectedSuperCategoryIds([])
+                  setSelectedOrphanCategoryIds([])
+                  setShowPeriodModal(false)
+                }}
+              >
+                <Text style={styles.periodApplyText}>Aplicar</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+      </View>
     </SafeAreaView>
+    </LinearGradient>
   )
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0f0f0f',
+  },
+  safeArea: {
+    flex: 1,
+  },
+  flex: {
+    flex: 1,
   },
   header: {
-    paddingHorizontal: 16,
+    flexDirection: 'row',
+    gap: 8,
     paddingTop: 8,
     paddingBottom: 4,
   },
-  title: {
+  headerBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 8,
+    backgroundColor: '#16a34a',
+    alignItems: 'center',
+  },
+  headerBtnText: {
     color: '#ffffff',
-    fontSize: 24,
-    fontWeight: '700',
+    fontWeight: '600',
+    fontSize: 14,
+  },
+  headerBtnSecondary: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 8,
+    backgroundColor: '#1f2937',
+    borderWidth: 1,
+    borderColor: '#374151',
+    alignItems: 'center',
+  },
+  headerBtnSecondaryText: {
+    color: '#9ca3af',
+    fontWeight: '600',
+    fontSize: 14,
   },
   filterRow: {
     flexDirection: 'row',
-    padding: 12,
+    paddingVertical: 12,
     gap: 8,
   },
   filterBtn: {
@@ -484,7 +697,6 @@ const styles = StyleSheet.create({
     borderColor: '#374151',
     borderRadius: 12,
     padding: 16,
-    marginHorizontal: 12,
     marginBottom: 8,
   },
   summaryDate: { color: '#9ca3af', fontSize: 12, marginBottom: 4 },
@@ -567,7 +779,6 @@ const styles = StyleSheet.create({
   categoryRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    paddingHorizontal: 12,
     paddingBottom: 8,
     gap: 8,
   },
@@ -584,7 +795,6 @@ const styles = StyleSheet.create({
   checkboxRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
     paddingBottom: 8,
     gap: 8,
   },
@@ -615,7 +825,6 @@ const styles = StyleSheet.create({
   },
   sortRow: {
     flexDirection: 'row',
-    paddingHorizontal: 12,
     paddingBottom: 8,
     gap: 8,
   },
@@ -638,4 +847,79 @@ const styles = StyleSheet.create({
   sortTextActive: {
     color: '#4ade80',
   },
+  periodOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'flex-end',
+  },
+  periodSheet: {
+    backgroundColor: '#1f2937',
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    padding: 20,
+    paddingBottom: 36,
+  },
+  periodTitle: {
+    color: '#ffffff',
+    fontSize: 17,
+    fontWeight: '700',
+    marginBottom: 4,
+  },
+  periodHint: {
+    color: '#9ca3af',
+    fontSize: 13,
+    marginBottom: 12,
+  },
+  periodActions: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 16,
+  },
+  periodCancelBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 8,
+    backgroundColor: '#374151',
+    alignItems: 'center',
+  },
+  periodCancelText: {
+    color: '#d1d5db',
+    fontWeight: '600',
+  },
+  periodApplyBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 8,
+    backgroundColor: '#16a34a',
+    alignItems: 'center',
+  },
+  periodApplyBtnDisabled: {
+    backgroundColor: '#374151',
+  },
+  periodApplyText: {
+    color: '#ffffff',
+    fontWeight: '600',
+  },
+  deleteArea: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 6,
+    marginBottom: 4,
+  },
+  cancelBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#374151',
+  },
+  cancelBtnText: { color: '#9ca3af', fontSize: 12 },
+  confirmBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    backgroundColor: '#dc2626',
+  },
+  confirmBtnText: { color: '#fff', fontSize: 12, fontWeight: '600' },
 })
