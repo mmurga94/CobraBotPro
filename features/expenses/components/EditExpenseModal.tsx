@@ -32,7 +32,7 @@ function onDateChange(_: DateTimePickerEvent, selected: Date | undefined, setDat
 }
 
 export function EditExpenseModal({ visible, expense, onClose, onSuccess, localCurrency }: Props) {
-  const categories = useExpenseCategories()
+  const { categories } = useExpenseCategories()
   const tags = useExpenseTags()
   const { updateExpense, isLoading, error } = useUpdateExpense()
 

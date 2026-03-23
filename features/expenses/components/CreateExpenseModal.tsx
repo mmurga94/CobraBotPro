@@ -37,7 +37,7 @@ function addMonths(dateStr: string, months: number): string {
 }
 
 export function CreateExpenseModal({ visible, onClose, onSuccess, localCurrency }: Props) {
-  const categories = useExpenseCategories()
+  const { categories } = useExpenseCategories()
   const tags = useExpenseTags()
   const { createExpense, bulkCreate, isLoading, error } = useCreateExpense()
 

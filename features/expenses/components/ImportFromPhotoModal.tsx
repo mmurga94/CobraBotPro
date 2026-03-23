@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import * as ImagePicker from 'expo-image-picker'
 import { useExpenseCategories } from '../hooks/useExpenseCategories'
 import { useExpenseTags } from '../hooks/useExpenseTags'
+import { useCreateCategory } from '../hooks/useCreateCategory'
 import { expensesApi } from '../api/expensesApi'
 import { EditableExpenseRow } from '../types'
 
@@ -36,7 +37,8 @@ function makeId(): string {
 }
 
 export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrency }: Props) {
-  const categories = useExpenseCategories()
+  const { categories, refetch: refetchCategories } = useExpenseCategories()
+  const { createCategory, isLoading: isCreatingCategory } = useCreateCategory()
   const tags = useExpenseTags()
   const [step, setStep] = useState<'upload' | 'preview'>('upload')
   const [images, setImages] = useState<{ uri: string }[]>([])
@@ -48,6 +50,11 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
   const [isCategoryMode, setIsCategoryMode] = useState(false)
   const [categorySelectedIds, setCategorySelectedIds] = useState<string[]>([])
   const [bulkCategoryId, setBulkCategoryId] = useState('')
+  const [showNewCatForm, setShowNewCatForm] = useState(false)
+  const [newCatName, setNewCatName] = useState('')
+  const [newCatColor, setNewCatColor] = useState('#6366f1')
+
+  const PRESET_COLORS = ['#6366f1','#ec4444','#f59e0b','#10b981','#3b82f6','#8b5cf6','#f43f5e','#06b6d4','#84cc16','#f97316']
 
   function handleClose() {
     setStep('upload')
@@ -57,7 +64,20 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
     setIsCategoryMode(false)
     setCategorySelectedIds([])
     setBulkCategoryId('')
+    setShowNewCatForm(false)
+    setNewCatName('')
+    setNewCatColor('#6366f1')
     onClose()
+  }
+
+  async function handleCreateCategory() {
+    if (!newCatName.trim()) return
+    await createCategory({ name: newCatName.trim(), color: newCatColor }, async () => {
+      await refetchCategories()
+      setShowNewCatForm(false)
+      setNewCatName('')
+      setNewCatColor('#6366f1')
+    })
   }
 
   async function pickFromGallery() {
@@ -178,25 +198,37 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
       <SafeAreaView style={styles.safeArea}>
         {/* Header */}
         <View style={styles.header}>
-          <TouchableOpacity
-            onPress={isCategoryMode ? () => setIsCategoryMode(false) : step === 'preview' ? () => setStep('upload') : handleClose}
-            style={styles.closeBtn}
-          >
-            <Text style={styles.closeBtnText}>{step === 'preview' ? '← Volver' : '✕'}</Text>
-          </TouchableOpacity>
+          {/* Izquierda: ← Volver en preview/categoryMode, vacío en upload */}
+          {step === 'preview' && !isCategoryMode ? (
+            <TouchableOpacity onPress={() => setStep('upload')} style={styles.closeBtn}>
+              <Text style={styles.closeBtnText}>← Volver</Text>
+            </TouchableOpacity>
+          ) : isCategoryMode ? (
+            <TouchableOpacity onPress={() => setIsCategoryMode(false)} style={styles.closeBtn}>
+              <Text style={styles.closeBtnText}>← Volver</Text>
+            </TouchableOpacity>
+          ) : (
+            <View style={{ width: 60 }} />
+          )}
+
+          {/* Título */}
           <Text style={styles.title}>
             {step === 'upload' ? 'Importar desde foto' : isCategoryMode ? 'Categorizar' : 'Revisar gastos'}
           </Text>
-          {isCategoryMode ? (
-            <TouchableOpacity onPress={() => setIsCategoryMode(false)}>
-              <Text style={styles.cancelBtnText}>Cancelar</Text>
-            </TouchableOpacity>
-          ) : step === 'preview' ? (
+
+          {/* Derecha: ✕ en upload, Categorizar/Cancelar en preview */}
+          {step === 'preview' && !isCategoryMode ? (
             <TouchableOpacity onPress={() => { setIsCategoryMode(true); setCategorySelectedIds([]); setBulkCategoryId('') }}>
               <Text style={styles.categorizeBtnText}>Categorizar</Text>
             </TouchableOpacity>
+          ) : isCategoryMode ? (
+            <TouchableOpacity onPress={() => setIsCategoryMode(false)}>
+              <Text style={styles.cancelBtnText}>Cancelar</Text>
+            </TouchableOpacity>
           ) : (
-            <View style={{ width: 80 }} />
+            <TouchableOpacity onPress={handleClose} style={styles.closeBtn}>
+              <Text style={styles.closeBtnText}>✕</Text>
+            </TouchableOpacity>
           )}
         </View>
 
@@ -403,25 +435,60 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
                             />
 
                             {/* Category chips */}
-                            {categories.length > 0 && (
-                              <>
-                                <Text style={styles.fieldLabel}>Categoría</Text>
-                                <View style={styles.chipsWrap}>
-                                  {categories.map(c => {
-                                    const active = row.categoryId === String(c.id)
-                                    return (
-                                      <TouchableOpacity
-                                        key={c.id}
-                                        style={[styles.chip, active && { backgroundColor: c.color + '33', borderColor: c.color }]}
-                                        onPress={() => updateRow(row.id, 'categoryId', active ? '' : String(c.id))}
-                                      >
-                                        <View style={[styles.chipDot, { backgroundColor: c.color }]} />
-                                        <Text style={[styles.chipText, active && { color: c.color }]}>{c.name}</Text>
-                                      </TouchableOpacity>
-                                    )
-                                  })}
+                            <Text style={styles.fieldLabel}>Categoría</Text>
+                            <View style={styles.chipsWrap}>
+                              {categories.map(c => {
+                                const active = row.categoryId === String(c.id)
+                                return (
+                                  <TouchableOpacity
+                                    key={c.id}
+                                    style={[styles.chip, active && { backgroundColor: c.color + '33', borderColor: c.color }]}
+                                    onPress={() => updateRow(row.id, 'categoryId', active ? '' : String(c.id))}
+                                  >
+                                    <View style={[styles.chipDot, { backgroundColor: c.color }]} />
+                                    <Text style={[styles.chipText, active && { color: c.color }]}>{c.name}</Text>
+                                  </TouchableOpacity>
+                                )
+                              })}
+                            </View>
+                            <TouchableOpacity onPress={() => setShowNewCatForm(v => !v)} style={styles.addCatBtn}>
+                              <Text style={styles.addCatBtnText}>+ Nueva categoría</Text>
+                            </TouchableOpacity>
+                            {showNewCatForm && (
+                              <View style={styles.newCatForm}>
+                                <TextInput
+                                  style={styles.newCatInput}
+                                  placeholder="Nombre de categoría"
+                                  placeholderTextColor="#6b7280"
+                                  value={newCatName}
+                                  onChangeText={setNewCatName}
+                                  autoFocus
+                                />
+                                <View style={styles.colorSwatches}>
+                                  {PRESET_COLORS.map(color => (
+                                    <TouchableOpacity
+                                      key={color}
+                                      style={[styles.swatch, { backgroundColor: color }, newCatColor === color && styles.swatchActive]}
+                                      onPress={() => setNewCatColor(color)}
+                                    />
+                                  ))}
                                 </View>
-                              </>
+                                <View style={styles.newCatActions}>
+                                  <TouchableOpacity onPress={() => { setShowNewCatForm(false); setNewCatName(''); setNewCatColor('#6366f1') }}>
+                                    <Text style={styles.newCatCancel}>Cancelar</Text>
+                                  </TouchableOpacity>
+                                  <TouchableOpacity
+                                    style={[styles.newCatSaveBtn, (!newCatName.trim() || isCreatingCategory) && styles.saveBtnDisabled]}
+                                    onPress={handleCreateCategory}
+                                    disabled={!newCatName.trim() || isCreatingCategory}
+                                  >
+                                    {isCreatingCategory
+                                      ? <ActivityIndicator color="#fff" size="small" />
+                                      : <Text style={styles.newCatSaveBtnText}>Crear</Text>
+                                    }
+                                  </TouchableOpacity>
+                                </View>
+                              </View>
                             )}
 
                             {/* Tag chips */}
@@ -482,6 +549,45 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
                         )
                       })}
                     </ScrollView>
+                    <TouchableOpacity onPress={() => setShowNewCatForm(v => !v)} style={styles.addCatBtn}>
+                      <Text style={styles.addCatBtnText}>+ Nueva categoría</Text>
+                    </TouchableOpacity>
+                    {showNewCatForm && (
+                      <View style={styles.newCatForm}>
+                        <TextInput
+                          style={styles.newCatInput}
+                          placeholder="Nombre de categoría"
+                          placeholderTextColor="#6b7280"
+                          value={newCatName}
+                          onChangeText={setNewCatName}
+                          autoFocus
+                        />
+                        <View style={styles.colorSwatches}>
+                          {PRESET_COLORS.map(color => (
+                            <TouchableOpacity
+                              key={color}
+                              style={[styles.swatch, { backgroundColor: color }, newCatColor === color && styles.swatchActive]}
+                              onPress={() => setNewCatColor(color)}
+                            />
+                          ))}
+                        </View>
+                        <View style={styles.newCatActions}>
+                          <TouchableOpacity onPress={() => { setShowNewCatForm(false); setNewCatName(''); setNewCatColor('#6366f1') }}>
+                            <Text style={styles.newCatCancel}>Cancelar</Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            style={[styles.newCatSaveBtn, (!newCatName.trim() || isCreatingCategory) && styles.saveBtnDisabled]}
+                            onPress={handleCreateCategory}
+                            disabled={!newCatName.trim() || isCreatingCategory}
+                          >
+                            {isCreatingCategory
+                              ? <ActivityIndicator color="#fff" size="small" />
+                              : <Text style={styles.newCatSaveBtnText}>Crear</Text>
+                            }
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+                    )}
                     <TouchableOpacity
                       style={[styles.bulkApplyBtn, (!bulkCategoryId || categorySelectedIds.length === 0) && styles.saveBtnDisabled]}
                       onPress={handleBulkApply}
@@ -757,4 +863,32 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   bulkApplyBtnText: { color: '#ffffff', fontSize: 15, fontWeight: '600' },
+  addCatBtn: { alignSelf: 'flex-start', marginTop: 6 },
+  addCatBtnText: { color: '#6366f1', fontSize: 13, fontWeight: '600' },
+  newCatForm: {
+    backgroundColor: '#0f172a',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#374151',
+    padding: 12,
+    marginTop: 8,
+    gap: 8,
+  },
+  newCatInput: {
+    backgroundColor: '#1f2937',
+    borderWidth: 1,
+    borderColor: '#374151',
+    borderRadius: 6,
+    color: '#f9fafb',
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    fontSize: 14,
+  },
+  colorSwatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  swatch: { width: 24, height: 24, borderRadius: 12 },
+  swatchActive: { borderWidth: 2.5, borderColor: '#ffffff' },
+  newCatActions: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  newCatCancel: { color: '#9ca3af', fontSize: 14 },
+  newCatSaveBtn: { backgroundColor: '#2563eb', borderRadius: 6, paddingHorizontal: 14, paddingVertical: 7 },
+  newCatSaveBtnText: { color: '#fff', fontSize: 14, fontWeight: '600' },
 })

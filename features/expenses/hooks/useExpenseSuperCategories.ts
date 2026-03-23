@@ -1,14 +1,14 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { expenseSuperCategoriesApi, ExpenseSuperCategory } from '../api/expenseSuperCategoriesApi'
 
 export function useExpenseSuperCategories() {
   const [data, setData] = useState<ExpenseSuperCategory[]>([])
 
-  useEffect(() => {
-    expenseSuperCategoriesApi.getSuperCategories()
-      .then(setData)
-      .catch(() => {})
+  const refetch = useCallback(() => {
+    expenseSuperCategoriesApi.getSuperCategories().then(setData).catch(() => {})
   }, [])
 
-  return data
+  useEffect(() => { refetch() }, [refetch])
+
+  return { superCategories: data, refetch }
 }

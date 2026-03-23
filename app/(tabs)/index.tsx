@@ -1,4 +1,5 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useCallback } from 'react'
+import { useFocusEffect } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import {
   ActivityIndicator,
@@ -10,7 +11,7 @@ import {
   View,
 } from 'react-native'
 import { Calendar } from 'react-native-calendars'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useExpenses } from '@/features/expenses/hooks/useExpenses'
 import { useDeleteExpense } from '@/features/expenses/hooks/useDeleteExpense'
@@ -173,9 +174,10 @@ export default function ExpensesScreen() {
       setSortDir('desc')
     }
   }
+  const insets = useSafeAreaInsets()
   const { localCurrency } = useUserSettings()
-  const categories = useExpenseCategories()
-  const superCategories = useExpenseSuperCategories()
+  const { categories, refetch: refetchCategories } = useExpenseCategories()
+  const { superCategories, refetch: refetchSuperCategories } = useExpenseSuperCategories()
 
   const [startDate, endDate] = useMemo(() => {
     if (period === 'today') return todayRange()
@@ -185,6 +187,12 @@ export default function ExpensesScreen() {
   }, [period, customStart, customEnd])
 
   const { data, isLoading, error, refetch } = useExpenses(startDate, endDate)
+
+  useFocusEffect(useCallback(() => {
+    refetch()
+    refetchCategories()
+    refetchSuperCategories()
+  }, [refetch, refetchCategories, refetchSuperCategories]))
 
   const orphanCategories = useMemo(() => {
     const idsInSuperCats = new Set(superCategories.flatMap(s => s.categories.map(c => c.id)))
@@ -273,7 +281,7 @@ export default function ExpensesScreen() {
       end={{ x: 1, y: 1 }}
       style={styles.container}
     >
-    <SafeAreaView style={styles.safeArea}>
+    <View style={[styles.safeArea, { paddingTop: insets.top }]}>
       <View style={styles.flex}>
       <SectionList
         sections={sections}
@@ -593,7 +601,7 @@ export default function ExpensesScreen() {
         </View>
       </Modal>
       </View>
-    </SafeAreaView>
+    </View>
     </LinearGradient>
   )
 }
@@ -608,38 +616,11 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
-  header: {
-    flexDirection: 'row',
-    gap: 8,
-    paddingTop: 8,
-    paddingBottom: 4,
-  },
-  headerBtn: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 8,
-    backgroundColor: '#16a34a',
-    alignItems: 'center',
-  },
-  headerBtnText: {
-    color: '#ffffff',
-    fontWeight: '600',
-    fontSize: 14,
-  },
-  headerBtnSecondary: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 8,
-    backgroundColor: '#1f2937',
-    borderWidth: 1,
-    borderColor: '#374151',
-    alignItems: 'center',
-  },
-  headerBtnSecondaryText: {
-    color: '#9ca3af',
-    fontWeight: '600',
-    fontSize: 14,
-  },
+  header: { flexDirection: 'row', gap: 8, paddingTop: 8, paddingBottom: 4 },
+  headerBtn: { flex: 1, paddingVertical: 10, borderRadius: 8, backgroundColor: '#16a34a', alignItems: 'center' },
+  headerBtnText: { color: '#ffffff', fontWeight: '600', fontSize: 14 },
+  headerBtnSecondary: { flex: 1, paddingVertical: 10, borderRadius: 8, backgroundColor: '#1f2937', borderWidth: 1, borderColor: '#374151', alignItems: 'center' },
+  headerBtnSecondaryText: { color: '#9ca3af', fontWeight: '600', fontSize: 14 },
   filterRow: {
     flexDirection: 'row',
     paddingVertical: 12,

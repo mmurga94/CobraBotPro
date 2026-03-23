@@ -13,9 +13,11 @@ import { useState } from 'react'
 import { useAuth } from './AuthContext'
 
 export function LoginScreen() {
-  const { signIn, loading, error, clearError } = useAuth()
+  const { signIn, signUp, loading, error, clearError } = useAuth()
+  const [mode, setMode] = useState<'login' | 'signup'>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [successMsg, setSuccessMsg] = useState<string | null>(null)
 
   function handleEmailChange(text: string) {
     if (error) clearError()
@@ -27,6 +29,21 @@ export function LoginScreen() {
     setPassword(text)
   }
 
+  function switchMode() {
+    setMode(m => m === 'login' ? 'signup' : 'login')
+    clearError()
+    setSuccessMsg(null)
+  }
+
+  async function handleSubmit() {
+    if (mode === 'login') {
+      signIn({ email: email.trim(), password })
+    } else {
+      await signUp({ email: email.trim(), password })
+      setSuccessMsg('Revisa tu email para confirmar tu cuenta.')
+    }
+  }
+
   const canSubmit = email.trim().length > 0 && password.length > 0 && !loading
 
   return (
@@ -35,7 +52,9 @@ export function LoginScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.inner}
       >
-        <Text style={styles.title}>Iniciar sesión</Text>
+        <Text style={styles.title}>
+          {mode === 'login' ? 'Iniciar sesión' : 'Crear cuenta'}
+        </Text>
 
         <View style={styles.field}>
           <Text style={styles.label}>Email</Text>
@@ -64,17 +83,28 @@ export function LoginScreen() {
         </View>
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
+        {successMsg ? <Text style={styles.success}>{successMsg}</Text> : null}
 
         <TouchableOpacity
           style={[styles.button, !canSubmit && styles.buttonDisabled]}
-          onPress={() => signIn({ email: email.trim(), password })}
+          onPress={handleSubmit}
           disabled={!canSubmit}
         >
           {loading ? (
             <ActivityIndicator color="#fff" />
           ) : (
-            <Text style={styles.buttonText}>Iniciar sesión</Text>
+            <Text style={styles.buttonText}>
+              {mode === 'login' ? 'Iniciar sesión' : 'Crear cuenta'}
+            </Text>
           )}
+        </TouchableOpacity>
+
+        <TouchableOpacity onPress={switchMode}>
+          <Text style={styles.switchText}>
+            {mode === 'login'
+              ? '¿No tienes cuenta? Crear cuenta'
+              : '¿Ya tienes cuenta? Iniciar sesión'}
+          </Text>
         </TouchableOpacity>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -120,6 +150,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginBottom: 12,
   },
+  success: {
+    color: '#16a34a',
+    fontSize: 14,
+    marginBottom: 12,
+    textAlign: 'center',
+  },
   button: {
     backgroundColor: '#2563eb',
     borderRadius: 8,
@@ -134,5 +170,11 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: '600',
+  },
+  switchText: {
+    color: '#2563eb',
+    textAlign: 'center',
+    marginTop: 20,
+    fontSize: 14,
   },
 })

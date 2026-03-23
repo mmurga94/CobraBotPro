@@ -26,6 +26,7 @@ export default function TabLayout() {
         screenOptions={{
           tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
           headerShown: false,
+          sceneStyle: { backgroundColor: '#111827' },
         }}>
         <Tabs.Screen
           name="index"
@@ -37,8 +38,15 @@ export default function TabLayout() {
         <Tabs.Screen
           name="two"
           options={{
-            title: 'Categorías',
-            tabBarIcon: ({ color }) => <TabBarIcon name="tags" color={color} />,
+            title: 'Analizar',
+            tabBarIcon: ({ color }) => <TabBarIcon name="pie-chart" color={color} />,
+          }}
+        />
+        <Tabs.Screen
+          name="add"
+          options={{
+            title: 'Agregar',
+            tabBarIcon: ({ color }) => <TabBarIcon name="plus-circle" color={color} />,
           }}
         />
         <Tabs.Screen

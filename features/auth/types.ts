@@ -14,6 +14,7 @@ export interface AuthState {
 
 export interface AuthContextType extends AuthState {
   signIn: (credentials: LoginCredentials) => Promise<void>
+  signUp: (credentials: LoginCredentials) => Promise<void>
   signOut: () => Promise<void>
   clearError: () => void
 }

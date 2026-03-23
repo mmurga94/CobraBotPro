@@ -21,7 +21,8 @@ const DRAWER_WIDTH = 280;
 
 const navItems = [
   { label: 'Gastos', icon: 'money' as const, route: '/(tabs)/' },
-  { label: 'Categorías', icon: 'tags' as const, route: '/(tabs)/two' },
+  { label: 'Analizar', icon: 'pie-chart' as const, route: '/(tabs)/two' },
+  { label: 'Categorías', icon: 'list' as const, route: '/categories' },
 ];
 
 export default function DrawerMenu({ isOpen, onClose }: DrawerMenuProps) {
@@ -63,7 +64,11 @@ export default function DrawerMenu({ isOpen, onClose }: DrawerMenuProps) {
 
   const handleNav = (route: string) => {
     handleClose();
-    router.replace(route as never);
+    if (route.startsWith('/(tabs)')) {
+      router.replace(route as never);
+    } else {
+      router.push(route as never);
+    }
   };
 
   const handleSignOut = () => {
@@ -90,8 +95,10 @@ export default function DrawerMenu({ isOpen, onClose }: DrawerMenuProps) {
           {/* Nav items */}
           <View style={styles.nav}>
             {navItems.map((item) => {
-              const isActive = pathname === item.route.replace('/(tabs)', '') ||
-                (item.route === '/(tabs)/' && pathname === '/');
+              const isActive =
+                pathname === item.route.replace('/(tabs)', '') ||
+                (item.route === '/(tabs)/' && pathname === '/') ||
+                (item.route === '/categories' && pathname === '/categories');
               return (
                 <TouchableOpacity
                   key={item.route}

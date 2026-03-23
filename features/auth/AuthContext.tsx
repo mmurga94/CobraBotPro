@@ -45,6 +45,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }))
   }
 
+  async function signUp({ email, password }: LoginCredentials) {
+    setState(prev => ({ ...prev, loading: true, error: null }))
+    const { error } = await supabase.auth.signUp({ email, password })
+    setState(prev => ({
+      ...prev,
+      loading: false,
+      error: error ? error.message : null,
+    }))
+  }
+
   async function signOut() {
     setState(prev => ({ ...prev, loading: true }))
     await supabase.auth.signOut()
@@ -56,7 +66,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ ...state, signIn, signOut, clearError }}>
+    <AuthContext.Provider value={{ ...state, signIn, signUp, signOut, clearError }}>
       {children}
     </AuthContext.Provider>
   )

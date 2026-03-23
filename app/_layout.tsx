@@ -1,13 +1,21 @@
 import FontAwesome from '@expo/vector-icons/FontAwesome';
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
+import { DarkTheme, ThemeProvider } from '@react-navigation/native';
 import { useFonts } from 'expo-font';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import 'react-native-reanimated';
 
-import { useColorScheme } from '@/components/useColorScheme';
 import { AuthProvider, useAuth } from '@/features/auth/AuthContext';
+
+const AppTheme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    background: '#111827',
+    card: '#111827',
+  },
+};
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -40,7 +48,6 @@ export default function RootLayout() {
 }
 
 function RootLayoutNav({ fontsLoaded }: { fontsLoaded: boolean }) {
-  const colorScheme = useColorScheme();
   const { session, loading: authLoading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
@@ -53,10 +60,10 @@ function RootLayoutNav({ fontsLoaded }: { fontsLoaded: boolean }) {
 
   useEffect(() => {
     if (authLoading) return;
-    const inTabs = segments[0] === '(tabs)';
+    const inProtectedRoute = segments[0] === '(tabs)' || segments[0] === 'categories';
     const onLogin = segments[0] === 'login';
 
-    if (!session && inTabs) router.replace('/login');
+    if (!session && inProtectedRoute) router.replace('/login');
     else if (session && onLogin) router.replace('/(tabs)');
   }, [session, authLoading, segments]);
 
@@ -65,10 +72,11 @@ function RootLayoutNav({ fontsLoaded }: { fontsLoaded: boolean }) {
   }
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
+    <ThemeProvider value={AppTheme}>
+      <Stack screenOptions={{ contentStyle: { backgroundColor: '#111827' } }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="login" options={{ headerShown: false }} />
+        <Stack.Screen name="categories" options={{ headerShown: false }} />
         <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
       </Stack>
     </ThemeProvider>
