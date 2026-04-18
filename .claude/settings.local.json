@@ -2,7 +2,8 @@
   "permissions": {
     "allow": [
       "Bash(npm list:*)",
-      "Bash(git:*)"
+      "Bash(git:*)",
+      "Bash(find /mnt/c/proyectos/CobraBotPro/MisGastosDiarios.Mobile -name .env* -o -name *.env)"
     ]
   }
 }
