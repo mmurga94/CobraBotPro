@@ -1,6 +1,7 @@
 using CobraBotPro.Application.SubscriptionServices.CancelSubscription.RequestAndHandler;
 using CobraBotPro.Application.SubscriptionServices.GetSubscriptionStatus.RequestAndHandler;
 using CobraBotPro.Application.SubscriptionServices.ResumeSubscription.RequestAndHandler;
+using CobraBotPro.Application.SubscriptionServices.SyncRevenueCatSubscription.RequestAndHandler;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -30,6 +31,13 @@ public class SubscriptionController(IMediator mediator) : ControllerBase
     public async Task<IActionResult> Resume()
     {
         var response = await mediator.Send(new ResumeSubscriptionRequest());
+        return Ok(response);
+    }
+
+    [HttpPost("sync-revenuecat")]
+    public async Task<IActionResult> SyncRevenueCat(CancellationToken cancellationToken)
+    {
+        var response = await mediator.Send(new SyncRevenueCatSubscriptionRequest(), cancellationToken);
         return Ok(response);
     }
 }

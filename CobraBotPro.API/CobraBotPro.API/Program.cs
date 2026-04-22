@@ -55,6 +55,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.UseMiddleware<UserContextMiddleware>();
+app.UseMiddleware<ActiveSubscriptionMiddleware>();
 
 app.MapControllers();
 

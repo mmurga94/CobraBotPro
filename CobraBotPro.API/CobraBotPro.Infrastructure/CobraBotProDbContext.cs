@@ -19,6 +19,8 @@ public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options
 
     public DbSet<Subscription> Subscriptions { get; set; }
 
+    public DbSet<RevenueCatSubscription> RevenueCatSubscriptions { get; set; }
+
     public DbSet<UserUsage> UserUsages { get; set; }
 
     public DbSet<Expense> Expenses { get; set; }
@@ -41,6 +43,7 @@ public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options
         modelBuilder.Entity<Payment>().HasQueryFilter(p => p.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<PaymentApplication>().HasQueryFilter(pa => pa.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<Subscription>().HasQueryFilter(s => s.UserId == currentUserService.GetCurrentUserId());
+        modelBuilder.Entity<RevenueCatSubscription>().HasQueryFilter(s => s.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<UserUsage>().HasQueryFilter(u => u.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<Expense>().HasQueryFilter(e => e.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<ExpenseCategory>().HasQueryFilter(c => c.UserId == currentUserService.GetCurrentUserId());

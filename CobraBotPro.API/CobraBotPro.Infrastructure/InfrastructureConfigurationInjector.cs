@@ -35,6 +35,7 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<IAccountsReceivableRepository, AccountsReceivableRepository>();
         services.AddScoped<IPaymentRepository, PaymentRepository>();
         services.AddScoped<ISubscriptionRepository, SubscriptionRepository>();
+        services.AddScoped<IRevenueCatSubscriptionRepository, RevenueCatSubscriptionRepository>();
         services.AddScoped<IUserUsageRepository, UserUsageRepository>();
         services.AddScoped<IUserSettingsRepository, UserSettingsRepository>();
         services.AddScoped<IExpenseRepository, ExpenseRepository>();
@@ -59,6 +60,7 @@ public static class InfrastructureConfigurationInjector
         services.AddMemoryCache();
         services.AddHttpClient<ISpeechToTextService, SpeechToTextService>();
         services.AddHttpClient<ILemonSqueezyApiService, LemonSqueezyApiService>();
+        services.AddHttpClient<IRevenueCatApiService, RevenueCatApiService>();
         services.AddHttpClient<IExchangeRateService, ExchangeRateService>();
 
         services.ConfigureKernelPlugins(configuration);
