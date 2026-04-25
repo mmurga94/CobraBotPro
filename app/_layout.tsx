@@ -4,9 +4,14 @@ import { useFonts } from 'expo-font';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import 'react-native-reanimated';
 
 import { AuthProvider, useAuth } from '@/features/auth/AuthContext';
+import { initRevenueCat } from '@/lib/revenuecatClient';
+import { SubscriptionProvider, useSubscription } from '@/features/subscriptions/SubscriptionContext';
+
+initRevenueCat();
 
 const AppTheme = {
   ...DarkTheme,
@@ -42,13 +47,16 @@ export default function RootLayout() {
 
   return (
     <AuthProvider>
-      <RootLayoutNav fontsLoaded={fontsLoaded} />
+      <SubscriptionProvider>
+        <RootLayoutNav fontsLoaded={fontsLoaded} />
+      </SubscriptionProvider>
     </AuthProvider>
   );
 }
 
 function RootLayoutNav({ fontsLoaded }: { fontsLoaded: boolean }) {
   const { session, loading: authLoading } = useAuth();
+  const { isActive, firstSyncDone } = useSubscription();
   const segments = useSegments();
   const router = useRouter();
 
@@ -60,15 +68,31 @@ function RootLayoutNav({ fontsLoaded }: { fontsLoaded: boolean }) {
 
   useEffect(() => {
     if (authLoading) return;
+    if (session && !firstSyncDone) return;
+
     const inProtectedRoute = segments[0] === '(tabs)' || segments[0] === 'categories';
+    const onPaywall = segments[0] === 'paywall';
     const onLogin = segments[0] === 'login';
 
-    if (!session && inProtectedRoute) router.replace('/login');
-    else if (session && onLogin) router.replace('/(tabs)');
-  }, [session, authLoading, segments]);
+    if (!session && inProtectedRoute) {
+      router.replace('/paywall');
+    } else if (session && firstSyncDone && !isActive && !onPaywall) {
+      router.replace('/paywall');
+    } else if (session && isActive && (onLogin || onPaywall)) {
+      router.replace('/(tabs)');
+    }
+  }, [session, authLoading, firstSyncDone, isActive, segments]);
 
   if (!fontsLoaded || authLoading) {
     return null;
+  }
+
+  if (session && !firstSyncDone) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator color="#4ade80" size="large" />
+      </View>
+    );
   }
 
   return (
@@ -77,8 +101,18 @@ function RootLayoutNav({ fontsLoaded }: { fontsLoaded: boolean }) {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen name="categories" options={{ headerShown: false }} />
+        <Stack.Screen name="paywall" options={{ headerShown: false }} />
         <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
       </Stack>
     </ThemeProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  loadingContainer: {
+    flex: 1,
+    backgroundColor: '#111827',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

@@ -1,5 +1,7 @@
-import { LoginScreen } from '@/features/auth/LoginScreen'
+import { useLocalSearchParams } from 'expo-router';
+import { LoginScreen } from '@/features/auth/LoginScreen';
 
 export default function LoginPage() {
-  return <LoginScreen />
+  const { mode } = useLocalSearchParams<{ mode?: 'login' | 'signup' }>();
+  return <LoginScreen initialMode={mode === 'signup' ? 'signup' : 'login'} />;
 }

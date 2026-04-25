@@ -12,9 +12,13 @@ import {
 import { useState } from 'react'
 import { useAuth } from './AuthContext'
 
-export function LoginScreen() {
+interface LoginScreenProps {
+  initialMode?: 'login' | 'signup';
+}
+
+export function LoginScreen({ initialMode = 'login' }: LoginScreenProps) {
   const { signIn, signUp, loading, error, clearError } = useAuth()
-  const [mode, setMode] = useState<'login' | 'signup'>('login')
+  const [mode, setMode] = useState<'login' | 'signup'>(initialMode)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
