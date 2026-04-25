@@ -47,6 +47,7 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<ISubscriptionService, SubscriptionService>();
         services.AddScoped<IUsageService, UsageService>();
         services.AddScoped<LemonSqueezyWebhookService>();
+        services.AddScoped<RevenueCatWebhookService>();
         services.AddScoped<WebhookSignatureValidator>();
         services.AddSingleton<IChatHistoryService, ChatHistoryService>();
         services.AddScoped<DebtorTools>();

@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using CobraBotPro.Infrastructure.SubscriptionManagement;
@@ -11,6 +12,7 @@ namespace CobraBotPro.API.WebhookController;
 [AllowAnonymous]
 public class WebhookController(
     LemonSqueezyWebhookService webhookService,
+    RevenueCatWebhookService revenueCatWebhookService,
     WebhookSignatureValidator signatureValidator,
     IConfiguration configuration,
     ILogger<WebhookController> logger) : ControllerBase
@@ -101,5 +103,78 @@ public class WebhookController(
                 return false;
             }
         }
+    }
+
+    [HttpPost("revenuecat")]
+    public async Task<IActionResult> RevenueCat(CancellationToken cancellationToken)
+    {
+        var rawBody = await ReadRequestBodyAsync(Request);
+        if (string.IsNullOrWhiteSpace(rawBody))
+        {
+            logger.LogWarning("Received RevenueCat webhook with empty body.");
+            return BadRequest(new { error = "Empty request body" });
+        }
+
+        var expectedHeader = configuration["RevenueCat:WebhookAuthorizationHeader"];
+        if (string.IsNullOrEmpty(expectedHeader))
+        {
+            logger.LogError("RevenueCat:WebhookAuthorizationHeader not configured.");
+            return Unauthorized(new { error = "Webhook secret not configured" });
+        }
+
+        var receivedHeader = Request.Headers.Authorization.ToString();
+        if (!ConstantTimeEquals(receivedHeader, expectedHeader))
+        {
+            logger.LogWarning("Invalid RevenueCat webhook Authorization header.");
+            return Unauthorized(new { error = "Invalid signature" });
+        }
+
+        JsonElement payload;
+        try
+        {
+            using var document = JsonDocument.Parse(rawBody);
+            payload = document.RootElement.Clone();
+        }
+        catch (JsonException ex)
+        {
+            logger.LogError(ex, "Invalid JSON payload received from RevenueCat.");
+            return Ok();
+        }
+
+        try
+        {
+            await revenueCatWebhookService.ProcessWebhookAsync(payload, cancellationToken);
+            logger.LogInformation("RevenueCat webhook processed successfully.");
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Unhandled error while processing RevenueCat webhook.");
+        }
+
+        return Ok();
+    }
+
+    private static async Task<string> ReadRequestBodyAsync(HttpRequest request)
+    {
+        request.EnableBuffering();
+        using var reader = new StreamReader(
+            request.Body,
+            encoding: Encoding.UTF8,
+            detectEncodingFromByteOrderMarks: false,
+            bufferSize: 1024,
+            leaveOpen: true);
+
+        var body = await reader.ReadToEndAsync();
+        request.Body.Position = 0;
+        return body;
+    }
+
+    private static bool ConstantTimeEquals(string a, string b)
+    {
+        if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b)) return false;
+        var aBytes = Encoding.UTF8.GetBytes(a);
+        var bBytes = Encoding.UTF8.GetBytes(b);
+        if (aBytes.Length != bBytes.Length) return false;
+        return CryptographicOperations.FixedTimeEquals(aBytes, bBytes);
     }
 }
