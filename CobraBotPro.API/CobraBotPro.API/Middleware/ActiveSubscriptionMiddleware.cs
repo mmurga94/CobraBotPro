@@ -33,7 +33,7 @@ public class ActiveSubscriptionMiddleware(RequestDelegate next)
         var hasActive = await dbContext.RevenueCatSubscriptions
             .IgnoreQueryFilters()
             .AsNoTracking()
-            .AnyAsync(s => s.UserId == userId && s.IsActive && (s.ExpiresAt == null || s.ExpiresAt > now));
+            .AnyAsync(s => s.UserId == userId && s.IsActive && (s.ExpiresAt == null || s.ExpiresAt.Value.AddMinutes(10) > now));
 
         if (!hasActive)
         {
