@@ -1,12 +1,17 @@
 using CobraBotPro.Application.Common;
 using CobraBotPro.Application.Enums;
+using CobraBotPro.Application.Services;
 using CobraBotPro.Domain.Entities;
 using CobraBotPro.Domain.RepositoryInterfaces;
 using MediatR;
 
 namespace CobraBotPro.Application.ExpenseSuperCategoryServices.UpdateExpenseSuperCategory.RequestAndHandler;
 
-public class UpdateExpenseSuperCategoryHandler(IExpenseSuperCategoryRepository superCategoryRepository, IUnitOfWork unitOfWork)
+public class UpdateExpenseSuperCategoryHandler(
+    IExpenseSuperCategoryRepository superCategoryRepository,
+    IExpenseCategoryRepository categoryRepository,
+    ICategoryAiAssignmentService aiAssignmentService,
+    IUnitOfWork unitOfWork)
     : IRequestHandler<UpdateExpenseSuperCategoryRequest, CommandResponse<Unit>>
 {
     public async Task<CommandResponse<Unit>> Handle(UpdateExpenseSuperCategoryRequest request, CancellationToken cancellationToken)
@@ -16,7 +21,40 @@ public class UpdateExpenseSuperCategoryHandler(IExpenseSuperCategoryRepository s
         if (superCategory is null)
             return CommandResponse.Failure<Unit>("Super categoría no encontrada", ErrorType.NotFound);
 
-        superCategory.Update(request.Name, request.Color, request.Icon);
+        string finalColor;
+        string finalIcon;
+
+        if (request.UseAi && request.AvailableIcons is { Count: > 0 })
+        {
+            var allSuperCats = await superCategoryRepository.GetByUserAsync();
+            var allCats = await categoryRepository.GetByUserAsync();
+            var existingColors = allSuperCats.Select(s => s.Color)
+                .Concat(allCats.Select(c => c.Color))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            var assignment = await aiAssignmentService.AssignAsync(
+                request.Name,
+                request.AvailableIcons,
+                existingColors,
+                cancellationToken);
+
+            finalColor = assignment.Color;
+            finalIcon = assignment.Icon;
+        }
+        else
+        {
+            if (string.IsNullOrWhiteSpace(request.Color) || string.IsNullOrWhiteSpace(request.Icon))
+            {
+                return CommandResponse.Failure<Unit>(
+                    "Color e icono son requeridos cuando no se usa asignación automática",
+                    ErrorType.BadRequest);
+            }
+            finalColor = request.Color;
+            finalIcon = request.Icon;
+        }
+
+        superCategory.Update(request.Name, finalColor, finalIcon);
         await unitOfWork.SaveChangesAsync();
 
         return CommandResponse.Success(Unit.Value);

@@ -52,6 +52,8 @@ public class ExpenseCategoryController(IMediator mediator) : ControllerBase
             Color = dto.Color,
             Icon = dto.Icon,
             SuperCategoryId = dto.SuperCategoryId,
+            UseAi = dto.UseAi,
+            AvailableIcons = dto.AvailableIcons,
         };
 
         CommandResponse<Unit> result = await mediator.Send(request);
