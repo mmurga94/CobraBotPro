@@ -30,8 +30,8 @@ public class ExpenseCategoryController(IMediator mediator) : ControllerBase
         CreateExpenseCategoryRequest request = new()
         {
             Name = dto.Name,
-            Color = dto.Color,
-            Icon = dto.Icon,
+            SuperCategoryId = dto.SuperCategoryId,
+            AvailableIcons = dto.AvailableIcons,
         };
 
         CommandResponse<CreateExpenseCategoryResponse> result = await mediator.Send(request);

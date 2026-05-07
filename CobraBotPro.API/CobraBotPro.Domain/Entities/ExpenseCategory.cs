@@ -22,7 +22,7 @@ public class ExpenseCategory : IHasUserId
 
     public ICollection<Expense> Expenses { get; set; } = [];
 
-    public static ExpenseCategory Create(string name, string color, string icon) => new() { Name = name, Color = color, Icon = icon };
+    public static ExpenseCategory Create(string name, string color, string icon, int? superCategoryId = null) => new() { Name = name, Color = color, Icon = icon, SuperCategoryId = superCategoryId };
 
     public void Update(string name, string color, string icon, int? superCategoryId) { Name = name; Color = color; Icon = icon; SuperCategoryId = superCategoryId; }
 }

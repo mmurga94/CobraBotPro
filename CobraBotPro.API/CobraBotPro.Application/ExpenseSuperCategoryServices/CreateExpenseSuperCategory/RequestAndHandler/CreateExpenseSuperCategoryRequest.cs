@@ -7,6 +7,5 @@ namespace CobraBotPro.Application.ExpenseSuperCategoryServices.CreateExpenseSupe
 public class CreateExpenseSuperCategoryRequest : IRequest<CommandResponse<CreateExpenseSuperCategoryResponse>>
 {
     public string Name { get; init; } = string.Empty;
-    public string Color { get; init; } = string.Empty;
-    public string Icon { get; init; } = "pricetag";
+    public IReadOnlyList<string> AvailableIcons { get; init; } = [];
 }
