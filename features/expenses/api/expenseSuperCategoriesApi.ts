@@ -4,11 +4,19 @@ export type ExpenseSuperCategory = {
   id: number
   name: string
   color: string
-  categories: { id: number; name: string; color: string }[]
+  icon: string
+  categories: { id: number; name: string; color: string; icon: string }[]
 }
 
-export type CreateExpenseSuperCategoryDto = { name: string; color: string }
-export type UpdateExpenseSuperCategoryDto = { id: number; name: string; color: string }
+export type CreateExpenseSuperCategoryDto = { name: string; availableIcons: string[] }
+export type UpdateExpenseSuperCategoryDto = {
+  id: number
+  name: string
+  color?: string
+  icon?: string
+  useAi?: boolean
+  availableIcons?: string[]
+}
 
 export const expenseSuperCategoriesApi = {
   getSuperCategories: (): Promise<ExpenseSuperCategory[]> =>

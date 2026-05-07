@@ -18,8 +18,9 @@ import { useExpenses } from '@/features/expenses/hooks/useExpenses'
 import { useExpenseCategories } from '@/features/expenses/hooks/useExpenseCategories'
 import { useExpenseSuperCategories } from '@/features/expenses/hooks/useExpenseSuperCategories'
 import { useUserSettings } from '@/features/settings/hooks/useUserSettings'
-
-type Period = 'today' | 'week' | 'month' | 'custom'
+import { PeriodNavigator } from '@/features/expenses/components/PeriodNavigator'
+import { CategoryIcon } from '@/features/expenses/components/CategoryIcon'
+import { Period, getDateRange } from '@/features/expenses/utils/periodRange'
 
 function buildMarkedDates(start: string, end: string): Record<string, object> {
   if (!start) return {}
@@ -35,26 +36,6 @@ function buildMarkedDates(start: string, end: string): Record<string, object> {
   return marks
 }
 
-function todayRange(): [string, string] {
-  const d = new Date().toISOString().split('T')[0]
-  return [d, d]
-}
-
-function thisWeekRange(): [string, string] {
-  const now = new Date()
-  const diff = now.getDay() === 0 ? -6 : 1 - now.getDay()
-  const mon = new Date(now); mon.setDate(now.getDate() + diff)
-  const sun = new Date(mon); sun.setDate(mon.getDate() + 6)
-  return [mon.toISOString().split('T')[0], sun.toISOString().split('T')[0]]
-}
-
-function currentMonthRange(): [string, string] {
-  const now = new Date()
-  const start = new Date(now.getFullYear(), now.getMonth(), 1)
-  const end = new Date(now.getFullYear(), now.getMonth() + 1, 0)
-  return [start.toISOString().split('T')[0], end.toISOString().split('T')[0]]
-}
-
 const CURRENCY_SYMBOLS: Record<string, string> = {
   USD: '$', MXN: 'MX$', PEN: 'S/', COP: '$', ARS: '$', BRL: 'R$',
   CLP: '$', BOB: 'Bs.', UYU: '$U', PYG: '₲', GTQ: 'Q', HNL: 'L',
@@ -68,6 +49,7 @@ type LocalAmounts = Record<string, { total: number; hasUnknown: boolean }>
 type CatTotal = {
   name: string
   color: string
+  icon?: string
   totalByCurrency: Record<string, number>
   localAmounts: LocalAmounts
   localTotal: number
@@ -78,6 +60,7 @@ type CatTotal = {
 type ChildTotal = {
   name: string
   color: string
+  icon?: string
   totalByCurrency: Record<string, number>
   localAmounts: LocalAmounts
   localTotal: number
@@ -203,6 +186,7 @@ function DonutChart({ data, grandTotal, localCurrency }: {
 export default function AnalyzeScreen() {
   const insets = useSafeAreaInsets()
   const [period, setPeriod] = useState<Period>('month')
+  const [periodOffset, setPeriodOffset] = useState(0)
   const [useSuperCategories, setUseSuperCategories] = useState(true)
   const [customStart, setCustomStart] = useState('')
   const [customEnd, setCustomEnd] = useState('')
@@ -217,11 +201,9 @@ export default function AnalyzeScreen() {
   const { categories, refetch: refetchCategories } = useExpenseCategories()
 
   const [startDate, endDate] = useMemo(() => {
-    if (period === 'today') return todayRange()
-    if (period === 'week') return thisWeekRange()
     if (period === 'custom' && customStart && customEnd) return [customStart, customEnd]
-    return currentMonthRange()
-  }, [period, customStart, customEnd])
+    return getDateRange(period, periodOffset)
+  }, [period, periodOffset, customStart, customEnd])
 
   const { data, isLoading, error, refetch: refetchExpenses } = useExpenses(startDate, endDate)
 
@@ -236,25 +218,25 @@ export default function AnalyzeScreen() {
   const displayTotals = useMemo((): CatTotal[] => {
     if (!data.length) return []
 
-    const catToSuperCat = new Map<number, { name: string; color: string }>()
+    const catToSuperCat = new Map<number, { name: string; color: string; icon: string }>()
     for (const sc of superCategories) {
       for (const cat of sc.categories) {
-        catToSuperCat.set(cat.id, { name: sc.name, color: sc.color })
+        catToSuperCat.set(cat.id, { name: sc.name, color: sc.color, icon: sc.icon })
       }
     }
 
     if (!useSuperCategories) {
-      const map = new Map<string, { color: string; totalByCurrency: Record<string, number>; localAmounts: LocalAmounts }>()
+      const map = new Map<string, { color: string; icon?: string; totalByCurrency: Record<string, number>; localAmounts: LocalAmounts }>()
       for (const e of data) {
         const key = e.categoryName ?? 'Sin categoría'
         const color = e.categoryColor ?? '#6b7280'
-        if (!map.has(key)) map.set(key, { color, totalByCurrency: {}, localAmounts: {} })
+        if (!map.has(key)) map.set(key, { color, icon: e.categoryIcon, totalByCurrency: {}, localAmounts: {} })
         const entry = map.get(key)!
         entry.totalByCurrency[e.currency] = (entry.totalByCurrency[e.currency] ?? 0) + e.amount
         if (e.currency !== localCurrency) accumulateLocalAmounts(entry.localAmounts, e.currency, e.localCurrencyAmount)
       }
       return Array.from(map.entries()).map(([name, v]) => ({
-        name, color: v.color, totalByCurrency: v.totalByCurrency, localAmounts: v.localAmounts,
+        name, color: v.color, icon: v.icon, totalByCurrency: v.totalByCurrency, localAmounts: v.localAmounts,
         localTotal: calcLocalTotal(v.totalByCurrency, v.localAmounts, localCurrency),
         isSuperCategory: false,
       })).sort((a, b) => b.localTotal - a.localTotal)
@@ -262,31 +244,32 @@ export default function AnalyzeScreen() {
 
     type SuperEntry = {
       color: string
+      icon: string
       totalByCurrency: Record<string, number>
       localAmounts: LocalAmounts
-      children: Map<string, { color: string; totalByCurrency: Record<string, number>; localAmounts: LocalAmounts }>
+      children: Map<string, { color: string; icon?: string; totalByCurrency: Record<string, number>; localAmounts: LocalAmounts }>
     }
     const superMap = new Map<string, SuperEntry>()
-    const orphanMap = new Map<string, { color: string; totalByCurrency: Record<string, number>; localAmounts: LocalAmounts }>()
+    const orphanMap = new Map<string, { color: string; icon?: string; totalByCurrency: Record<string, number>; localAmounts: LocalAmounts }>()
 
     for (const e of data) {
       const superCat = e.categoryId ? catToSuperCat.get(e.categoryId) : null
 
       if (superCat) {
-        if (!superMap.has(superCat.name)) superMap.set(superCat.name, { color: superCat.color, totalByCurrency: {}, localAmounts: {}, children: new Map() })
+        if (!superMap.has(superCat.name)) superMap.set(superCat.name, { color: superCat.color, icon: superCat.icon, totalByCurrency: {}, localAmounts: {}, children: new Map() })
         const entry = superMap.get(superCat.name)!
         entry.totalByCurrency[e.currency] = (entry.totalByCurrency[e.currency] ?? 0) + e.amount
         if (e.currency !== localCurrency) accumulateLocalAmounts(entry.localAmounts, e.currency, e.localCurrencyAmount)
 
         const childKey = e.categoryName ?? 'Sin categoría'
-        if (!entry.children.has(childKey)) entry.children.set(childKey, { color: e.categoryColor ?? '#6b7280', totalByCurrency: {}, localAmounts: {} })
+        if (!entry.children.has(childKey)) entry.children.set(childKey, { color: e.categoryColor ?? '#6b7280', icon: e.categoryIcon, totalByCurrency: {}, localAmounts: {} })
         const child = entry.children.get(childKey)!
         child.totalByCurrency[e.currency] = (child.totalByCurrency[e.currency] ?? 0) + e.amount
         if (e.currency !== localCurrency) accumulateLocalAmounts(child.localAmounts, e.currency, e.localCurrencyAmount)
       } else {
         const key = e.categoryName ?? 'Sin categoría'
         const color = e.categoryColor ?? '#6b7280'
-        if (!orphanMap.has(key)) orphanMap.set(key, { color, totalByCurrency: {}, localAmounts: {} })
+        if (!orphanMap.has(key)) orphanMap.set(key, { color, icon: e.categoryIcon, totalByCurrency: {}, localAmounts: {} })
         const entry = orphanMap.get(key)!
         entry.totalByCurrency[e.currency] = (entry.totalByCurrency[e.currency] ?? 0) + e.amount
         if (e.currency !== localCurrency) accumulateLocalAmounts(entry.localAmounts, e.currency, e.localCurrencyAmount)
@@ -294,17 +277,17 @@ export default function AnalyzeScreen() {
     }
 
     const superItems: CatTotal[] = Array.from(superMap.entries()).map(([name, v]) => ({
-      name, color: v.color, totalByCurrency: v.totalByCurrency, localAmounts: v.localAmounts,
+      name, color: v.color, icon: v.icon, totalByCurrency: v.totalByCurrency, localAmounts: v.localAmounts,
       localTotal: calcLocalTotal(v.totalByCurrency, v.localAmounts, localCurrency),
       isSuperCategory: true,
       children: Array.from(v.children.entries()).map(([cName, c]) => ({
-        name: cName, color: c.color, totalByCurrency: c.totalByCurrency, localAmounts: c.localAmounts,
+        name: cName, color: c.color, icon: c.icon, totalByCurrency: c.totalByCurrency, localAmounts: c.localAmounts,
         localTotal: calcLocalTotal(c.totalByCurrency, c.localAmounts, localCurrency),
       })).sort((a, b) => b.localTotal - a.localTotal),
     })).sort((a, b) => b.localTotal - a.localTotal)
 
     const orphanItems: CatTotal[] = Array.from(orphanMap.entries()).map(([name, v]) => ({
-      name, color: v.color, totalByCurrency: v.totalByCurrency, localAmounts: v.localAmounts,
+      name, color: v.color, icon: v.icon, totalByCurrency: v.totalByCurrency, localAmounts: v.localAmounts,
       localTotal: calcLocalTotal(v.totalByCurrency, v.localAmounts, localCurrency),
       isSuperCategory: false,
     })).sort((a, b) => b.localTotal - a.localTotal)
@@ -369,7 +352,7 @@ export default function AnalyzeScreen() {
               <TouchableOpacity
                 key={p}
                 style={[styles.filterBtn, period === p && styles.filterBtnActive]}
-                onPress={() => { if (p === 'custom') setShowPeriodModal(true); else setPeriod(p) }}
+                onPress={() => { if (p === 'custom') setShowPeriodModal(true); else { setPeriod(p); setPeriodOffset(0) } }}
               >
                 <Text style={[styles.filterText, period === p && styles.filterTextActive]}>
                   {p === 'today' ? 'Hoy' : p === 'week' ? 'Semana' : p === 'month' ? 'Mes' : 'Periodo'}
@@ -377,6 +360,8 @@ export default function AnalyzeScreen() {
               </TouchableOpacity>
             ))}
           </View>
+
+          <PeriodNavigator period={period} offset={periodOffset} onChange={setPeriodOffset} />
 
           {isLoading && (
             <View style={styles.centered}>
@@ -493,9 +478,8 @@ export default function AnalyzeScreen() {
                               color={cat.color}
                               style={{ marginRight: 6 }}
                             />
-                          ) : (
-                            <View style={[styles.dot, { backgroundColor: cat.color }]} />
-                          )}
+                          ) : null}
+                          <CategoryIcon icon={cat.icon} color={cat.color} size={22} style={{ marginRight: 8 }} />
                           <Text style={styles.catName} numberOfLines={1}>{cat.name}</Text>
                         </View>
                         <View style={styles.catRight}>
@@ -518,7 +502,7 @@ export default function AnalyzeScreen() {
                           <View key={child.name} style={styles.childContainer}>
                             <View style={styles.catRow}>
                               <View style={styles.catLeft}>
-                                <View style={[styles.dotSmall, { backgroundColor: child.color }]} />
+                                <CategoryIcon icon={child.icon} color={child.color} size={18} style={{ marginRight: 8 }} />
                                 <Text style={[styles.catName, styles.childName]} numberOfLines={1}>{child.name}</Text>
                               </View>
                               <View style={styles.catRight}>

@@ -18,6 +18,7 @@ import { useExpenseCategories } from '../hooks/useExpenseCategories'
 import { useExpenseTags } from '../hooks/useExpenseTags'
 import { useCreateExpense } from '../hooks/useCreateExpense'
 import { CreateExpenseDto, BulkCreateExpenseItem } from '../types'
+import { CategoryIcon } from './CategoryIcon'
 
 interface Props {
   visible: boolean
@@ -248,7 +249,7 @@ export function CreateExpenseModal({ visible, onClose, onSuccess, localCurrency 
                         ]}
                         onPress={() => setCategoryId(active ? undefined : c.id)}
                       >
-                        <View style={[styles.chipDot, { backgroundColor: c.color }]} />
+                        <CategoryIcon icon={c.icon} color={c.color} size={18} />
                         <Text style={[styles.chipText, active && { color: c.color }]}>{c.name}</Text>
                       </TouchableOpacity>
                     )

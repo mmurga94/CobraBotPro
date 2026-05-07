@@ -6,6 +6,7 @@ export type Expense = {
   categoryId?: number
   categoryName?: string
   categoryColor?: string
+  categoryIcon?: string
   currency: string
   detail?: string
   localCurrencyAmount?: number

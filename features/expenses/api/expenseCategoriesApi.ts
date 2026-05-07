@@ -1,8 +1,16 @@
 import { apiClient } from '@/lib/apiClient'
 
-export type ExpenseCategory = { id: number; name: string; color: string; superCategoryId?: number }
-export type CreateExpenseCategoryDto = { name: string; color: string }
-export type UpdateExpenseCategoryDto = { id: number; name: string; color: string; superCategoryId?: number | null }
+export type ExpenseCategory = { id: number; name: string; color: string; icon: string; superCategoryId?: number; superCategoryName?: string; superCategoryColor?: string; superCategoryIcon?: string }
+export type CreateExpenseCategoryDto = { name: string; superCategoryId?: number | null; availableIcons: string[] }
+export type UpdateExpenseCategoryDto = {
+  id: number
+  name: string
+  color?: string
+  icon?: string
+  superCategoryId?: number | null
+  useAi?: boolean
+  availableIcons?: string[]
+}
 
 export const expenseCategoriesApi = {
   getCategories: (): Promise<ExpenseCategory[]> =>

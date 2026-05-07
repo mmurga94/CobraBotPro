@@ -20,6 +20,8 @@ import { useExpenseTags } from '../hooks/useExpenseTags'
 import { useCreateCategory } from '../hooks/useCreateCategory'
 import { expensesApi } from '../api/expensesApi'
 import { EditableExpenseRow } from '../types'
+import { CategoryIcon } from './CategoryIcon'
+import { ALL_IONICONS } from '../utils/allIonicons'
 
 interface Props {
   visible: boolean
@@ -72,7 +74,7 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
 
   async function handleCreateCategory() {
     if (!newCatName.trim()) return
-    await createCategory({ name: newCatName.trim(), color: newCatColor }, async () => {
+    await createCategory({ name: newCatName.trim(), availableIcons: ALL_IONICONS }, async () => {
       await refetchCategories()
       setShowNewCatForm(false)
       setNewCatName('')
@@ -445,7 +447,7 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
                                     style={[styles.chip, active && { backgroundColor: c.color + '33', borderColor: c.color }]}
                                     onPress={() => updateRow(row.id, 'categoryId', active ? '' : String(c.id))}
                                   >
-                                    <View style={[styles.chipDot, { backgroundColor: c.color }]} />
+                                    <CategoryIcon icon={c.icon} color={c.color} size={16} />
                                     <Text style={[styles.chipText, active && { color: c.color }]}>{c.name}</Text>
                                   </TouchableOpacity>
                                 )
@@ -543,7 +545,7 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
                             style={[styles.chip, { marginRight: 6 }, active && { backgroundColor: c.color + '33', borderColor: c.color }]}
                             onPress={() => setBulkCategoryId(active ? '' : String(c.id))}
                           >
-                            <View style={[styles.chipDot, { backgroundColor: c.color }]} />
+                            <CategoryIcon icon={c.icon} color={c.color} size={16} />
                             <Text style={[styles.chipText, active && { color: c.color }]}>{c.name}</Text>
                           </TouchableOpacity>
                         )

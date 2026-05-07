@@ -24,6 +24,10 @@ import { useUpdateSuperCategory } from '@/features/expenses/hooks/useUpdateSuper
 import { useDeleteSuperCategory } from '@/features/expenses/hooks/useDeleteSuperCategory'
 import { ExpenseCategory } from '@/features/expenses/api/expenseCategoriesApi'
 import { ExpenseSuperCategory } from '@/features/expenses/api/expenseSuperCategoriesApi'
+import { CategoryIcon } from '@/features/expenses/components/CategoryIcon'
+import { IconPicker } from '@/features/expenses/components/IconPicker'
+import { DEFAULT_CATEGORY_ICON } from '@/features/expenses/constants/categoryIcons'
+import { ALL_IONICONS } from '@/features/expenses/utils/allIonicons'
 
 const PALETTE = [
   '#f43f5e', '#fb923c', '#facc15', '#4ade80',
@@ -38,18 +42,35 @@ interface SuperCategoryModalProps {
   visible: boolean
   initial?: ExpenseSuperCategory
   onClose: () => void
-  onSave: (name: string, color: string) => Promise<void>
+  onSave: (name: string, color: string | null, icon: string | null) => Promise<void>
+  onAutoAssign?: (name: string) => Promise<void>
   isLoading: boolean
   takenColors: Set<string>
 }
 
-function SuperCategoryModal({ visible, initial, onClose, onSave, isLoading, takenColors }: SuperCategoryModalProps) {
+function SuperCategoryModal({ visible, initial, onClose, onSave, onAutoAssign, isLoading, takenColors }: SuperCategoryModalProps) {
+  const isEdit = !!initial
   const [name, setName] = useState(initial?.name ?? '')
   const [color, setColor] = useState(initial?.color ?? PALETTE[0])
+  const [icon, setIcon] = useState<string>(initial?.icon ?? DEFAULT_CATEGORY_ICON)
+  const [showIconPicker, setShowIconPicker] = useState(false)
+  const [isAutoAssigning, setIsAutoAssigning] = useState(false)
 
   function handleOpen() {
     setName(initial?.name ?? '')
     setColor(initial?.color ?? PALETTE[0])
+    setIcon(initial?.icon ?? DEFAULT_CATEGORY_ICON)
+    setIsAutoAssigning(false)
+  }
+
+  async function handleAutoAssign() {
+    if (!name.trim() || !onAutoAssign) return
+    setIsAutoAssigning(true)
+    try {
+      await onAutoAssign(name.trim())
+    } finally {
+      setIsAutoAssigning(false)
+    }
   }
 
   return (
@@ -68,12 +89,21 @@ function SuperCategoryModal({ visible, initial, onClose, onSave, isLoading, take
           <ScrollView style={styles.flex} contentContainerStyle={styles.modalContent} keyboardShouldPersistTaps="handled">
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>
-                {initial ? 'Editar super categoría' : 'Nueva super categoría'}
+                {isEdit ? 'Editar super categoría' : 'Nueva super categoría'}
               </Text>
               <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
                 <Text style={styles.closeBtnText}>✕</Text>
               </TouchableOpacity>
             </View>
+
+            {isEdit && (
+              <View style={styles.iconPreviewRow}>
+                <CategoryIcon icon={icon} color={color} size={64} />
+                <TouchableOpacity style={styles.iconChangeBtn} onPress={() => setShowIconPicker(true)}>
+                  <Text style={styles.iconChangeText}>Cambiar icono</Text>
+                </TouchableOpacity>
+              </View>
+            )}
 
             <Text style={styles.fieldLabel}>Nombre</Text>
             <TextInput
@@ -85,30 +115,53 @@ function SuperCategoryModal({ visible, initial, onClose, onSave, isLoading, take
               autoFocus
             />
 
-            <Text style={[styles.fieldLabel, { marginTop: 16 }]}>Color</Text>
-            <View style={styles.paletteGrid}>
-              {PALETTE.map(c => {
-                const taken = takenColors.has(c.toLowerCase())
-                return (
-                  <TouchableOpacity
-                    key={c}
-                    disabled={taken}
-                    style={[
-                      styles.paletteCell,
-                      { backgroundColor: c },
-                      color === c && styles.paletteCellSelected,
-                      taken && styles.paletteCellDisabled,
-                    ]}
-                    onPress={() => setColor(c)}
-                  />
-                )
-              })}
-            </View>
+            {isEdit && onAutoAssign && (
+              <TouchableOpacity
+                style={[styles.aiAssignBtn, (!name.trim() || isAutoAssigning || isLoading) && styles.aiAssignBtnDisabled]}
+                onPress={handleAutoAssign}
+                disabled={!name.trim() || isAutoAssigning || isLoading}
+              >
+                {isAutoAssigning
+                  ? <ActivityIndicator color="#a78bfa" />
+                  : <Text style={styles.aiAssignText}>✨ Asignar icono y color automáticamente</Text>
+                }
+              </TouchableOpacity>
+            )}
+
+            {isEdit ? (
+              <>
+                <Text style={[styles.fieldLabel, { marginTop: 16 }]}>Color</Text>
+                <View style={styles.paletteGrid}>
+                  {PALETTE.map(c => {
+                    const taken = takenColors.has(c.toLowerCase())
+                    return (
+                      <TouchableOpacity
+                        key={c}
+                        disabled={taken}
+                        style={[
+                          styles.paletteCell,
+                          { backgroundColor: c },
+                          color === c && styles.paletteCellSelected,
+                          taken && styles.paletteCellDisabled,
+                        ]}
+                        onPress={() => setColor(c)}
+                      />
+                    )
+                  })}
+                </View>
+              </>
+            ) : (
+              <View style={styles.aiHintBox}>
+                <Text style={styles.aiHintText}>
+                  ✨ Elegiremos un icono y color para vos automáticamente
+                </Text>
+              </View>
+            )}
 
             <TouchableOpacity
-              style={[styles.saveBtn, (!name.trim() || isLoading) && styles.saveBtnDisabled]}
-              onPress={() => onSave(name.trim(), color)}
-              disabled={!name.trim() || isLoading}
+              style={[styles.saveBtn, (!name.trim() || isLoading || isAutoAssigning) && styles.saveBtnDisabled]}
+              onPress={() => onSave(name.trim(), isEdit ? color : null, isEdit ? icon : null)}
+              disabled={!name.trim() || isLoading || isAutoAssigning}
             >
               {isLoading
                 ? <ActivityIndicator color="#ffffff" />
@@ -121,6 +174,14 @@ function SuperCategoryModal({ visible, initial, onClose, onSave, isLoading, take
             </TouchableOpacity>
           </ScrollView>
         </KeyboardAvoidingView>
+
+        <IconPicker
+          visible={showIconPicker}
+          currentIcon={icon}
+          currentColor={color}
+          onSelect={(name) => setIcon(name)}
+          onClose={() => setShowIconPicker(false)}
+        />
       </SafeAreaView>
     </Modal>
   )
@@ -133,20 +194,37 @@ interface CategoryModalProps {
   initial?: ExpenseCategory
   superCategories: ExpenseSuperCategory[]
   onClose: () => void
-  onSave: (name: string, color: string, superCategoryId: number | null) => Promise<void>
+  onSave: (name: string, color: string | null, icon: string | null, superCategoryId: number | null) => Promise<void>
+  onAutoAssign?: (name: string, superCategoryId: number | null) => Promise<void>
   isLoading: boolean
   takenColors: Set<string>
 }
 
-function CategoryModal({ visible, initial, superCategories, onClose, onSave, isLoading, takenColors }: CategoryModalProps) {
+function CategoryModal({ visible, initial, superCategories, onClose, onSave, onAutoAssign, isLoading, takenColors }: CategoryModalProps) {
+  const isEdit = !!initial
   const [name, setName] = useState(initial?.name ?? '')
   const [color, setColor] = useState(initial?.color ?? PALETTE[0])
+  const [icon, setIcon] = useState<string>(initial?.icon ?? DEFAULT_CATEGORY_ICON)
   const [superCategoryId, setSuperCategoryId] = useState<number | null>(initial?.superCategoryId ?? null)
+  const [showIconPicker, setShowIconPicker] = useState(false)
+  const [isAutoAssigning, setIsAutoAssigning] = useState(false)
 
   function handleOpen() {
     setName(initial?.name ?? '')
     setColor(initial?.color ?? PALETTE[0])
+    setIcon(initial?.icon ?? DEFAULT_CATEGORY_ICON)
     setSuperCategoryId(initial?.superCategoryId ?? null)
+    setIsAutoAssigning(false)
+  }
+
+  async function handleAutoAssign() {
+    if (!name.trim() || !onAutoAssign) return
+    setIsAutoAssigning(true)
+    try {
+      await onAutoAssign(name.trim(), superCategoryId)
+    } finally {
+      setIsAutoAssigning(false)
+    }
   }
 
   return (
@@ -165,12 +243,21 @@ function CategoryModal({ visible, initial, superCategories, onClose, onSave, isL
           <ScrollView style={styles.flex} contentContainerStyle={styles.modalContent} keyboardShouldPersistTaps="handled">
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>
-                {initial ? 'Editar categoría' : 'Nueva categoría'}
+                {isEdit ? 'Editar categoría' : 'Nueva categoría'}
               </Text>
               <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
                 <Text style={styles.closeBtnText}>✕</Text>
               </TouchableOpacity>
             </View>
+
+            {isEdit && (
+              <View style={styles.iconPreviewRow}>
+                <CategoryIcon icon={icon} color={color} size={64} />
+                <TouchableOpacity style={styles.iconChangeBtn} onPress={() => setShowIconPicker(true)}>
+                  <Text style={styles.iconChangeText}>Cambiar icono</Text>
+                </TouchableOpacity>
+              </View>
+            )}
 
             <Text style={styles.fieldLabel}>Nombre</Text>
             <TextInput
@@ -182,25 +269,42 @@ function CategoryModal({ visible, initial, superCategories, onClose, onSave, isL
               autoFocus
             />
 
-            <Text style={[styles.fieldLabel, { marginTop: 16 }]}>Color</Text>
-            <View style={styles.paletteGrid}>
-              {PALETTE.map(c => {
-                const taken = takenColors.has(c.toLowerCase())
-                return (
-                  <TouchableOpacity
-                    key={c}
-                    disabled={taken}
-                    style={[
-                      styles.paletteCell,
-                      { backgroundColor: c },
-                      color === c && styles.paletteCellSelected,
-                      taken && styles.paletteCellDisabled,
-                    ]}
-                    onPress={() => setColor(c)}
-                  />
-                )
-              })}
-            </View>
+            {isEdit && onAutoAssign && (
+              <TouchableOpacity
+                style={[styles.aiAssignBtn, (!name.trim() || isAutoAssigning || isLoading) && styles.aiAssignBtnDisabled]}
+                onPress={handleAutoAssign}
+                disabled={!name.trim() || isAutoAssigning || isLoading}
+              >
+                {isAutoAssigning
+                  ? <ActivityIndicator color="#a78bfa" />
+                  : <Text style={styles.aiAssignText}>✨ Asignar icono y color automáticamente</Text>
+                }
+              </TouchableOpacity>
+            )}
+
+            {isEdit && (
+              <>
+                <Text style={[styles.fieldLabel, { marginTop: 16 }]}>Color</Text>
+                <View style={styles.paletteGrid}>
+                  {PALETTE.map(c => {
+                    const taken = takenColors.has(c.toLowerCase())
+                    return (
+                      <TouchableOpacity
+                        key={c}
+                        disabled={taken}
+                        style={[
+                          styles.paletteCell,
+                          { backgroundColor: c },
+                          color === c && styles.paletteCellSelected,
+                          taken && styles.paletteCellDisabled,
+                        ]}
+                        onPress={() => setColor(c)}
+                      />
+                    )
+                  })}
+                </View>
+              </>
+            )}
 
             {superCategories.length > 0 && (
               <>
@@ -220,7 +324,7 @@ function CategoryModal({ visible, initial, superCategories, onClose, onSave, isL
                       style={[styles.groupBtn, superCategoryId === sc.id && styles.groupBtnSelected]}
                       onPress={() => setSuperCategoryId(sc.id)}
                     >
-                      <View style={[styles.groupDot, { backgroundColor: sc.color }]} />
+                      <CategoryIcon icon={sc.icon} color={sc.color} size={20} />
                       <Text style={[styles.groupBtnText, superCategoryId === sc.id && styles.groupBtnTextSelected]}>
                         {sc.name}
                       </Text>
@@ -230,10 +334,18 @@ function CategoryModal({ visible, initial, superCategories, onClose, onSave, isL
               </>
             )}
 
+            {!isEdit && (
+              <View style={styles.aiHintBox}>
+                <Text style={styles.aiHintText}>
+                  ✨ Elegiremos un icono y color para vos automáticamente
+                </Text>
+              </View>
+            )}
+
             <TouchableOpacity
-              style={[styles.saveBtn, (!name.trim() || isLoading) && styles.saveBtnDisabled]}
-              onPress={() => onSave(name.trim(), color, superCategoryId)}
-              disabled={!name.trim() || isLoading}
+              style={[styles.saveBtn, (!name.trim() || isLoading || isAutoAssigning) && styles.saveBtnDisabled]}
+              onPress={() => onSave(name.trim(), isEdit ? color : null, isEdit ? icon : null, superCategoryId)}
+              disabled={!name.trim() || isLoading || isAutoAssigning}
             >
               {isLoading
                 ? <ActivityIndicator color="#ffffff" />
@@ -246,6 +358,14 @@ function CategoryModal({ visible, initial, superCategories, onClose, onSave, isL
             </TouchableOpacity>
           </ScrollView>
         </KeyboardAvoidingView>
+
+        <IconPicker
+          visible={showIconPicker}
+          currentIcon={icon}
+          currentColor={color}
+          onSelect={(name) => setIcon(name)}
+          onClose={() => setShowIconPicker(false)}
+        />
       </SafeAreaView>
     </Modal>
   )
@@ -275,19 +395,30 @@ export default function CategoriesScreen() {
   const insets = useSafeAreaInsets()
 
   // Category handlers
-  async function handleCreateCategory(name: string, color: string, superCategoryId: number | null) {
-    await createCategory({ name, color }, () => {
+  async function handleCreateCategory(name: string, _color: string | null, _icon: string | null, superCategoryId: number | null) {
+    await createCategory({ name, superCategoryId, availableIcons: ALL_IONICONS }, () => {
       setShowCreateCat(false)
       refetchCategories()
     })
   }
 
-  async function handleUpdateCategory(name: string, color: string, superCategoryId: number | null) {
-    if (!editCat) return
-    await updateCategory({ id: editCat.id, name, color, superCategoryId }, () => {
+  async function handleUpdateCategory(name: string, color: string | null, icon: string | null, superCategoryId: number | null) {
+    if (!editCat || !color || !icon) return
+    await updateCategory({ id: editCat.id, name, color, icon, superCategoryId }, () => {
       setEditCat(null)
       refetchCategories()
     })
+  }
+
+  async function handleAutoAssignCategory(name: string, superCategoryId: number | null) {
+    if (!editCat) return
+    await updateCategory(
+      { id: editCat.id, name, superCategoryId, useAi: true, availableIcons: ALL_IONICONS },
+      () => {
+        setEditCat(null)
+        refetchCategories()
+      }
+    )
   }
 
   function handleDeleteCategory(id: number) {
@@ -298,19 +429,31 @@ export default function CategoriesScreen() {
   }
 
   // Super category handlers
-  async function handleCreateSuperCategory(name: string, color: string) {
-    await createSuperCategory({ name, color }, () => {
+  async function handleCreateSuperCategory(name: string, _color: string | null, _icon: string | null) {
+    await createSuperCategory({ name, availableIcons: ALL_IONICONS }, () => {
       setShowCreateSuperCat(false)
       refetchSuperCategories()
     })
   }
 
-  async function handleUpdateSuperCategory(name: string, color: string) {
-    if (!editSuperCat) return
-    await updateSuperCategory({ id: editSuperCat.id, name, color }, () => {
+  async function handleUpdateSuperCategory(name: string, color: string | null, icon: string | null) {
+    if (!editSuperCat || !color || !icon) return
+    await updateSuperCategory({ id: editSuperCat.id, name, color, icon }, () => {
       setEditSuperCat(null)
       refetchSuperCategories()
     })
+  }
+
+  async function handleAutoAssignSuperCategory(name: string) {
+    if (!editSuperCat) return
+    await updateSuperCategory(
+      { id: editSuperCat.id, name, useAi: true, availableIcons: ALL_IONICONS },
+      () => {
+        setEditSuperCat(null)
+        refetchSuperCategories()
+        refetchCategories()
+      }
+    )
   }
 
   function handleDeleteSuperCategory(id: number) {
@@ -324,7 +467,7 @@ export default function CategoriesScreen() {
   function renderCategoryItem(item: ExpenseCategory) {
     return (
       <View key={item.id} style={styles.categoryItem}>
-        <View style={[styles.colorDot, { backgroundColor: item.color }]} />
+        <CategoryIcon icon={item.icon} color={item.color} size={32} style={styles.itemIcon} />
         <Text style={styles.categoryName} numberOfLines={1}>{item.name}</Text>
 
         {confirmDeleteCatId === item.id ? (
@@ -382,7 +525,7 @@ export default function CategoriesScreen() {
             const catCount = categories.filter(c => c.superCategoryId === item.id).length
             return (
               <View key={item.id} style={styles.categoryItem}>
-                <View style={[styles.colorDot, { backgroundColor: item.color }]} />
+                <CategoryIcon icon={item.icon} color={item.color} size={32} style={styles.itemIcon} />
                 <Text style={styles.categoryName} numberOfLines={1}>
                   {item.name}
                   <Text style={styles.countBadge}> ({catCount})</Text>
@@ -448,7 +591,7 @@ export default function CategoriesScreen() {
               return (
                 <View key={`sc-${sc.id}`}>
                   <View style={styles.subGroupHeader}>
-                    <View style={[styles.colorDot, { backgroundColor: sc.color }]} />
+                    <CategoryIcon icon={sc.icon} color={sc.color} size={18} />
                     <Text style={styles.subGroupTitle}>{sc.name}</Text>
                   </View>
                   {children.map(item => renderCategoryItem(item))}
@@ -472,6 +615,7 @@ export default function CategoriesScreen() {
         initial={editSuperCat ?? undefined}
         onClose={() => setEditSuperCat(null)}
         onSave={handleUpdateSuperCategory}
+        onAutoAssign={handleAutoAssignSuperCategory}
         isLoading={isUpdatingSuperCat}
         takenColors={new Set(superCategories.filter(s => s.id !== editSuperCat?.id).map(s => s.color.toLowerCase()))}
       />
@@ -491,6 +635,7 @@ export default function CategoriesScreen() {
         superCategories={superCategories}
         onClose={() => setEditCat(null)}
         onSave={handleUpdateCategory}
+        onAutoAssign={handleAutoAssignCategory}
         isLoading={isUpdatingCat}
         takenColors={new Set(categories.filter(c => c.id !== editCat?.id).map(c => c.color.toLowerCase()))}
       />
@@ -538,6 +683,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     marginBottom: 8,
   },
+  itemIcon: { marginRight: 12 },
   colorDot: { width: 12, height: 12, borderRadius: 6, marginRight: 12 },
   categoryName: { flex: 1, color: '#e5e7eb', fontSize: 15 },
   countBadge: { color: '#6b7280', fontSize: 13 },
@@ -600,6 +746,53 @@ const styles = StyleSheet.create({
   closeBtn: { padding: 4 },
   closeBtnText: { color: '#9ca3af', fontSize: 18 },
   fieldLabel: { color: '#9ca3af', fontSize: 13, marginBottom: 8 },
+  iconPreviewRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    marginBottom: 24,
+  },
+  iconChangeBtn: {
+    backgroundColor: '#1f2937',
+    borderWidth: 1,
+    borderColor: '#374151',
+    borderRadius: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  iconChangeText: { color: '#9ca3af', fontSize: 14, fontWeight: '500' },
+  aiHintBox: {
+    backgroundColor: '#1e293b',
+    borderWidth: 1,
+    borderColor: '#334155',
+    borderRadius: 10,
+    padding: 14,
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  aiHintText: {
+    color: '#94a3b8',
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  aiAssignBtn: {
+    marginTop: 16,
+    backgroundColor: '#1e1b4b',
+    borderWidth: 1,
+    borderColor: '#6366f1',
+    borderRadius: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    alignItems: 'center',
+  },
+  aiAssignBtnDisabled: {
+    opacity: 0.5,
+  },
+  aiAssignText: {
+    color: '#a78bfa',
+    fontSize: 14,
+    fontWeight: '600',
+  },
   input: {
     backgroundColor: '#1f2937',
     borderWidth: 1,
@@ -639,7 +832,6 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   groupBtnSelected: { borderColor: '#60a5fa', backgroundColor: '#1e3a5f' },
-  groupDot: { width: 10, height: 10, borderRadius: 5 },
   groupBtnText: { color: '#9ca3af', fontSize: 14 },
   groupBtnTextSelected: { color: '#60a5fa', fontWeight: '600' },
   saveBtn: {

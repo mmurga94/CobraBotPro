@@ -22,8 +22,9 @@ import { useUserSettings } from '@/features/settings/hooks/useUserSettings'
 import { CreateExpenseModal } from '@/features/expenses/components/CreateExpenseModal'
 import { EditExpenseModal } from '@/features/expenses/components/EditExpenseModal'
 import { ImportFromPhotoModal } from '@/features/expenses/components/ImportFromPhotoModal'
-
-type Period = 'today' | 'week' | 'month' | 'custom'
+import { PeriodNavigator } from '@/features/expenses/components/PeriodNavigator'
+import { CategoryIcon } from '@/features/expenses/components/CategoryIcon'
+import { Period, getDateRange } from '@/features/expenses/utils/periodRange'
 
 function buildMarkedDates(start: string, end: string): Record<string, object> {
   if (!start) return {}
@@ -51,30 +52,6 @@ function formatDayLabel(dateStr: string): string {
   return d.toLocaleDateString('es-MX', opts).toUpperCase()
 }
 
-function todayRange(): [string, string] {
-  const d = new Date()
-  const iso = d.toISOString().split('T')[0]
-  return [iso, iso]
-}
-
-function thisWeekRange(): [string, string] {
-  const now = new Date()
-  const day = now.getDay()
-  const diffToMonday = (day === 0 ? -6 : 1 - day)
-  const monday = new Date(now)
-  monday.setDate(now.getDate() + diffToMonday)
-  const sunday = new Date(monday)
-  sunday.setDate(monday.getDate() + 6)
-  return [monday.toISOString().split('T')[0], sunday.toISOString().split('T')[0]]
-}
-
-function currentMonthRange(): [string, string] {
-  const now = new Date()
-  const start = new Date(now.getFullYear(), now.getMonth(), 1)
-  const end = new Date(now.getFullYear(), now.getMonth() + 1, 0)
-  return [start.toISOString().split('T')[0], end.toISOString().split('T')[0]]
-}
-
 const CURRENCY_SYMBOLS: Record<string, string> = {
   USD: '$', MXN: 'MX$', PEN: 'S/', COP: '$', ARS: '$', BRL: 'R$',
   CLP: '$', BOB: 'Bs.', UYU: '$U', PYG: '₲', GTQ: 'Q', HNL: 'L',
@@ -96,7 +73,7 @@ function ExpenseItem({ item, localCurrency, onDelete, onEdit }: { item: Expense;
         {item.detail ? <Text style={styles.detail} numberOfLines={1}>{item.detail}</Text> : null}
         {item.categoryName ? (
           <View style={[styles.badge, { backgroundColor: color + '22', borderWidth: 1, borderColor: color + '44' }]}>
-            <View style={[styles.badgeDot, { backgroundColor: color }]} />
+            <CategoryIcon icon={item.categoryIcon} color={color} size={16} />
             <Text style={[styles.badgeText, { color }]}>{item.categoryName}</Text>
           </View>
         ) : null}
@@ -144,6 +121,7 @@ function ExpenseItem({ item, localCurrency, onDelete, onEdit }: { item: Expense;
 
 export default function ExpensesScreen() {
   const [period, setPeriod] = useState<Period>('month')
+  const [periodOffset, setPeriodOffset] = useState(0)
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([])
   const [useSuperCategories, setUseSuperCategories] = useState(true)
   const [selectedSuperCategoryIds, setSelectedSuperCategoryIds] = useState<number[]>([])
@@ -180,11 +158,9 @@ export default function ExpensesScreen() {
   const { superCategories, refetch: refetchSuperCategories } = useExpenseSuperCategories()
 
   const [startDate, endDate] = useMemo(() => {
-    if (period === 'today') return todayRange()
-    if (period === 'week') return thisWeekRange()
     if (period === 'custom' && customStart && customEnd) return [customStart, customEnd]
-    return currentMonthRange()
-  }, [period, customStart, customEnd])
+    return getDateRange(period, periodOffset)
+  }, [period, periodOffset, customStart, customEnd])
 
   const { data, isLoading, error, refetch } = useExpenses(startDate, endDate)
 
@@ -323,6 +299,7 @@ export default function ExpensesScreen() {
                       setShowPeriodModal(true)
                     } else {
                       setPeriod(p)
+                      setPeriodOffset(0)
                       setSelectedCategoryIds([])
                       setSelectedSuperCategoryIds([])
                       setSelectedOrphanCategoryIds([])
@@ -335,6 +312,8 @@ export default function ExpensesScreen() {
                 </TouchableOpacity>
               ))}
             </View>
+
+            <PeriodNavigator period={period} offset={periodOffset} onChange={setPeriodOffset} />
 
             {/* Estado: cargando */}
             {isLoading && data.length === 0 && (
@@ -436,7 +415,7 @@ export default function ExpensesScreen() {
                           selectedCategoryIds.includes(c.id) && { backgroundColor: c.color + '33', borderColor: c.color }]}
                         onPress={() => setSelectedCategoryIds(ids => toggleId(ids, c.id))}
                       >
-                        <View style={[styles.categoryChipDot, { backgroundColor: c.color }]} />
+                        <CategoryIcon icon={c.icon} color={c.color} size={18} />
                         <Text style={[styles.categoryChipText, selectedCategoryIds.includes(c.id) && { color: c.color }]}>
                           {c.name}
                         </Text>
@@ -457,7 +436,7 @@ export default function ExpensesScreen() {
                           selectedSuperCategoryIds.includes(s.id) && { backgroundColor: s.color + '33', borderColor: s.color }]}
                         onPress={() => setSelectedSuperCategoryIds(ids => toggleId(ids, s.id))}
                       >
-                        <View style={[styles.categoryChipDot, { backgroundColor: s.color }]} />
+                        <CategoryIcon icon={s.icon} color={s.color} size={18} />
                         <Text style={[styles.categoryChipText, selectedSuperCategoryIds.includes(s.id) && { color: s.color }]}>
                           {s.name}
                         </Text>
@@ -473,7 +452,7 @@ export default function ExpensesScreen() {
                           selectedOrphanCategoryIds.includes(c.id) && { backgroundColor: c.color + '33', borderColor: c.color }]}
                         onPress={() => setSelectedOrphanCategoryIds(ids => toggleId(ids, c.id))}
                       >
-                        <View style={[styles.categoryChipDot, { backgroundColor: c.color }]} />
+                        <CategoryIcon icon={c.icon} color={c.color} size={18} />
                         <Text style={[styles.categoryChipText, selectedOrphanCategoryIds.includes(c.id) && { color: c.color }]}>
                           {c.name}
                         </Text>
