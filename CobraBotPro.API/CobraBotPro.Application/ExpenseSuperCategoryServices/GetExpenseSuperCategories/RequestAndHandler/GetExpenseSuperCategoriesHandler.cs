@@ -17,11 +17,13 @@ public class GetExpenseSuperCategoriesHandler(IExpenseSuperCategoryRepository su
             Id = s.Id,
             Name = s.Name,
             Color = s.Color,
+            Icon = s.Icon,
             Categories = s.Categories.Select(c => new GetExpenseSuperCategoriesResponse.CategorySummary
             {
                 Id = c.Id,
                 Name = c.Name,
                 Color = c.Color,
+                Icon = c.Icon,
             }),
         });
     }

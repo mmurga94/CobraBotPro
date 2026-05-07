@@ -46,6 +46,7 @@ public class ExtractExpensesFromImageHandler(
                 AutoCategoryId = matched?.CategoryId,
                 AutoCategoryName = matched?.Category?.Name,
                 AutoCategoryColor = matched?.Category?.Color,
+                AutoCategoryIcon = matched?.Category?.Icon,
             };
         });
     }

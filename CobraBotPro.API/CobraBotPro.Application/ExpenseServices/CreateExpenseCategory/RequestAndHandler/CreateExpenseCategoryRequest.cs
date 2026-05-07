@@ -8,4 +8,5 @@ public class CreateExpenseCategoryRequest : IRequest<CommandResponse<CreateExpen
 {
     public string Name { get; init; } = string.Empty;
     public string Color { get; init; } = "#6366f1";
+    public string Icon { get; init; } = "pricetag";
 }

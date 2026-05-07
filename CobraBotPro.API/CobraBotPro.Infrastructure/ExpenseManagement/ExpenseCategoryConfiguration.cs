@@ -25,6 +25,11 @@ internal class ExpenseCategoryConfiguration : IEntityTypeConfiguration<ExpenseCa
             .IsRequired()
             .HasMaxLength(7);
 
+        builder.Property(c => c.Icon)
+            .IsRequired()
+            .HasMaxLength(50)
+            .HasDefaultValue("pricetag");
+
         builder.HasIndex(c => c.UserId);
 
         builder.Property(c => c.SuperCategoryId).IsRequired(false);

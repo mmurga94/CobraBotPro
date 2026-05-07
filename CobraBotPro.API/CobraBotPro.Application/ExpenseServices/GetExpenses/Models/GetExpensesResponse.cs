@@ -9,6 +9,7 @@ public class GetExpensesResponse
     public int? CategoryId { get; init; }
     public string? CategoryName { get; init; }
     public string? CategoryColor { get; init; }
+    public string? CategoryIcon { get; init; }
     public string Currency { get; init; } = "PEN";
     public string? Detail { get; init; }
     public decimal? ExchangeRate { get; init; }

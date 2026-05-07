@@ -10,4 +10,5 @@ public class ExtractedExpenseItemResponse
     public int? AutoCategoryId { get; init; }
     public string? AutoCategoryName { get; init; }
     public string? AutoCategoryColor { get; init; }
+    public string? AutoCategoryIcon { get; init; }
 }

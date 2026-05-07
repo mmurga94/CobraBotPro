@@ -16,7 +16,7 @@ public class UpdateExpenseCategoryHandler(IExpenseCategoryRepository categoryRep
         if (category is null)
             return CommandResponse.Failure<Unit>("Categoría no encontrada", ErrorType.NotFound);
 
-        category.Update(request.Name, request.Color, request.SuperCategoryId);
+        category.Update(request.Name, request.Color, request.Icon, request.SuperCategoryId);
         await unitOfWork.SaveChangesAsync();
 
         return CommandResponse.Success(Unit.Value);

@@ -11,7 +11,7 @@ public class CreateExpenseCategoryHandler(IExpenseCategoryRepository categoryRep
 {
     public async Task<CommandResponse<CreateExpenseCategoryResponse>> Handle(CreateExpenseCategoryRequest request, CancellationToken cancellationToken)
     {
-        ExpenseCategory category = ExpenseCategory.Create(request.Name, request.Color);
+        ExpenseCategory category = ExpenseCategory.Create(request.Name, request.Color, request.Icon);
         ExpenseCategory created = await categoryRepository.CreateAsync(category);
         await unitOfWork.SaveChangesAsync();
 

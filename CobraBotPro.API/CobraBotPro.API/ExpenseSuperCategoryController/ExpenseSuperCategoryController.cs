@@ -31,6 +31,7 @@ public class ExpenseSuperCategoryController(IMediator mediator) : ControllerBase
         {
             Name = dto.Name,
             Color = dto.Color,
+            Icon = dto.Icon,
         };
 
         CommandResponse<CreateExpenseSuperCategoryResponse> result = await mediator.Send(request);
@@ -49,6 +50,7 @@ public class ExpenseSuperCategoryController(IMediator mediator) : ControllerBase
             Id = dto.Id,
             Name = dto.Name,
             Color = dto.Color,
+            Icon = dto.Icon,
         };
 
         CommandResponse<Unit> result = await mediator.Send(request);

@@ -16,7 +16,7 @@ public class UpdateExpenseSuperCategoryHandler(IExpenseSuperCategoryRepository s
         if (superCategory is null)
             return CommandResponse.Failure<Unit>("Super categoría no encontrada", ErrorType.NotFound);
 
-        superCategory.Update(request.Name, request.Color);
+        superCategory.Update(request.Name, request.Color, request.Icon);
         await unitOfWork.SaveChangesAsync();
 
         return CommandResponse.Success(Unit.Value);

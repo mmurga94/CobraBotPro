@@ -17,9 +17,11 @@ public class GetExpenseCategoriesHandler(IExpenseCategoryRepository categoryRepo
             Id = c.Id,
             Name = c.Name,
             Color = c.Color,
+            Icon = c.Icon,
             SuperCategoryId = c.SuperCategoryId,
             SuperCategoryName = c.SuperCategory?.Name,
             SuperCategoryColor = c.SuperCategory?.Color,
+            SuperCategoryIcon = c.SuperCategory?.Icon,
         });
     }
 }

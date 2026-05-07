@@ -14,9 +14,11 @@ public class ExpenseSuperCategory : IHasUserId
 
     public string Color { get; private set; } = "#6366f1";
 
+    public string Icon { get; private set; } = "pricetag";
+
     public ICollection<ExpenseCategory> Categories { get; set; } = [];
 
-    public static ExpenseSuperCategory Create(string name, string color) => new() { Name = name, Color = color };
+    public static ExpenseSuperCategory Create(string name, string color, string icon) => new() { Name = name, Color = color, Icon = icon };
 
-    public void Update(string name, string color) { Name = name; Color = color; }
+    public void Update(string name, string color, string icon) { Name = name; Color = color; Icon = icon; }
 }

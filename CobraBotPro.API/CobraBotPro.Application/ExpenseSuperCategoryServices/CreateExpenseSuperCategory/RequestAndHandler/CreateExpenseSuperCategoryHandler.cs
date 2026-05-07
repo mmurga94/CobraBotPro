@@ -11,7 +11,7 @@ public class CreateExpenseSuperCategoryHandler(IExpenseSuperCategoryRepository s
 {
     public async Task<CommandResponse<CreateExpenseSuperCategoryResponse>> Handle(CreateExpenseSuperCategoryRequest request, CancellationToken cancellationToken)
     {
-        ExpenseSuperCategory superCategory = ExpenseSuperCategory.Create(request.Name, request.Color);
+        ExpenseSuperCategory superCategory = ExpenseSuperCategory.Create(request.Name, request.Color, request.Icon);
         ExpenseSuperCategory created = await superCategoryRepository.CreateAsync(superCategory);
         await unitOfWork.SaveChangesAsync();
 
