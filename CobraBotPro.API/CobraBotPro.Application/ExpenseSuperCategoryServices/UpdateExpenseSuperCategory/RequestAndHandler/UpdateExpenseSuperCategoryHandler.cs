@@ -33,10 +33,16 @@ public class UpdateExpenseSuperCategoryHandler(
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
+            var existingIcons = allSuperCats.Select(s => s.Icon)
+                .Concat(allCats.Select(c => c.Icon))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
             var assignment = await aiAssignmentService.AssignAsync(
                 request.Name,
                 request.AvailableIcons,
                 existingColors,
+                existingIcons,
                 cancellationToken);
 
             finalColor = assignment.Color;

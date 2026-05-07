@@ -24,10 +24,16 @@ public class CreateExpenseCategoryHandler(
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
+        var existingIcons = existingCategories.Select(c => c.Icon)
+            .Concat(existingSuperCategories.Select(s => s.Icon))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
         var assignment = await aiAssignmentService.AssignAsync(
             request.Name,
             request.AvailableIcons,
             existingColors,
+            existingIcons,
             cancellationToken);
 
         ExpenseCategory category = ExpenseCategory.Create(

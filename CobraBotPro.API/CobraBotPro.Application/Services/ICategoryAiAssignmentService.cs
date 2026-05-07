@@ -6,6 +6,7 @@ public interface ICategoryAiAssignmentService
         string categoryName,
         IReadOnlyList<string> availableIcons,
         IReadOnlyList<string> existingColors,
+        IReadOnlyList<string> existingIcons,
         CancellationToken cancellationToken = default);
 }
 

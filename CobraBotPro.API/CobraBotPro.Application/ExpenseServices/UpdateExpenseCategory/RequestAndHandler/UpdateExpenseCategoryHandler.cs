@@ -33,10 +33,16 @@ public class UpdateExpenseCategoryHandler(
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
+            var existingIcons = allCats.Select(c => c.Icon)
+                .Concat(allSuperCats.Select(s => s.Icon))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
             var assignment = await aiAssignmentService.AssignAsync(
                 request.Name,
                 request.AvailableIcons,
                 existingColors,
+                existingIcons,
                 cancellationToken);
 
             finalColor = assignment.Color;

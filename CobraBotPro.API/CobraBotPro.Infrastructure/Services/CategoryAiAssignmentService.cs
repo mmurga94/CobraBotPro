@@ -25,6 +25,7 @@ internal class CategoryAiAssignmentService(
         string categoryName,
         IReadOnlyList<string> availableIcons,
         IReadOnlyList<string> existingColors,
+        IReadOnlyList<string> existingIcons,
         CancellationToken cancellationToken = default)
     {
         var fallbackColor = ChooseFallbackColor(existingColors);
@@ -36,7 +37,7 @@ internal class CategoryAiAssignmentService(
 
         try
         {
-            var prompt = BuildPrompt(categoryName, availableIcons, existingColors);
+            var prompt = BuildPrompt(categoryName, availableIcons, existingColors, existingIcons);
             var chat = kernel.GetRequiredService<IChatCompletionService>();
 
             var settings = new OpenAIPromptExecutionSettings
@@ -69,11 +70,16 @@ internal class CategoryAiAssignmentService(
         }
     }
 
-    private static string BuildPrompt(string categoryName, IReadOnlyList<string> availableIcons, IReadOnlyList<string> existingColors)
+    private static string BuildPrompt(
+        string categoryName,
+        IReadOnlyList<string> availableIcons,
+        IReadOnlyList<string> existingColors,
+        IReadOnlyList<string> existingIcons)
     {
         var iconList = JsonSerializer.Serialize(availableIcons);
         var paletteList = JsonSerializer.Serialize(PreferredPalette);
-        var usedList = JsonSerializer.Serialize(existingColors);
+        var usedColorList = JsonSerializer.Serialize(existingColors);
+        var usedIconList = JsonSerializer.Serialize(existingIcons);
 
         return $$"""
 Categoría: "{{categoryName}}"
@@ -85,7 +91,10 @@ Paleta preferida (hex):
 {{paletteList}}
 
 Colores ya usados (NO uses ninguno de estos):
-{{usedList}}
+{{usedColorList}}
+
+Iconos ya usados (evitalos si es posible — si encontrás otro relevante, preferí ese):
+{{usedIconList}}
 
 Devolvé JSON con este formato exacto:
 {"icon": "<nombre>", "color": "<#hex>"}
@@ -93,6 +102,7 @@ Devolvé JSON con este formato exacto:
 Reglas:
 - "icon" debe ser un string presente literalmente en la lista de iconos disponibles. Si dudás, elegí "pricetag".
 - Preferí variantes sin sufijo (sin "-outline", "-sharp") salvo que sean claramente más representativas del concepto.
+- Evitá repetir iconos ya usados. Si la categoría es muy específica y un icono usado es el ÚNICO realmente representativo, está bien repetir.
 - "color" debe ser un hex de la paleta preferida que NO esté en los colores ya usados.
 - Si todos los 14 colores de la paleta ya están usados, generá un nuevo hex armonioso variando matiz/luminancia.
 """;
