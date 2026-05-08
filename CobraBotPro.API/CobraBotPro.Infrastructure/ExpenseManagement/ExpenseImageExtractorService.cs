@@ -14,7 +14,7 @@ internal class ExpenseImageExtractorService(OpenAIClient client) : IExpenseImage
     {
         var imageData = await BinaryData.FromStreamAsync(imageStream);
 
-        ChatClient chatClient = client.GetChatClient(LLMModels.gpt5_nano);
+        ChatClient chatClient = client.GetChatClient(LLMModels.Gpt4_1Nano);
 
         var messages = new List<ChatMessage>
         {
