@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Modal,
   View,
@@ -12,22 +12,33 @@ import {
   Alert,
   Platform,
 } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as ImagePicker from 'expo-image-picker'
 import { useExpenseCategories } from '../hooks/useExpenseCategories'
-import { useExpenseTags } from '../hooks/useExpenseTags'
-import { useCreateCategory } from '../hooks/useCreateCategory'
 import { expensesApi } from '../api/expensesApi'
 import { EditableExpenseRow } from '../types'
 import { CategoryIcon } from './CategoryIcon'
-import { ALL_IONICONS } from '../utils/allIonicons'
+import { ExpenseCategory } from '../api/expenseCategoriesApi'
 
 interface Props {
   visible: boolean
   onClose: () => void
   onSuccess: () => void
   localCurrency: string
+}
+
+const MONTHS_ES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre']
+
+const CURRENCY_SYMBOLS: Record<string, string> = {
+  USD: '$', MXN: 'MX$', PEN: 'S/', COP: '$', ARS: '$', BRL: 'R$',
+  CLP: '$', BOB: 'Bs.', UYU: '$U', PYG: '₲', GTQ: 'Q', HNL: 'L',
+  NIO: 'C$', CRC: '₡', DOP: 'RD$', EUR: '€', GBP: '£',
+}
+
+function currencySymbol(code: string): string {
+  return CURRENCY_SYMBOLS[code] ?? code
 }
 
 function todayIso(): string {
@@ -38,49 +49,70 @@ function makeId(): string {
   return Math.random().toString(36).slice(2)
 }
 
+function formatLongDate(iso: string): string {
+  const d = new Date(iso + 'T00:00:00')
+  return `${d.getDate()} ${MONTHS_ES[d.getMonth()]} ${d.getFullYear()}`
+}
+
+function chunkInTwo<T>(arr: T[]): [T[], T[]] {
+  const half = Math.ceil(arr.length / 2)
+  return [arr.slice(0, half), arr.slice(half)]
+}
+
+function CategoryChip({ cat, active, onPress }: { cat: ExpenseCategory; active: boolean; onPress: () => void }) {
+  return (
+    <TouchableOpacity
+      style={[
+        styles.catChip,
+        active && {
+          backgroundColor: cat.color + '22',
+          borderColor: cat.color,
+          borderWidth: 2,
+        },
+      ]}
+      onPress={onPress}
+      activeOpacity={0.7}
+    >
+      <CategoryIcon icon={cat.icon} color={cat.color} size={32} />
+      <Text
+        style={[styles.catChipLabel, active && { color: cat.color, fontWeight: '700' }]}
+        numberOfLines={2}
+      >
+        {cat.name}
+      </Text>
+    </TouchableOpacity>
+  )
+}
+
 export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrency }: Props) {
-  const { categories, refetch: refetchCategories } = useExpenseCategories()
-  const { createCategory, isLoading: isCreatingCategory } = useCreateCategory()
-  const tags = useExpenseTags()
+  const { categories } = useExpenseCategories()
   const [step, setStep] = useState<'upload' | 'preview'>('upload')
   const [images, setImages] = useState<{ uri: string }[]>([])
   const [rows, setRows] = useState<EditableExpenseRow[]>([])
+  const [currentIndex, setCurrentIndex] = useState(0)
   const [isAnalyzing, setIsAnalyzing] = useState(false)
-  const [isSaving, setIsSaving] = useState(false)
+  const [isProcessing, setIsProcessing] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [pickerRowId, setPickerRowId] = useState<string | null>(null)
-  const [isCategoryMode, setIsCategoryMode] = useState(false)
-  const [categorySelectedIds, setCategorySelectedIds] = useState<string[]>([])
-  const [bulkCategoryId, setBulkCategoryId] = useState('')
-  const [showNewCatForm, setShowNewCatForm] = useState(false)
-  const [newCatName, setNewCatName] = useState('')
-  const [newCatColor, setNewCatColor] = useState('#6366f1')
-
-  const PRESET_COLORS = ['#6366f1','#ec4444','#f59e0b','#10b981','#3b82f6','#8b5cf6','#f43f5e','#06b6d4','#84cc16','#f97316']
+  const [pickerVisible, setPickerVisible] = useState(false)
 
   function handleClose() {
     setStep('upload')
     setImages([])
     setRows([])
+    setCurrentIndex(0)
     setError(null)
-    setIsCategoryMode(false)
-    setCategorySelectedIds([])
-    setBulkCategoryId('')
-    setShowNewCatForm(false)
-    setNewCatName('')
-    setNewCatColor('#6366f1')
+    setPickerVisible(false)
     onClose()
   }
 
-  async function handleCreateCategory() {
-    if (!newCatName.trim()) return
-    await createCategory({ name: newCatName.trim(), availableIcons: ALL_IONICONS }, async () => {
-      await refetchCategories()
-      setShowNewCatForm(false)
-      setNewCatName('')
-      setNewCatColor('#6366f1')
-    })
-  }
+  // Auto-cerrar cuando termina el último gasto
+  useEffect(() => {
+    if (step === 'preview' && rows.length > 0 && currentIndex >= rows.length) {
+      onSuccess()
+      handleClose()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentIndex, rows.length, step])
 
   async function pickFromGallery() {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -136,6 +168,7 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
         }
       }
       setRows(allRows)
+      setCurrentIndex(0)
       setStep('preview')
     } catch {
       setError('Error al analizar las imágenes. Intenta de nuevo.')
@@ -144,95 +177,77 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
     }
   }
 
-  function updateRow(id: string, field: keyof EditableExpenseRow, value: string | boolean) {
-    setRows(prev => prev.map(r => r.id === id ? { ...r, [field]: value } : r))
+  function updateCurrentRow(field: keyof EditableExpenseRow, value: string | boolean | number[]) {
+    setRows(prev => prev.map((r, i) => i === currentIndex ? { ...r, [field]: value } as EditableExpenseRow : r))
   }
 
-  function updateRowTags(id: string, tagIds: number[]) {
-    setRows(prev => prev.map(r => r.id === id ? { ...r, tagIds } : r))
+  function handleDiscardCurrent() {
+    if (isProcessing) return
+    setCurrentIndex(i => i + 1)
   }
 
-  function handleBulkApply() {
-    if (!bulkCategoryId || categorySelectedIds.length === 0) return
-    const updatedRows = rows.map(r =>
-      categorySelectedIds.includes(r.id) ? { ...r, categoryId: bulkCategoryId } : r
-    )
-    setRows(updatedRows)
-    setCategorySelectedIds([])
-    setBulkCategoryId('')
-    const stillUncategorized = updatedRows.some(r => !r.categoryId)
-    if (!stillUncategorized) setIsCategoryMode(false)
+  function handleReverseOrder() {
+    if (isProcessing) return
+    setRows(prev => {
+      const processed = prev.slice(0, currentIndex)
+      const remaining = prev.slice(currentIndex).reverse()
+      return [...processed, ...remaining]
+    })
   }
 
-  function removeRow(id: string) {
-    setRows(prev => prev.filter(r => r.id !== id))
-  }
-
-  async function handleSave() {
-    const selected = rows.filter(r => r.selected)
-    if (selected.length === 0) return
-    setIsSaving(true)
+  async function handleSaveCurrent() {
+    if (isProcessing) return
+    const row = rows[currentIndex]
+    if (!row) return
+    setIsProcessing(true)
     setError(null)
     try {
-      const items = selected.map(r => ({
-        description: r.description.trim(),
-        amount: parseFloat(r.amount) || 0,
-        date: new Date(r.date + 'T00:00:00').toISOString(),
-        currency: r.currency,
-        categoryId: r.categoryId ? parseInt(r.categoryId) : undefined,
-        detail: r.detail.trim() || undefined,
-        tagIds: r.tagIds.length > 0 ? r.tagIds : undefined,
-      }))
-      await expensesApi.bulkCreateExpenses(items)
-      onSuccess()
-      handleClose()
+      await expensesApi.bulkCreateExpenses([{
+        description: row.description.trim(),
+        amount: parseFloat(row.amount) || 0,
+        date: new Date(row.date + 'T00:00:00').toISOString(),
+        currency: row.currency,
+        categoryId: row.categoryId ? parseInt(row.categoryId) : undefined,
+        detail: row.detail.trim() || undefined,
+      }])
+      setCurrentIndex(i => i + 1)
     } catch {
-      setError('Error al guardar los gastos. Intenta de nuevo.')
+      setError('No se pudo guardar este gasto. Intentá de nuevo.')
     } finally {
-      setIsSaving(false)
+      setIsProcessing(false)
     }
   }
 
-  const selectedCount = rows.filter(r => r.selected).length
+  const currentRow: EditableExpenseRow | undefined = rows[currentIndex]
+  const progress = rows.length > 0 ? ((currentIndex + 1) / rows.length) * 100 : 0
+  const [catRow1, catRow2] = chunkInTwo(categories)
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={isCategoryMode ? () => setIsCategoryMode(false) : handleClose}>
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={handleClose}>
       <SafeAreaView style={styles.safeArea}>
-        {/* Header */}
-        <View style={styles.header}>
-          {/* Izquierda: ← Volver en preview/categoryMode, vacío en upload */}
-          {step === 'preview' && !isCategoryMode ? (
-            <TouchableOpacity onPress={() => setStep('upload')} style={styles.closeBtn}>
-              <Text style={styles.closeBtnText}>← Volver</Text>
-            </TouchableOpacity>
-          ) : isCategoryMode ? (
-            <TouchableOpacity onPress={() => setIsCategoryMode(false)} style={styles.closeBtn}>
-              <Text style={styles.closeBtnText}>← Volver</Text>
-            </TouchableOpacity>
-          ) : (
+        {/* Header solo para upload */}
+        {step === 'upload' && (
+          <View style={styles.header}>
             <View style={{ width: 60 }} />
-          )}
-
-          {/* Título */}
-          <Text style={styles.title}>
-            {step === 'upload' ? 'Importar desde foto' : isCategoryMode ? 'Categorizar' : 'Revisar gastos'}
-          </Text>
-
-          {/* Derecha: ✕ en upload, Categorizar/Cancelar en preview */}
-          {step === 'preview' && !isCategoryMode ? (
-            <TouchableOpacity onPress={() => { setIsCategoryMode(true); setCategorySelectedIds([]); setBulkCategoryId('') }}>
-              <Text style={styles.categorizeBtnText}>Categorizar</Text>
-            </TouchableOpacity>
-          ) : isCategoryMode ? (
-            <TouchableOpacity onPress={() => setIsCategoryMode(false)}>
-              <Text style={styles.cancelBtnText}>Cancelar</Text>
-            </TouchableOpacity>
-          ) : (
+            <Text style={styles.title}>Importar desde foto</Text>
             <TouchableOpacity onPress={handleClose} style={styles.closeBtn}>
               <Text style={styles.closeBtnText}>✕</Text>
             </TouchableOpacity>
-          )}
-        </View>
+          </View>
+        )}
+
+        {/* Header minimal para preview: solo X arriba a la derecha */}
+        {step === 'preview' && (
+          <View style={styles.previewMinimalHeader}>
+            <TouchableOpacity onPress={() => setStep('upload')} style={styles.minimalIconBtn}>
+              <Ionicons name="chevron-back" size={22} color="#94a3b8" />
+            </TouchableOpacity>
+            <View style={{ flex: 1 }} />
+            <TouchableOpacity onPress={handleClose} style={styles.minimalIconBtn}>
+              <Ionicons name="close" size={22} color="#94a3b8" />
+            </TouchableOpacity>
+          </View>
+        )}
 
         {/* ─── STEP: UPLOAD ─── */}
         {step === 'upload' && (
@@ -259,7 +274,6 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
               </View>
             )}
 
-            {/* Source buttons */}
             <View style={styles.sourceRow}>
               <TouchableOpacity style={styles.sourceBtn} onPress={pickFromCamera}>
                 <Text style={styles.sourceBtnText}>📷 Cámara</Text>
@@ -286,335 +300,216 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
 
         {/* ─── STEP: PREVIEW ─── */}
         {step === 'preview' && (
-          <>
-            {rows.length === 0 ? (
-              <View style={styles.emptyPreview}>
-                <Text style={styles.emptyPreviewText}>No se encontraron gastos en las imágenes.</Text>
-                <TouchableOpacity onPress={() => setStep('upload')} style={styles.sourceBtn}>
-                  <Text style={styles.sourceBtnText}>Volver</Text>
+          rows.length === 0 ? (
+            <View style={styles.emptyPreview}>
+              <Text style={styles.emptyPreviewText}>No se encontraron gastos en las imágenes.</Text>
+              <TouchableOpacity onPress={() => setStep('upload')} style={styles.sourceBtn}>
+                <Text style={styles.sourceBtnText}>Volver</Text>
+              </TouchableOpacity>
+            </View>
+          ) : currentRow ? (
+            <>
+              {/* Tinder header */}
+              <View style={styles.tinderHeader}>
+                <TouchableOpacity
+                  style={styles.reorderBtn}
+                  onPress={handleReverseOrder}
+                  disabled={isProcessing}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons name="swap-vertical" size={18} color="#a78bfa" />
+                  <Text style={styles.reorderBtnText}>Orden</Text>
                 </TouchableOpacity>
+                <Text style={styles.tinderHeaderProgress}>{currentIndex + 1} de {rows.length}</Text>
               </View>
-            ) : (
-              <>
-                <ScrollView style={styles.flex} contentContainerStyle={styles.scrollContent}>
-                  {rows.filter(row => !isCategoryMode || !row.categoryId).map(row => {
-                    const cat = categories.find(c => String(c.id) === row.categoryId)
-                    return (
-                      <View
-                        key={row.id}
-                        style={[
-                          styles.rowCard,
-                          row.isDuplicate && (row.selected ? styles.rowCardDuplicate : styles.rowCardDuplicateDim),
-                          !row.isDuplicate && row.isAutoCategory && (row.selected ? styles.rowCardAutoCategory : styles.rowCardAutoCategoryDim),
-                        ]}
-                      >
-                        {/* Row header: checkbox + delete */}
-                        {isCategoryMode ? (
-                          <TouchableOpacity
-                            style={styles.categoryModeRow}
-                            onPress={() => {
-                              const isSelected = categorySelectedIds.includes(row.id)
-                              setCategorySelectedIds(prev =>
-                                isSelected ? prev.filter(x => x !== row.id) : [...prev, row.id]
-                              )
-                            }}
-                          >
-                            <View style={[styles.checkbox, categorySelectedIds.includes(row.id) && styles.checkboxChecked]}>
-                              {categorySelectedIds.includes(row.id) && <Text style={styles.checkboxTick}>✓</Text>}
-                            </View>
-                            <Text style={[styles.bulkRowDescription, { flex: 1 }]} numberOfLines={1} ellipsizeMode="tail">
-                              {row.description}
-                            </Text>
-                            <Text style={styles.bulkRowDate} numberOfLines={1}>
-                              {row.date}
-                            </Text>
-                            <Text style={styles.bulkRowAmount} numberOfLines={1}>
-                              {row.amount} {row.currency}
-                            </Text>
-                          </TouchableOpacity>
-                        ) : (
-                          <View style={styles.rowCardHeader}>
-                            <TouchableOpacity
-                              style={styles.checkboxRow}
-                              onPress={() => updateRow(row.id, 'selected', !row.selected)}
-                            >
-                              <View style={[styles.checkbox, row.selected && styles.checkboxChecked]}>
-                                {row.selected && <Text style={styles.checkboxTick}>✓</Text>}
-                              </View>
-                              <Text style={styles.checkboxLabel}>Incluir</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity onPress={() => removeRow(row.id)}>
-                              <Text style={styles.deleteRowBtn}>✕</Text>
-                            </TouchableOpacity>
-                          </View>
-                        )}
+              <View style={styles.progressBarTrack}>
+                <View style={[styles.progressBarFill, { width: `${progress}%` as any }]} />
+              </View>
 
-                        {row.isDuplicate && (
-                          <Text style={styles.duplicateWarning}>⚠️ Ya existe un gasto igual</Text>
-                        )}
-                        {row.isAutoCategory && (
-                          <Text style={styles.autoCategoryWarning}>🤖 Categoría asignada automáticamente</Text>
-                        )}
+              {/* Stack de cards (asoman arriba como mazo de cartas) */}
+              <View style={styles.cardStackContainer}>
+                {[5, 4, 3, 2, 1].map(offset => {
+                  const idx = currentIndex + offset
+                  if (idx >= rows.length) return null
+                  return (
+                    <View
+                      key={`behind-${idx}`}
+                      pointerEvents="none"
+                      style={[
+                        styles.cardBehind,
+                        {
+                          transform: [
+                            { translateY: -offset * 14 },
+                            { scale: 1 - offset * 0.04 },
+                          ],
+                          opacity: 1 - offset * 0.13,
+                        },
+                      ]}
+                    />
+                  )
+                })}
 
-                        {!isCategoryMode && (
-                          <>
-                            {/* Description */}
-                            <Text style={styles.fieldLabel}>Descripción</Text>
-                            <TextInput
-                              style={styles.input}
-                              value={row.description}
-                              onChangeText={v => updateRow(row.id, 'description', v)}
-                              placeholderTextColor="#6b7280"
-                              placeholder="Descripción"
-                            />
-
-                            {/* Amount + Currency */}
-                            <View style={styles.amountRow}>
-                              <View style={styles.amountField}>
-                                <Text style={styles.fieldLabel}>Monto</Text>
-                                <TextInput
-                                  style={styles.input}
-                                  value={row.amount}
-                                  onChangeText={v => updateRow(row.id, 'amount', v)}
-                                  keyboardType="decimal-pad"
-                                  placeholderTextColor="#6b7280"
-                                  placeholder="0.00"
-                                />
-                              </View>
-                              <View style={styles.currencyField}>
-                                <Text style={styles.fieldLabel}>Moneda</Text>
-                                <View style={styles.currencyToggle}>
-                                  <TouchableOpacity
-                                    style={[styles.currencyBtn, row.currency === localCurrency && styles.currencyBtnActive]}
-                                    onPress={() => updateRow(row.id, 'currency', localCurrency)}
-                                  >
-                                    <Text style={[styles.currencyBtnText, row.currency === localCurrency && styles.currencyBtnTextActive]}>
-                                      {localCurrency}
-                                    </Text>
-                                  </TouchableOpacity>
-                                  <TouchableOpacity
-                                    style={[styles.currencyBtn, row.currency === 'USD' && styles.currencyBtnActive]}
-                                    onPress={() => updateRow(row.id, 'currency', 'USD')}
-                                  >
-                                    <Text style={[styles.currencyBtnText, row.currency === 'USD' && styles.currencyBtnTextActive]}>
-                                      USD
-                                    </Text>
-                                  </TouchableOpacity>
-                                </View>
-                              </View>
-                            </View>
-
-                            {/* Date */}
-                            <Text style={styles.fieldLabel}>Fecha</Text>
-                            <TouchableOpacity style={styles.input} onPress={() => setPickerRowId(row.id)}>
-                              <Text style={{ color: '#f9fafb' }}>{row.date}</Text>
-                            </TouchableOpacity>
-                            {pickerRowId === row.id && (
-                              <DateTimePicker
-                                value={new Date(row.date + 'T00:00:00')}
-                                mode="date"
-                                display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-                                onChange={(_: DateTimePickerEvent, selected?: Date) => {
-                                  if (Platform.OS === 'android') setPickerRowId(null)
-                                  if (selected) updateRow(row.id, 'date', selected.toISOString().split('T')[0])
-                                }}
-                              />
-                            )}
-                            {pickerRowId === row.id && Platform.OS === 'ios' && (
-                              <TouchableOpacity onPress={() => setPickerRowId(null)} style={styles.dateConfirmBtn}>
-                                <Text style={styles.dateConfirmText}>Listo</Text>
-                              </TouchableOpacity>
-                            )}
-
-                            {/* Detail */}
-                            <Text style={styles.fieldLabel}>Detalle (opcional)</Text>
-                            <TextInput
-                              style={styles.input}
-                              value={row.detail}
-                              onChangeText={v => updateRow(row.id, 'detail', v)}
-                              placeholderTextColor="#6b7280"
-                              placeholder="Detalle adicional"
-                            />
-
-                            {/* Category chips */}
-                            <Text style={styles.fieldLabel}>Categoría</Text>
-                            <View style={styles.chipsWrap}>
-                              {categories.map(c => {
-                                const active = row.categoryId === String(c.id)
-                                return (
-                                  <TouchableOpacity
-                                    key={c.id}
-                                    style={[styles.chip, active && { backgroundColor: c.color + '33', borderColor: c.color }]}
-                                    onPress={() => updateRow(row.id, 'categoryId', active ? '' : String(c.id))}
-                                  >
-                                    <CategoryIcon icon={c.icon} color={c.color} size={16} />
-                                    <Text style={[styles.chipText, active && { color: c.color }]}>{c.name}</Text>
-                                  </TouchableOpacity>
-                                )
-                              })}
-                            </View>
-                            <TouchableOpacity onPress={() => setShowNewCatForm(v => !v)} style={styles.addCatBtn}>
-                              <Text style={styles.addCatBtnText}>+ Nueva categoría</Text>
-                            </TouchableOpacity>
-                            {showNewCatForm && (
-                              <View style={styles.newCatForm}>
-                                <TextInput
-                                  style={styles.newCatInput}
-                                  placeholder="Nombre de categoría"
-                                  placeholderTextColor="#6b7280"
-                                  value={newCatName}
-                                  onChangeText={setNewCatName}
-                                  autoFocus
-                                />
-                                <View style={styles.colorSwatches}>
-                                  {PRESET_COLORS.map(color => (
-                                    <TouchableOpacity
-                                      key={color}
-                                      style={[styles.swatch, { backgroundColor: color }, newCatColor === color && styles.swatchActive]}
-                                      onPress={() => setNewCatColor(color)}
-                                    />
-                                  ))}
-                                </View>
-                                <View style={styles.newCatActions}>
-                                  <TouchableOpacity onPress={() => { setShowNewCatForm(false); setNewCatName(''); setNewCatColor('#6366f1') }}>
-                                    <Text style={styles.newCatCancel}>Cancelar</Text>
-                                  </TouchableOpacity>
-                                  <TouchableOpacity
-                                    style={[styles.newCatSaveBtn, (!newCatName.trim() || isCreatingCategory) && styles.saveBtnDisabled]}
-                                    onPress={handleCreateCategory}
-                                    disabled={!newCatName.trim() || isCreatingCategory}
-                                  >
-                                    {isCreatingCategory
-                                      ? <ActivityIndicator color="#fff" size="small" />
-                                      : <Text style={styles.newCatSaveBtnText}>Crear</Text>
-                                    }
-                                  </TouchableOpacity>
-                                </View>
-                              </View>
-                            )}
-
-                            {/* Tag chips */}
-                            {tags.length > 0 && (
-                              <>
-                                <Text style={styles.fieldLabel}>Tags</Text>
-                                <View style={styles.chipsWrap}>
-                                  {tags.map(t => {
-                                    const active = row.tagIds.includes(t.id)
-                                    return (
-                                      <TouchableOpacity
-                                        key={t.id}
-                                        style={[styles.chip, active && { backgroundColor: t.color + '33', borderColor: t.color }]}
-                                        onPress={() => {
-                                          const next = active
-                                            ? row.tagIds.filter(x => x !== t.id)
-                                            : [...row.tagIds, t.id]
-                                          updateRowTags(row.id, next)
-                                        }}
-                                      >
-                                        <View style={[styles.chipDot, { backgroundColor: t.color }]} />
-                                        <Text style={[styles.chipText, active && { color: t.color }]}>{t.name}</Text>
-                                      </TouchableOpacity>
-                                    )
-                                  })}
-                                </View>
-                              </>
-                            )}
-                          </>
-                        )}
-                      </View>
-                    )
-                  })}
-                  {error && <Text style={styles.errorText}>{error}</Text>}
-                </ScrollView>
-
-                {/* Sticky footer */}
-                {isCategoryMode ? (
-                  <View style={styles.bulkFooter}>
-                    <View style={styles.bulkFooterTop}>
-                      <Text style={styles.checkboxLabel}>{categorySelectedIds.length} seleccionados</Text>
-                      <TouchableOpacity onPress={() => { setIsCategoryMode(false); setCategorySelectedIds([]); setBulkCategoryId('') }}>
-                        <Text style={styles.bulkCancelText}>Cancelar</Text>
-                      </TouchableOpacity>
-                    </View>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bulkFooterCategories}>
-                      {categories.map(c => {
-                        const active = bulkCategoryId === String(c.id)
-                        return (
-                          <TouchableOpacity
-                            key={c.id}
-                            style={[styles.chip, { marginRight: 6 }, active && { backgroundColor: c.color + '33', borderColor: c.color }]}
-                            onPress={() => setBulkCategoryId(active ? '' : String(c.id))}
-                          >
-                            <CategoryIcon icon={c.icon} color={c.color} size={16} />
-                            <Text style={[styles.chipText, active && { color: c.color }]}>{c.name}</Text>
-                          </TouchableOpacity>
-                        )
-                      })}
-                    </ScrollView>
-                    <TouchableOpacity onPress={() => setShowNewCatForm(v => !v)} style={styles.addCatBtn}>
-                      <Text style={styles.addCatBtnText}>+ Nueva categoría</Text>
+                <View style={styles.cardCurrent}>
+                  <View style={styles.cardContent}>
+                  {/* Card header: fecha centrada + menú absolute a la derecha */}
+                  <View style={styles.cardHeader}>
+                    <TouchableOpacity onPress={() => setPickerVisible(true)} style={styles.dateChip}>
+                      <Ionicons name="calendar-outline" size={11} color="#6E727D" />
+                      <Text style={styles.dateChipText}>{formatLongDate(currentRow.date)}</Text>
+                      <Ionicons name="chevron-down" size={10} color="#6E727D" />
                     </TouchableOpacity>
-                    {showNewCatForm && (
-                      <View style={styles.newCatForm}>
-                        <TextInput
-                          style={styles.newCatInput}
-                          placeholder="Nombre de categoría"
-                          placeholderTextColor="#6b7280"
-                          value={newCatName}
-                          onChangeText={setNewCatName}
-                          autoFocus
-                        />
-                        <View style={styles.colorSwatches}>
-                          {PRESET_COLORS.map(color => (
-                            <TouchableOpacity
-                              key={color}
-                              style={[styles.swatch, { backgroundColor: color }, newCatColor === color && styles.swatchActive]}
-                              onPress={() => setNewCatColor(color)}
+                    <TouchableOpacity style={styles.menuBtnAbsolute}>
+                      <Ionicons name="ellipsis-horizontal" size={16} color="#94a3b8" />
+                    </TouchableOpacity>
+                  </View>
+
+                  {pickerVisible && (
+                    <DateTimePicker
+                      value={new Date(currentRow.date + 'T00:00:00')}
+                      mode="date"
+                      display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                      onChange={(_: DateTimePickerEvent, selected?: Date) => {
+                        if (Platform.OS === 'android') setPickerVisible(false)
+                        if (selected) updateCurrentRow('date', selected.toISOString().split('T')[0])
+                      }}
+                    />
+                  )}
+                  {pickerVisible && Platform.OS === 'ios' && (
+                    <TouchableOpacity onPress={() => setPickerVisible(false)} style={styles.dateConfirmBtn}>
+                      <Text style={styles.dateConfirmText}>Listo</Text>
+                    </TouchableOpacity>
+                  )}
+
+                  {/* Descripción */}
+                  <Text style={styles.cardLabel}>Descripción</Text>
+                  <View style={styles.inputWithIcon}>
+                    <TextInput
+                      style={[styles.cardLargeInput, styles.inputWithPencilField]}
+                      value={currentRow.description}
+                      onChangeText={v => updateCurrentRow('description', v)}
+                      placeholderTextColor="#6b7280"
+                      placeholder="Descripción"
+                    />
+                    <Ionicons name="pencil-sharp" size={14} color="#64748b" style={styles.inputPencil} />
+                  </View>
+
+                  {/* Monto */}
+                  <Text style={[styles.cardLabel, { marginTop: 6 }]}>Monto</Text>
+                  <View style={styles.amountRow}>
+                    <Text style={styles.amountSymbol}>{currencySymbol(currentRow.currency)}</Text>
+                    <TextInput
+                      style={[styles.cardLargeInput, styles.amountInput, styles.amountInputField]}
+                      value={currentRow.amount}
+                      onChangeText={v => updateCurrentRow('amount', v)}
+                      keyboardType="decimal-pad"
+                      placeholderTextColor="#6b728055"
+                      placeholder="0.00"
+                    />
+                    <Ionicons name="pencil-sharp" size={14} color="#64748b" style={styles.inputPencil} />
+                  </View>
+                  <View style={styles.currencyToggle}>
+                    <TouchableOpacity
+                      style={[styles.currencyBtn, currentRow.currency === localCurrency && styles.currencyBtnActive]}
+                      onPress={() => updateCurrentRow('currency', localCurrency)}
+                    >
+                      <Text style={[styles.currencyBtnText, currentRow.currency === localCurrency && styles.currencyBtnTextActive]}>
+                        {localCurrency}
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.currencyBtn, currentRow.currency === 'USD' && styles.currencyBtnActive]}
+                      onPress={() => updateCurrentRow('currency', 'USD')}
+                    >
+                      <Text style={[styles.currencyBtnText, currentRow.currency === 'USD' && styles.currencyBtnTextActive]}>
+                        USD
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  {/* Categoría: 2 filas con scroll horizontal */}
+                  <Text style={[styles.cardLabel, { marginTop: 10 }]}>Categoría</Text>
+                  {categories.length === 0 ? (
+                    <Text style={styles.noCategoriesHint}>No hay categorías. Crealas desde la pantalla principal.</Text>
+                  ) : (
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={styles.catScrollContent}
+                    >
+                      <View style={styles.catGrid}>
+                        <View style={styles.catRow}>
+                          {catRow1.map(c => (
+                            <CategoryChip
+                              key={c.id}
+                              cat={c}
+                              active={currentRow.categoryId === String(c.id)}
+                              onPress={() => updateCurrentRow('categoryId', currentRow.categoryId === String(c.id) ? '' : String(c.id))}
                             />
                           ))}
                         </View>
-                        <View style={styles.newCatActions}>
-                          <TouchableOpacity onPress={() => { setShowNewCatForm(false); setNewCatName(''); setNewCatColor('#6366f1') }}>
-                            <Text style={styles.newCatCancel}>Cancelar</Text>
-                          </TouchableOpacity>
-                          <TouchableOpacity
-                            style={[styles.newCatSaveBtn, (!newCatName.trim() || isCreatingCategory) && styles.saveBtnDisabled]}
-                            onPress={handleCreateCategory}
-                            disabled={!newCatName.trim() || isCreatingCategory}
-                          >
-                            {isCreatingCategory
-                              ? <ActivityIndicator color="#fff" size="small" />
-                              : <Text style={styles.newCatSaveBtnText}>Crear</Text>
-                            }
-                          </TouchableOpacity>
-                        </View>
+                        {catRow2.length > 0 && (
+                          <View style={styles.catRow}>
+                            {catRow2.map(c => (
+                              <CategoryChip
+                                key={c.id}
+                                cat={c}
+                                active={currentRow.categoryId === String(c.id)}
+                                onPress={() => updateCurrentRow('categoryId', currentRow.categoryId === String(c.id) ? '' : String(c.id))}
+                              />
+                            ))}
+                          </View>
+                        )}
                       </View>
-                    )}
-                    <TouchableOpacity
-                      style={[styles.bulkApplyBtn, (!bulkCategoryId || categorySelectedIds.length === 0) && styles.saveBtnDisabled]}
-                      onPress={handleBulkApply}
-                      disabled={!bulkCategoryId || categorySelectedIds.length === 0}
-                    >
-                      <Text style={styles.bulkApplyBtnText}>Aplicar a seleccionados</Text>
-                    </TouchableOpacity>
+                    </ScrollView>
+                  )}
+
+                  {/* Detalle */}
+                  <Text style={[styles.cardLabel, { marginTop: 10 }]}>Detalle (opcional)</Text>
+                  <View style={styles.inputWithIcon}>
+                    <TextInput
+                      style={[styles.detailInput, styles.inputWithPencilField]}
+                      value={currentRow.detail}
+                      onChangeText={v => updateCurrentRow('detail', v)}
+                      placeholderTextColor="#5B616E"
+                      placeholder="Detalle adicional"
+                    />
+                    <Ionicons name="pencil-sharp" size={14} color="#64748b" style={styles.inputPencilCentered} />
                   </View>
-                ) : (
-                  <View style={styles.stickyFooter}>
-                    <TouchableOpacity
-                      style={[styles.saveBtn, (selectedCount === 0 || isSaving) && styles.saveBtnDisabled]}
-                      onPress={handleSave}
-                      disabled={selectedCount === 0 || isSaving}
-                    >
-                      {isSaving
-                        ? <ActivityIndicator color="#ffffff" />
-                        : <Text style={styles.saveBtnText}>Guardar seleccionados ({selectedCount})</Text>
-                      }
-                    </TouchableOpacity>
                   </View>
-                )}
-              </>
-            )}
-          </>
+                </View>
+              </View>
+
+              {/* Footer con botones grandes */}
+              {error && <Text style={styles.errorText}>{error}</Text>}
+              <View style={styles.actionButtons}>
+                <View style={styles.actionItem}>
+                  <TouchableOpacity
+                    style={[styles.actionBtn, styles.discardBtn, isProcessing && { opacity: 0.5 }]}
+                    onPress={handleDiscardCurrent}
+                    disabled={isProcessing}
+                    activeOpacity={0.7}
+                  >
+                    <Ionicons name="close" size={26} color="#ef4444" />
+                  </TouchableOpacity>
+                  <Text style={styles.actionLabel}>Descartar</Text>
+                </View>
+                <View style={styles.actionItem}>
+                  <TouchableOpacity
+                    style={[styles.actionBtn, styles.saveBtnTinder, isProcessing && { opacity: 0.5 }]}
+                    onPress={handleSaveCurrent}
+                    disabled={isProcessing}
+                    activeOpacity={0.7}
+                  >
+                    {isProcessing
+                      ? <ActivityIndicator color="#10b981" />
+                      : <Ionicons name="checkmark" size={26} color="#10b981" />
+                    }
+                  </TouchableOpacity>
+                  <Text style={styles.actionLabel}>Guardar</Text>
+                </View>
+              </View>
+            </>
+          ) : null
         )}
       </SafeAreaView>
     </Modal>
@@ -622,7 +517,7 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#111827' },
+  safeArea: { flex: 1, backgroundColor: '#0a111d' },
   flex: { flex: 1 },
   scrollContent: { padding: 16, paddingBottom: 40 },
   header: {
@@ -637,6 +532,13 @@ const styles = StyleSheet.create({
   title: { color: '#ffffff', fontSize: 17, fontWeight: '700' },
   closeBtn: { padding: 4, minWidth: 60 },
   closeBtnText: { color: '#9ca3af', fontSize: 15 },
+  previewMinimalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  minimalIconBtn: { padding: 6 },
 
   // Upload step
   dropZone: {
@@ -702,195 +604,245 @@ const styles = StyleSheet.create({
   },
   analyzeBtnDisabled: { backgroundColor: '#374151' },
   analyzeBtnText: { color: '#ffffff', fontSize: 16, fontWeight: '600' },
-  errorText: { color: '#f87171', fontSize: 13, marginBottom: 12, textAlign: 'center' },
+  errorText: { color: '#f87171', fontSize: 13, marginVertical: 8, textAlign: 'center' },
 
-  // Preview step
-  emptyPreview: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 16,
-    padding: 32,
-  },
+  // Preview step (Tinder)
+  emptyPreview: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 },
   emptyPreviewText: { color: '#9ca3af', fontSize: 15, textAlign: 'center' },
-  rowCard: {
-    backgroundColor: '#1f2937',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#374151',
-    padding: 14,
-    marginBottom: 12,
-    gap: 8,
-  },
-  rowCardDuplicate: {
-    backgroundColor: 'rgba(153, 27, 27, 0.2)',
-    borderColor: '#ef4444',
-  },
-  rowCardDuplicateDim: {
-    backgroundColor: 'rgba(153, 27, 27, 0.1)',
-    borderColor: '#991b1b',
-    opacity: 0.7,
-  },
-  duplicateWarning: {
-    color: '#f87171',
-    fontSize: 12,
-    marginBottom: 4,
-  },
-  rowCardAutoCategory: {
-    backgroundColor: 'rgba(120, 80, 0, 0.2)',
-    borderColor: '#f59e0b',
-  },
-  rowCardAutoCategoryDim: {
-    backgroundColor: 'rgba(120, 80, 0, 0.1)',
-    borderColor: '#92400e',
-    opacity: 0.7,
-  },
-  autoCategoryWarning: {
-    color: '#fbbf24',
-    fontSize: 12,
-    marginBottom: 4,
-  },
-  rowCardHeader: {
+
+  tinderHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 4,
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 8,
   },
-  checkboxRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  categoryModeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  checkbox: {
-    width: 20,
-    height: 20,
-    borderRadius: 4,
+  reorderBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#a78bfa66',
+    backgroundColor: '#a78bfa1a',
+  },
+  reorderBtnText: { color: '#a78bfa', fontSize: 12, fontWeight: '600' },
+  tinderHeaderProgress: { color: '#414755', fontSize: 13 },
+  progressBarTrack: {
+    marginHorizontal: 20,
+    height: 4,
+    backgroundColor: '#1f2937',
+    borderRadius: 2,
+    overflow: 'hidden',
+  },
+  progressBarFill: { height: '100%', backgroundColor: '#a78bfa', borderRadius: 2 },
+
+  cardStackContainer: {
+    flex: 1,
+    marginHorizontal: 24,
+    marginTop: 50,
+    marginBottom: 4,
+    position: 'relative',
+  },
+  cardBehind: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: '#0a111d',
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: '#a78bfa66',
+    shadowColor: '#a78bfa',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  cardCurrent: {
+    flex: 1,
+    backgroundColor: '#0a111d',
+    borderRadius: 22,
     borderWidth: 1.5,
-    borderColor: '#374151',
-    backgroundColor: '#111827',
+    borderColor: '#a78bfa',
+    overflow: 'hidden',
+    shadowColor: '#a78bfa',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.6,
+    shadowRadius: 16,
+    elevation: 12,
+  },
+  cardContent: { flex: 1, padding: 16 },
+
+  cardHeader: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    marginBottom: 10,
+    position: 'relative',
   },
-  checkboxChecked: { backgroundColor: '#16a34a', borderColor: '#16a34a' },
-  checkboxTick: { color: '#fff', fontSize: 12, fontWeight: '700', lineHeight: 14 },
-  checkboxLabel: { color: '#9ca3af', fontSize: 13 },
-  bulkRowDescription: { color: '#f9fafb', fontSize: 12, fontWeight: '500' },
-  bulkRowDate:        { color: '#6b7280', fontSize: 11 },
-  bulkRowAmount:      { color: '#4ade80', fontSize: 12, fontWeight: '700' },
-  deleteRowBtn: { color: '#6b7280', fontSize: 16, padding: 4 },
-  fieldLabel: { color: '#9ca3af', fontSize: 12, marginBottom: 2 },
-  input: {
-    backgroundColor: '#111827',
-    borderWidth: 1,
-    borderColor: '#374151',
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    color: '#f9fafb',
-    fontSize: 14,
-  },
-  amountRow: { flexDirection: 'row', gap: 8 },
-  amountField: { flex: 1 },
-  currencyField: { width: 130 },
-  currencyToggle: { flexDirection: 'row', gap: 6 },
-  currencyBtn: {
-    flex: 1,
-    paddingVertical: 9,
-    borderRadius: 8,
-    backgroundColor: '#111827',
-    borderWidth: 1,
-    borderColor: '#374151',
-    alignItems: 'center',
-  },
-  currencyBtnActive: { backgroundColor: '#16a34a22', borderColor: '#16a34a' },
-  currencyBtnText: { color: '#9ca3af', fontSize: 12, fontWeight: '600' },
-  currencyBtnTextActive: { color: '#4ade80' },
-  chipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: {
+  dateChip: {
     flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#222734',
+    borderWidth: 1,
+    borderColor: '#42475D',
+    borderRadius: 9,
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+  },
+  dateChipText: { color: '#6E727D', fontSize: 11, fontWeight: '500' },
+  menuBtn: {
+    paddingVertical: 4,
+    paddingHorizontal: 6,
+  },
+  menuBtnAbsolute: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    paddingVertical: 4,
+    paddingHorizontal: 6,
+  },
+  dateConfirmBtn: { paddingVertical: 8, alignItems: 'center', marginBottom: 8 },
+  dateConfirmText: { color: '#a78bfa', fontSize: 15, fontWeight: '600' },
+
+  cardLabel: { color: '#606272', fontSize: 11, fontWeight: '500', marginBottom: 4, marginTop: 2 },
+  inputWithIcon: {
+    position: 'relative',
+    justifyContent: 'center',
+  },
+  inputWithPencilField: { paddingRight: 24 },
+  inputPencil: {
+    position: 'absolute',
+    right: 4,
+    top: 4,
+  },
+  inputPencilCentered: {
+    position: 'absolute',
+    right: 10,
+    top: '50%',
+    marginTop: -7,
+  },
+  cardLargeInput: {
+    color: '#ADAEB4',
+    fontSize: 22,
+    fontWeight: '700',
+    paddingVertical: 4,
+    marginBottom: 4,
+    borderBottomWidth: 1,
+    borderBottomColor: '#212835',
+  },
+  amountInput: { color: '#4765BD', fontSize: 28 },
+  amountRow: {
+    position: 'relative',
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: '#212835',
+    marginBottom: 4,
+  },
+  amountSymbol: {
+    color: '#4765BD',
+    fontSize: 28,
+    fontWeight: '700',
+    marginRight: 4,
+  },
+  amountInputField: {
+    flex: 1,
+    paddingRight: 24,
+    borderBottomWidth: 0,
+    marginBottom: 0,
+  },
+  currencyHint: { color: '#5B6170', fontSize: 11, marginBottom: 2 },
+  currencyToggle: {
+    flexDirection: 'row',
+    gap: 6,
+    marginTop: 4,
+    marginBottom: 2,
+  },
+  currencyBtn: {
+    paddingVertical: 3,
+    paddingHorizontal: 10,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: 'transparent',
+    backgroundColor: 'transparent',
+  },
+  currencyBtnActive: {
+    backgroundColor: '#a78bfa1a',
+    borderColor: '#a78bfa66',
+  },
+  currencyBtnText: {
+    fontSize: 11,
+    fontWeight: '500',
+    color: '#5B6170',
+  },
+  currencyBtnTextActive: {
+    color: '#a78bfa',
+    fontWeight: '700',
+  },
+  detailInput: {
+    color: '#ADAEB4',
+    fontSize: 14,
+    fontWeight: '500',
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderWidth: 1,
+    borderColor: '#212835',
+    backgroundColor: '#161D29',
+    borderRadius: 6,
+  },
+
+  // Category chips (vertical: icon arriba, label abajo)
+  catScrollContent: { paddingVertical: 2 },
+  catGrid: { flexDirection: 'column', gap: 6 },
+  catRow: { flexDirection: 'row', gap: 6 },
+  catChip: {
+    width: 68,
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    backgroundColor: 'transparent',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 14,
-    backgroundColor: '#111827',
-    borderWidth: 1,
-    borderColor: '#374151',
   },
-  chipDot: { width: 7, height: 7, borderRadius: 4 },
-  chipText: { color: '#9ca3af', fontSize: 12, fontWeight: '500' },
-  stickyFooter: {
-    padding: 16,
-    borderTopWidth: 1,
-    borderTopColor: '#1f2937',
-    backgroundColor: '#111827',
+  catChipLabel: { color: '#9ca3af', fontSize: 9, textAlign: 'center', minHeight: 22, lineHeight: 11 },
+  noCategoriesHint: { color: '#6b7280', fontSize: 13, fontStyle: 'italic' },
+
+  swipeHint: {
+    color: '#444B5E',
+    fontSize: 11,
+    fontWeight: '700',
+    textAlign: 'center',
+    letterSpacing: 1.2,
+    marginTop: 12,
+    marginBottom: 4,
   },
-  saveBtn: {
-    backgroundColor: '#16a34a',
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
-  saveBtnDisabled: { backgroundColor: '#374151' },
-  saveBtnText: { color: '#ffffff', fontSize: 16, fontWeight: '600' },
-  dateConfirmBtn: {
-    alignSelf: 'flex-end',
-    marginTop: 4,
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-    backgroundColor: '#16a34a',
-    borderRadius: 6,
-  },
-  dateConfirmText: {
-    color: '#fff',
-    fontWeight: '600',
-  },
-  categorizeBtnText: { color: '#4ade80', fontSize: 14, fontWeight: '600' },
-  cancelBtnText: { color: '#9ca3af', fontSize: 14, fontWeight: '600' },
-  bulkFooter: {
-    padding: 16,
-    gap: 10,
-    borderTopWidth: 1,
-    borderTopColor: '#1f2937',
-    backgroundColor: '#111827',
-  },
-  bulkFooterTop: {
+
+  actionButtons: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'space-around',
+    paddingHorizontal: 32,
+    paddingTop: 10,
+    paddingBottom: 10,
+  },
+  actionItem: { alignItems: 'center', gap: 4 },
+  actionBtn: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
   },
-  bulkFooterCategories: { flexGrow: 0 },
-  bulkCancelText: { color: '#9ca3af', fontSize: 14, fontWeight: '600' },
-  bulkApplyBtn: {
-    backgroundColor: '#16a34a',
-    borderRadius: 10,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  bulkApplyBtnText: { color: '#ffffff', fontSize: 15, fontWeight: '600' },
-  addCatBtn: { alignSelf: 'flex-start', marginTop: 6 },
-  addCatBtnText: { color: '#6366f1', fontSize: 13, fontWeight: '600' },
-  newCatForm: {
-    backgroundColor: '#0f172a',
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#374151',
-    padding: 12,
-    marginTop: 8,
-    gap: 8,
-  },
-  newCatInput: {
-    backgroundColor: '#1f2937',
-    borderWidth: 1,
-    borderColor: '#374151',
-    borderRadius: 6,
-    color: '#f9fafb',
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    fontSize: 14,
-  },
-  colorSwatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  swatch: { width: 24, height: 24, borderRadius: 12 },
-  swatchActive: { borderWidth: 2.5, borderColor: '#ffffff' },
-  newCatActions: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  newCatCancel: { color: '#9ca3af', fontSize: 14 },
-  newCatSaveBtn: { backgroundColor: '#2563eb', borderRadius: 6, paddingHorizontal: 14, paddingVertical: 7 },
-  newCatSaveBtnText: { color: '#fff', fontSize: 14, fontWeight: '600' },
+  discardBtn: { backgroundColor: '#ef444422', borderColor: '#ef4444' },
+  saveBtnTinder: { backgroundColor: '#10b98122', borderColor: '#10b981' },
+  actionLabel: { color: '#94a3b8', fontSize: 11, fontWeight: '600' },
 })
