@@ -7,6 +7,7 @@ public class ExtractedExpenseItemResponse
     public DateTime Date { get; init; }
     public string Currency { get; init; } = "PEN";
     public bool IsDuplicate { get; init; }
+    public PosibleDuplicateItemModel? PosibleDuplicateExpense { get; init; }
     public int? AutoCategoryId { get; init; }
     public string? AutoCategoryName { get; init; }
     public string? AutoCategoryColor { get; init; }

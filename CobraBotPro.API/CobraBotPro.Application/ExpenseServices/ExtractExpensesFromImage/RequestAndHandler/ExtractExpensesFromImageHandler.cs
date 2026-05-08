@@ -1,5 +1,6 @@
 using CobraBotPro.Application.ExpenseServices.ExtractExpensesFromImage.Models;
 using CobraBotPro.Application.Services;
+using CobraBotPro.Domain.Entities;
 using CobraBotPro.Domain.RepositoryInterfaces;
 using MediatR;
 
@@ -33,16 +34,37 @@ public class ExtractExpensesFromImageHandler(
             var key = i.Description.Trim().ToLower();
             var matched = categoryByDescription.GetValueOrDefault(key);
 
+            var isDuplicate = existingExpenses.Any(e =>
+                    string.Equals(e.Description.Trim(), i.Description.Trim(), StringComparison.OrdinalIgnoreCase) &&
+                    e.Amount == i.Amount &&
+                    e.Date.Date == i.Date.Date);
+
+            Expense? posibleDuplicateExpense = default;
+
+            if (!isDuplicate)
+            {
+                var lookbackStart = i.Date.AddDays(-2);
+                var lookbackEnd = i.Date.AddDays(2);
+                posibleDuplicateExpense = existingExpenses.FirstOrDefault(e =>
+                    e.Amount == i.Amount &&
+                    e.Date.Date >= lookbackStart.Date &&
+                    e.Date.Date <= lookbackEnd.Date);
+            }
+
             return new ExtractedExpenseItemResponse
             {
                 Description = i.Description,
                 Amount = i.Amount,
                 Date = i.Date,
                 Currency = i.Currency,
-                IsDuplicate = existingExpenses.Any(e =>
-                    string.Equals(e.Description.Trim(), i.Description.Trim(), StringComparison.OrdinalIgnoreCase) &&
-                    e.Amount == i.Amount &&
-                    e.Date.Date == i.Date.Date),
+                IsDuplicate = isDuplicate,
+                PosibleDuplicateExpense = posibleDuplicateExpense != null ? new PosibleDuplicateItemModel
+                {
+                    Description = posibleDuplicateExpense.Description,
+                    Amount = posibleDuplicateExpense.Amount,
+                    Date = posibleDuplicateExpense.Date,
+                    Currency = posibleDuplicateExpense.Currency.ToString(),
+                } : null,
                 AutoCategoryId = matched?.CategoryId,
                 AutoCategoryName = matched?.Category?.Name,
                 AutoCategoryColor = matched?.Category?.Color,
