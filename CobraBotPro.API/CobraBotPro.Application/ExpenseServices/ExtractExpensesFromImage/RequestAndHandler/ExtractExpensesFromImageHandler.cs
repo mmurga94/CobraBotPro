@@ -16,8 +16,8 @@ public class ExtractExpensesFromImageHandler(
         var items = await extractorService.ExtractAsync(request.ImageStream, request.ContentType, request.LocalCurrency);
 
         var itemsList = items.ToList();
-        var minDate = itemsList.Min(i => i.Date.Date);
-        var maxDate = itemsList.Max(i => i.Date.Date);
+        var minDate = itemsList.Min(i => i.Date.Date.AddDays(-2));
+        var maxDate = itemsList.Max(i => i.Date.Date.AddDays(2));
         var existingExpenses = await expenseRepository.GetExpensesByUserAsync(minDate, maxDate);
 
         var lookbackStart = minDate.AddMonths(-1);
@@ -39,18 +39,6 @@ public class ExtractExpensesFromImageHandler(
                     e.Amount == i.Amount &&
                     e.Date.Date == i.Date.Date);
 
-            Expense? posibleDuplicateExpense = default;
-
-            if (!isDuplicate)
-            {
-                var lookbackStart = i.Date.AddDays(-2);
-                var lookbackEnd = i.Date.AddDays(2);
-                posibleDuplicateExpense = existingExpenses.FirstOrDefault(e =>
-                    e.Amount == i.Amount &&
-                    e.Date.Date >= lookbackStart.Date &&
-                    e.Date.Date <= lookbackEnd.Date);
-            }
-
             return new ExtractedExpenseItemResponse
             {
                 Description = i.Description,
@@ -58,13 +46,7 @@ public class ExtractExpensesFromImageHandler(
                 Date = i.Date,
                 Currency = i.Currency,
                 IsDuplicate = isDuplicate,
-                PosibleDuplicateExpense = posibleDuplicateExpense != null ? new PosibleDuplicateItemModel
-                {
-                    Description = posibleDuplicateExpense.Description,
-                    Amount = posibleDuplicateExpense.Amount,
-                    Date = posibleDuplicateExpense.Date,
-                    Currency = posibleDuplicateExpense.Currency.ToString(),
-                } : null,
+                PosibleDuplicateExpense = !isDuplicate ? existingExpenses.FirstOrDefault(e => e.Amount == i.Amount)?.ToModel() : null,
                 AutoCategoryId = matched?.CategoryId,
                 AutoCategoryName = matched?.Category?.Name,
                 AutoCategoryColor = matched?.Category?.Color,
