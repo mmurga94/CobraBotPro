@@ -1,0 +1,33 @@
+using CobraBotPro.Application.Services;
+using Microsoft.EntityFrameworkCore;
+
+namespace CobraBotPro.Infrastructure.Services;
+
+internal class UserDataEraser(CobraBotProDbContext dbContext) : IUserDataEraser
+{
+    public async Task EraseCurrentUserDataAsync(CancellationToken cancellationToken = default)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        // Orden hijos -> padres para respetar las FKs (Restrict en Payment->Debtor y
+        // PaymentApplication->AR). Cada DbSet ya viene acotado al usuario actual por los
+        // global query filters del DbContext.
+        await dbContext.PaymentApplications.ExecuteDeleteAsync(cancellationToken);
+        await dbContext.Payments.ExecuteDeleteAsync(cancellationToken);
+        await dbContext.AccountsReceivables.ExecuteDeleteAsync(cancellationToken);
+        await dbContext.Debtors.ExecuteDeleteAsync(cancellationToken);
+
+        // Gastos: al borrar Expenses/ExpenseTags el join ExpenseTagAssignments cae por cascade.
+        await dbContext.Expenses.ExecuteDeleteAsync(cancellationToken);
+        await dbContext.ExpenseTags.ExecuteDeleteAsync(cancellationToken);
+        await dbContext.ExpenseCategories.ExecuteDeleteAsync(cancellationToken);
+        await dbContext.ExpenseSuperCategories.ExecuteDeleteAsync(cancellationToken);
+
+        await dbContext.UserUsages.ExecuteDeleteAsync(cancellationToken);
+        await dbContext.UserSettings.ExecuteDeleteAsync(cancellationToken);
+        await dbContext.Subscriptions.ExecuteDeleteAsync(cancellationToken);
+        await dbContext.RevenueCatSubscriptions.ExecuteDeleteAsync(cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+    }
+}

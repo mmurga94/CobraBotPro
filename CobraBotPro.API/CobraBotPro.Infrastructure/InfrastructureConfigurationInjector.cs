@@ -54,6 +54,7 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<AccountsReceivableTools>();
         services.AddScoped<PaymentTools>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
+        services.AddScoped<IUserDataEraser, UserDataEraser>();
         services.AddScoped<ISpeechToTextService, SpeechToTextService>();
         services.AddScoped<IInterpreterService, InterpreterService>();
         services.AddScoped<IAudioValidationService, AudioValidationService>();
@@ -63,6 +64,7 @@ public static class InfrastructureConfigurationInjector
         services.AddHttpClient<ISpeechToTextService, SpeechToTextService>();
         services.AddHttpClient<ILemonSqueezyApiService, LemonSqueezyApiService>();
         services.AddHttpClient<IRevenueCatApiService, RevenueCatApiService>();
+        services.AddHttpClient<ISupabaseAdminService, SupabaseAdminService>();
         services.AddHttpClient<IExchangeRateService, ExchangeRateService>();
 
         services.ConfigureKernelPlugins(configuration);
