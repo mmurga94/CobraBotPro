@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using CobraBotPro.Application.Services;
 using Microsoft.Extensions.Logging;
@@ -49,7 +50,11 @@ internal class CategoryAiAssignmentService(
             history.AddSystemMessage("Sos un asistente que asigna icono y color a categorías de gastos personales. Respondés ÚNICAMENTE con JSON válido.");
             history.AddUserMessage(prompt);
 
+            var sw = Stopwatch.StartNew();
             var response = await chat.GetChatMessageContentAsync(history, settings, kernel: kernel, cancellationToken: cancellationToken);
+            sw.Stop();
+            logger.LogInformation("AI category assignment LLM call took {ElapsedMs}ms for category {Category}", sw.ElapsedMilliseconds, categoryName);
+
             var raw = response.Content ?? string.Empty;
 
             if (TryParseAssignment(raw, availableIcons, out var assignment))

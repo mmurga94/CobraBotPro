@@ -1,12 +1,16 @@
+using System.Diagnostics;
 using System.Text.Json;
 using CobraBotPro.Application.Services;
 using CobraBotPro.Infrastructure.AgentManagement;
+using Microsoft.Extensions.Logging;
 using OpenAI;
 using OpenAI.Chat;
 
 namespace CobraBotPro.Infrastructure.ExpenseManagement;
 
-internal class ExpenseImageExtractorService(OpenAIClient client) : IExpenseImageExtractorService
+internal class ExpenseImageExtractorService(
+    OpenAIClient client,
+    ILogger<ExpenseImageExtractorService> logger) : IExpenseImageExtractorService
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -37,10 +41,14 @@ internal class ExpenseImageExtractorService(OpenAIClient client) : IExpenseImage
             )
         };
 
+        var sw = Stopwatch.StartNew();
         ChatCompletion response = await chatClient.CompleteChatAsync(messages);
+        sw.Stop();
 
         var json = response.Content[0].Text;
         var items = JsonSerializer.Deserialize<List<ExtractedExpenseItemRaw>>(json, JsonOptions) ?? [];
+
+        logger.LogInformation("Expense image extraction LLM call took {ElapsedMs}ms, extracted {Count} item(s)", sw.ElapsedMilliseconds, items.Count);
 
         return items.Select(i => new ExtractedExpenseItem(i.Description, Math.Abs(i.Amount), ParseDate(i.Date), i.Currency ?? localCurrency));
     }
