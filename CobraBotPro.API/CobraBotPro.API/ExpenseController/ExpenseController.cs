@@ -9,12 +9,14 @@ using CobraBotPro.Application.ExpenseServices.UpdateExpense.RequestAndHandler;
 using CobraBotPro.Application.ExpenseServices.ReconcileExpenses.RequestAndHandler;
 using CobraBotPro.Application.ExpenseServices.ExtractExpensesFromImage.Models;
 using CobraBotPro.Application.ExpenseServices.ExtractExpensesFromImage.RequestAndHandler;
+using CobraBotPro.Application.ExpenseServices.ExtractExpensesFromImageDemo.RequestAndHandler;
 using CobraBotPro.Application.ExpenseServices.GetExpenses.Models;
 using CobraBotPro.Application.ExpenseServices.GetExpenses.RequestAndHandler;
 using CobraBotPro.Domain.RepositoryInterfaces;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace CobraBotPro.API.ExpenseController;
 
@@ -99,6 +101,23 @@ public class ExpenseController(IMediator mediator, IUserSettingsRepository userS
             ImageStream = stream,
             ContentType = image.ContentType,
             LocalCurrency = localCurrency,
+        });
+    }
+
+    // Endpoint público usado por el onboarding (antes del login/paywall): extrae los gastos
+    // de una foto sin requerir sesión. No persiste nada ni consulta datos de usuarios.
+    // Protegido con rate limiting por IP para acotar costo/abuso de la llamada de visión.
+    [AllowAnonymous]
+    [EnableRateLimiting("demo-extract")]
+    [HttpPost("extract-from-image-demo")]
+    public async Task<IEnumerable<ExtractedExpenseItemResponse>> ExtractFromImageDemo(IFormFile image, [FromQuery] string currency = "PEN")
+    {
+        using var stream = image.OpenReadStream();
+        return await mediator.Send(new ExtractExpensesFromImageDemoRequest
+        {
+            ImageStream = stream,
+            ContentType = image.ContentType,
+            LocalCurrency = currency,
         });
     }
 
