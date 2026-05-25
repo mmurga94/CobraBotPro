@@ -43,7 +43,8 @@
       "Bash(find /mnt/c/proyectos/CobraBotPro/MisGastosDiarios.Mobile/src -type f \\\\\\(-name *.ts -o -name *.tsx \\\\\\))",
       "Bash(ls /mnt/c/proyectos/CobraBotPro/MisGastosDiarios.Mobile/app/\\\\\\(tabs\\\\\\))",
       "Bash(echo \"exit: $?\")",
-      "Bash(git check-ignore *)"
+      "Bash(git check-ignore *)",
+      "WebFetch(domain:docs.expo.dev)"
     ],
     "deny": []
   }
