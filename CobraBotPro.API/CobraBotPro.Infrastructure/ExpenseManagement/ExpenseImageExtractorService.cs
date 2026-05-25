@@ -18,7 +18,7 @@ internal class ExpenseImageExtractorService(
     {
         var imageData = await BinaryData.FromStreamAsync(imageStream);
 
-        ChatClient chatClient = client.GetChatClient(LLMModels.gpt5_nano);
+        ChatClient chatClient = client.GetChatClient(LLMModels.Gpt4_1Mini);
 
         var messages = new List<ChatMessage>
         {
@@ -41,10 +41,8 @@ internal class ExpenseImageExtractorService(
             )
         };
 
-        var options = new ChatCompletionOptions { ReasoningEffortLevel = ChatReasoningEffortLevel.Low };
-
         var sw = Stopwatch.StartNew();
-        ChatCompletion response = await chatClient.CompleteChatAsync(messages, options);
+        ChatCompletion response = await chatClient.CompleteChatAsync(messages);
         sw.Stop();
 
         var json = response.Content[0].Text;
