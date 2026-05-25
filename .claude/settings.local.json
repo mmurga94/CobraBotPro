@@ -44,7 +44,10 @@
       "Bash(ls /mnt/c/proyectos/CobraBotPro/MisGastosDiarios.Mobile/app/\\\\\\(tabs\\\\\\))",
       "Bash(echo \"exit: $?\")",
       "Bash(git check-ignore *)",
-      "WebFetch(domain:docs.expo.dev)"
+      "WebFetch(domain:docs.expo.dev)",
+      "Bash(file *)",
+      "WebFetch(domain:cobrabotpro.com)",
+      "WebFetch(domain:gentle-dune-059a33910.7.azurestaticapps.net)"
     ],
     "deny": []
   }
