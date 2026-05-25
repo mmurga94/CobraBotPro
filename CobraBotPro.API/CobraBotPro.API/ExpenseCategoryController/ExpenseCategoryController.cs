@@ -39,7 +39,7 @@ public class ExpenseCategoryController(IMediator mediator) : ControllerBase
         if (result.IsFailure)
             return result.GetErrorResponse();
 
-        return Created();
+        return Created((string?)null, result.Data);
     }
 
     [HttpPut]
