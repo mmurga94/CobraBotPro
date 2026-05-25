@@ -42,8 +42,7 @@ internal class CategoryAiAssignmentService(
 
             var settings = new OpenAIPromptExecutionSettings
             {
-                ResponseFormat = "json_object",
-                Temperature = 0.4,
+                ResponseFormat = "json_object"
             };
 
             var history = new ChatHistory();
