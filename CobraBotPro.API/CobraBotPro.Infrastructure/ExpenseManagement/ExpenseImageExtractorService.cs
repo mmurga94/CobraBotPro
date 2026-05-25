@@ -41,8 +41,10 @@ internal class ExpenseImageExtractorService(
             )
         };
 
+        var options = new ChatCompletionOptions { ReasoningEffortLevel = ChatReasoningEffortLevel.Low };
+
         var sw = Stopwatch.StartNew();
-        ChatCompletion response = await chatClient.CompleteChatAsync(messages);
+        ChatCompletion response = await chatClient.CompleteChatAsync(messages, options);
         sw.Stop();
 
         var json = response.Content[0].Text;
