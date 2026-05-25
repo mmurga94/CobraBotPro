@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { expenseSuperCategoriesApi, ExpenseSuperCategory } from '../api/expenseSuperCategoriesApi'
+import { subscribeCategoriesChanged } from '../categoriesStore'
 
 export function useExpenseSuperCategories() {
   const [data, setData] = useState<ExpenseSuperCategory[]>([])
@@ -9,6 +10,9 @@ export function useExpenseSuperCategories() {
   }, [])
 
   useEffect(() => { refetch() }, [refetch])
+
+  // Refetch cuando cambian categorías/super categorías desde cualquier parte.
+  useEffect(() => subscribeCategoriesChanged(refetch), [refetch])
 
   return { superCategories: data, refetch }
 }

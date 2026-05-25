@@ -11,6 +11,7 @@ import {
 } from 'react-native'
 import { useState } from 'react'
 import { useAuth } from './AuthContext'
+import { ForgotPasswordModal } from './ForgotPasswordModal'
 
 interface LoginScreenProps {
   initialMode?: 'login' | 'signup';
@@ -22,6 +23,7 @@ export function LoginScreen({ initialMode = 'login' }: LoginScreenProps) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
+  const [forgotVisible, setForgotVisible] = useState(false)
 
   function handleEmailChange(text: string) {
     if (error) clearError()
@@ -86,6 +88,12 @@ export function LoginScreen({ initialMode = 'login' }: LoginScreenProps) {
           />
         </View>
 
+        {mode === 'login' ? (
+          <TouchableOpacity onPress={() => setForgotVisible(true)}>
+            <Text style={styles.forgotText}>¿Olvidaste tu contraseña?</Text>
+          </TouchableOpacity>
+        ) : null}
+
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {successMsg ? <Text style={styles.success}>{successMsg}</Text> : null}
 
@@ -111,6 +119,12 @@ export function LoginScreen({ initialMode = 'login' }: LoginScreenProps) {
           </Text>
         </TouchableOpacity>
       </KeyboardAvoidingView>
+
+      <ForgotPasswordModal
+        visible={forgotVisible}
+        onClose={() => setForgotVisible(false)}
+        initialEmail={email.trim()}
+      />
     </SafeAreaView>
   )
 }
@@ -180,5 +194,12 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 20,
     fontSize: 14,
+  },
+  forgotText: {
+    color: '#2563eb',
+    textAlign: 'right',
+    fontSize: 13,
+    marginBottom: 12,
+    marginTop: -8,
   },
 })

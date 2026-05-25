@@ -43,6 +43,14 @@ export type ExtractedExpenseItem = {
   currency?: string
   autoCategoryId?: number
   isDuplicate?: boolean
+  posibleDuplicateExpense?: PosibleDuplicateExpense
+}
+
+export type PosibleDuplicateExpense = {
+  description: string
+  amount: number
+  date: string
+  currency?: string
 }
 
 export type EditableExpenseRow = {
@@ -57,4 +65,5 @@ export type EditableExpenseRow = {
   tagIds: number[]
   isDuplicate?: boolean
   isAutoCategory?: boolean
+  posibleDuplicateExpense?: PosibleDuplicateExpense
 }

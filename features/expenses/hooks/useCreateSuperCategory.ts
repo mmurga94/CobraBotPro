@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { expenseSuperCategoriesApi, CreateExpenseSuperCategoryDto } from '../api/expenseSuperCategoriesApi'
+import { notifyCategoriesChanged } from '../categoriesStore'
 
 export function useCreateSuperCategory() {
   const [isLoading, setIsLoading] = useState(false)
@@ -8,6 +9,7 @@ export function useCreateSuperCategory() {
     setIsLoading(true)
     try {
       await expenseSuperCategoriesApi.createSuperCategory(data)
+      notifyCategoriesChanged()
       onSuccess?.()
     } catch {
       // silencioso

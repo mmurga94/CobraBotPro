@@ -1,44 +1,39 @@
-import { useEffect, useState } from 'react'
-import {
-  Modal,
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-  Image,
-  ActivityIndicator,
-  StyleSheet,
-  Alert,
-  Platform,
-} from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import * as ImagePicker from 'expo-image-picker'
-import { useExpenseCategories } from '../hooks/useExpenseCategories'
+import { useEffect, useRef, useState } from 'react'
+import {
+  ActivityIndicator,
+  Alert,
+  Animated,
+  Image,
+  Keyboard,
+  Modal,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { expensesApi } from '../api/expensesApi'
+import { useExpenseCategories } from '../hooks/useExpenseCategories'
+import { useExpenseSuperCategories } from '../hooks/useExpenseSuperCategories'
+import { useCreateCategory } from '../hooks/useCreateCategory'
 import { EditableExpenseRow } from '../types'
-import { CategoryIcon } from './CategoryIcon'
-import { ExpenseCategory } from '../api/expenseCategoriesApi'
+import { notifyExpensesChanged } from '../expensesStore'
+import { ALL_IONICONS } from '../utils/allIonicons'
+import { CategoryModal } from './CategoryModal'
+import { ConfirmDialog, confirmStyles } from './ConfirmDialog'
+import { ExpenseCardFields, cardStyles, currencySymbol, formatLongDate } from './ExpenseCardFields'
 
 interface Props {
   visible: boolean
   onClose: () => void
   onSuccess: () => void
   localCurrency: string
-}
-
-const MONTHS_ES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre']
-
-const CURRENCY_SYMBOLS: Record<string, string> = {
-  USD: '$', MXN: 'MX$', PEN: 'S/', COP: '$', ARS: '$', BRL: 'R$',
-  CLP: '$', BOB: 'Bs.', UYU: '$U', PYG: '₲', GTQ: 'Q', HNL: 'L',
-  NIO: 'C$', CRC: '₡', DOP: 'RD$', EUR: '€', GBP: '£',
-}
-
-function currencySymbol(code: string): string {
-  return CURRENCY_SYMBOLS[code] ?? code
+  onAddManual?: () => void
 }
 
 function todayIso(): string {
@@ -49,43 +44,27 @@ function makeId(): string {
   return Math.random().toString(36).slice(2)
 }
 
-function formatLongDate(iso: string): string {
-  const d = new Date(iso + 'T00:00:00')
-  return `${d.getDate()} ${MONTHS_ES[d.getMonth()]} ${d.getFullYear()}`
+// Redimensiona/comprime la foto en el dispositivo antes de subirla: menos tokens de
+// visión para OpenAI (procesa la imagen en mosaicos) y subida mucho más liviana.
+const MAX_UPLOAD_WIDTH = 1500
+
+async function resizeForUpload(uri: string): Promise<string> {
+  try {
+    const ctx = ImageManipulator.manipulate(uri)
+    ctx.resize({ width: MAX_UPLOAD_WIDTH }) // sin height → mantiene aspect ratio
+    const rendered = await ctx.renderAsync()
+    const out = await rendered.saveAsync({ compress: 0.7, format: SaveFormat.JPEG })
+    return out.uri
+  } catch {
+    return uri // fallback: si falla el resize, usamos la original
+  }
 }
 
-function chunkInTwo<T>(arr: T[]): [T[], T[]] {
-  const half = Math.ceil(arr.length / 2)
-  return [arr.slice(0, half), arr.slice(half)]
-}
-
-function CategoryChip({ cat, active, onPress }: { cat: ExpenseCategory; active: boolean; onPress: () => void }) {
-  return (
-    <TouchableOpacity
-      style={[
-        styles.catChip,
-        active && {
-          backgroundColor: cat.color + '22',
-          borderColor: cat.color,
-          borderWidth: 2,
-        },
-      ]}
-      onPress={onPress}
-      activeOpacity={0.7}
-    >
-      <CategoryIcon icon={cat.icon} color={cat.color} size={32} />
-      <Text
-        style={[styles.catChipLabel, active && { color: cat.color, fontWeight: '700' }]}
-        numberOfLines={2}
-      >
-        {cat.name}
-      </Text>
-    </TouchableOpacity>
-  )
-}
-
-export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrency }: Props) {
+export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrency, onAddManual }: Props) {
   const { categories } = useExpenseCategories()
+  const { superCategories } = useExpenseSuperCategories()
+  const { createCategory, isLoading: isCreatingCat } = useCreateCategory()
+  const [showCreateCat, setShowCreateCat] = useState(false)
   const [step, setStep] = useState<'upload' | 'preview'>('upload')
   const [images, setImages] = useState<{ uri: string }[]>([])
   const [rows, setRows] = useState<EditableExpenseRow[]>([])
@@ -93,7 +72,16 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [isProcessing, setIsProcessing] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [pickerVisible, setPickerVisible] = useState(false)
+  const [confirmNoCategoryVisible, setConfirmNoCategoryVisible] = useState(false)
+  const [confirmDuplicateVisible, setConfirmDuplicateVisible] = useState(false)
+  const [duplicateInfoVisible, setDuplicateInfoVisible] = useState(false)
+  const [posibleDuplicateInfoVisible, setPosibleDuplicateInfoVisible] = useState(false)
+  const [confirmPosibleDuplicateVisible, setConfirmPosibleDuplicateVisible] = useState(false)
+  const cardOpacity = useRef(new Animated.Value(1)).current
+  const cardTranslateY = useRef(new Animated.Value(0)).current
+  const keyboardOffset = useRef(new Animated.Value(0)).current
+  const catScrollRef = useRef<ScrollView | null>(null)
+  const [posibleDuplicateExpense, setPosibleDuplicateExpense] = useState<EditableExpenseRow | null>(null)
 
   function handleClose() {
     setStep('upload')
@@ -101,7 +89,6 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
     setRows([])
     setCurrentIndex(0)
     setError(null)
-    setPickerVisible(false)
     onClose()
   }
 
@@ -114,6 +101,47 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentIndex, rows.length, step])
 
+  // Auto-scroll al chip de categoría seleccionada al cambiar de card
+  useEffect(() => {
+    const row = rows[currentIndex]
+    if (!row?.categoryId || categories.length === 0) return
+    const idx = categories.findIndex(c => String(c.id) === row.categoryId)
+    if (idx < 0) return
+    const half = Math.ceil(categories.length / 2)
+    const col = idx < half ? idx : idx - half
+    const chipColumn = 68 + 6 // chip width + gap
+    const x = Math.max(0, col * chipColumn - 60)
+    requestAnimationFrame(() => {
+      catScrollRef.current?.scrollTo({ x, animated: true })
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentIndex, rows, categories])
+
+  // Subir el card cuando aparece el teclado para que el input siga visible
+  useEffect(() => {
+    const showEvt = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow'
+    const hideEvt = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide'
+    const showSub = Keyboard.addListener(showEvt, e => {
+      Animated.timing(keyboardOffset, {
+        toValue: -Math.min(e.endCoordinates.height - 80, 260),
+        duration: 220,
+        useNativeDriver: true,
+      }).start()
+    })
+    const hideSub = Keyboard.addListener(hideEvt, () => {
+      Animated.timing(keyboardOffset, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: true,
+      }).start()
+    })
+    return () => {
+      showSub.remove()
+      hideSub.remove()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   async function pickFromGallery() {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
@@ -121,7 +149,8 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
       quality: 0.8,
     })
     if (!result.canceled) {
-      setImages(prev => [...prev, ...result.assets.map(a => ({ uri: a.uri }))])
+      const uris = await Promise.all(result.assets.map(a => resizeForUpload(a.uri)))
+      setImages(prev => [...prev, ...uris.map(uri => ({ uri }))])
     }
   }
 
@@ -133,7 +162,8 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
     }
     const result = await ImagePicker.launchCameraAsync({ quality: 0.8 })
     if (!result.canceled) {
-      setImages(prev => [...prev, { uri: result.assets[0].uri }])
+      const uri = await resizeForUpload(result.assets[0].uri)
+      setImages(prev => [...prev, { uri }])
     }
   }
 
@@ -164,6 +194,7 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
             tagIds: [],
             isDuplicate: item.isDuplicate ?? false,
             isAutoCategory: !!item.autoCategoryId,
+            posibleDuplicateExpense: item.posibleDuplicateExpense
           })
         }
       }
@@ -181,6 +212,24 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
     setRows(prev => prev.map((r, i) => i === currentIndex ? { ...r, [field]: value } as EditableExpenseRow : r))
   }
 
+  function setCategory(catId: string) {
+    setRows(prev => prev.map((r, i) => i === currentIndex
+      ? { ...r, categoryId: catId, isAutoCategory: false }
+      : r))
+  }
+
+  async function handleCreateCategory(
+    name: string,
+    _color: string | null,
+    _icon: string | null,
+    superCategoryId: number | null,
+  ) {
+    await createCategory({ name, superCategoryId, availableIcons: ALL_IONICONS }, newId => {
+      setShowCreateCat(false)
+      if (newId != null) setCategory(String(newId)) // auto-selecciona la categoría recién creada en el card actual
+    })
+  }
+
   function handleDiscardCurrent() {
     if (isProcessing) return
     setCurrentIndex(i => i + 1)
@@ -188,15 +237,44 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
 
   function handleReverseOrder() {
     if (isProcessing) return
-    setRows(prev => {
-      const processed = prev.slice(0, currentIndex)
-      const remaining = prev.slice(currentIndex).reverse()
-      return [...processed, ...remaining]
+    Animated.parallel([
+      Animated.timing(cardOpacity, { toValue: 0, duration: 150, useNativeDriver: true }),
+      Animated.timing(cardTranslateY, { toValue: 20, duration: 150, useNativeDriver: true }),
+    ]).start(() => {
+      setRows(prev => {
+        const processed = prev.slice(0, currentIndex)
+        const remaining = prev.slice(currentIndex).reverse()
+        return [...processed, ...remaining]
+      })
+      cardTranslateY.setValue(-20)
+      Animated.parallel([
+        Animated.timing(cardOpacity, { toValue: 1, duration: 200, useNativeDriver: true }),
+        Animated.timing(cardTranslateY, { toValue: 0, duration: 200, useNativeDriver: true }),
+      ]).start()
     })
   }
 
-  async function handleSaveCurrent() {
+  function handleSaveCurrent() {
     if (isProcessing) return
+    const row = rows[currentIndex]
+    if (!row) return
+    if (row.isDuplicate) {
+      setConfirmDuplicateVisible(true)
+      return
+    }
+    if (row.posibleDuplicateExpense) {
+      setPosibleDuplicateExpense(row)
+      setConfirmPosibleDuplicateVisible(true)
+      return
+    }
+    if (!row.categoryId) {
+      setConfirmNoCategoryVisible(true)
+      return
+    }
+    void persistCurrent()
+  }
+
+  async function persistCurrent() {
     const row = rows[currentIndex]
     if (!row) return
     setIsProcessing(true)
@@ -210,6 +288,7 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
         categoryId: row.categoryId ? parseInt(row.categoryId) : undefined,
         detail: row.detail.trim() || undefined,
       }])
+      notifyExpensesChanged()
       setCurrentIndex(i => i + 1)
     } catch {
       setError('No se pudo guardar este gasto. Intentá de nuevo.')
@@ -220,7 +299,75 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
 
   const currentRow: EditableExpenseRow | undefined = rows[currentIndex]
   const progress = rows.length > 0 ? ((currentIndex + 1) / rows.length) * 100 : 0
-  const [catRow1, catRow2] = chunkInTwo(categories)
+
+  function renderPosibleDuplicateBody() {
+    return (
+      <>
+        <View style={[confirmStyles.confirmIconWrap, confirmStyles.confirmIconWrapWarning]}>
+          <Ionicons name="alert-circle-outline" size={28} color="#fbbf24" />
+        </View>
+        <Text style={confirmStyles.confirmTitle}>Posible Duplicado</Text>
+        <Text style={confirmStyles.confirmMessage}>
+          Hay un gasto guardado con el mismo monto y una fecha cercana. Revisalo antes de guardar.
+        </Text>
+
+        <View style={styles.compareWrap}>
+          <View style={[styles.compareCard, styles.compareCardImported]}>
+            <View style={styles.compareLabelRow}>
+              <Ionicons name="cloud-upload-outline" size={11} color="#fbbf24" />
+              <Text style={styles.compareLabelImported}>Importado</Text>
+            </View>
+            <Text style={styles.compareDesc} numberOfLines={2}>
+              {posibleDuplicateExpense?.description || '—'}
+            </Text>
+            <View style={styles.compareMetaRow}>
+              <View style={styles.compareMetaItem}>
+                <Ionicons name="calendar-outline" size={11} color="#94a3b8" />
+                <Text style={styles.compareMetaText}>
+                  {posibleDuplicateExpense?.date ? formatLongDate(posibleDuplicateExpense.date) : '—'}
+                </Text>
+              </View>
+              <Text style={styles.compareAmount}>
+                {currencySymbol(posibleDuplicateExpense?.currency || 'USD')} {posibleDuplicateExpense?.amount || '0'}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.compareDivider}>
+            <View style={styles.compareDividerLine} />
+            <View style={styles.compareDividerBadge}>
+              <Ionicons name="git-compare-outline" size={12} color="#6E727D" />
+            </View>
+            <View style={styles.compareDividerLine} />
+          </View>
+
+          <View style={[styles.compareCard, styles.compareCardExisting]}>
+            <View style={styles.compareLabelRow}>
+              <Ionicons name="checkmark-circle-outline" size={11} color="#94a3b8" />
+              <Text style={styles.compareLabelExisting}>Ya guardado</Text>
+            </View>
+            <Text style={styles.compareDesc} numberOfLines={2}>
+              {posibleDuplicateExpense?.posibleDuplicateExpense?.description || '—'}
+            </Text>
+            <View style={styles.compareMetaRow}>
+              <View style={styles.compareMetaItem}>
+                <Ionicons name="calendar-outline" size={11} color="#94a3b8" />
+                <Text style={styles.compareMetaText}>
+                  {posibleDuplicateExpense?.posibleDuplicateExpense?.date
+                    ? formatLongDate(posibleDuplicateExpense.posibleDuplicateExpense.date.slice(0, 10))
+                    : '—'}
+                </Text>
+              </View>
+              <Text style={styles.compareAmount}>
+                {currencySymbol(posibleDuplicateExpense?.posibleDuplicateExpense?.currency || posibleDuplicateExpense?.currency || 'USD')}{' '}
+                {posibleDuplicateExpense?.posibleDuplicateExpense?.amount ?? '0'}
+              </Text>
+            </View>
+          </View>
+        </View>
+      </>
+    )
+  }
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={handleClose}>
@@ -295,6 +442,20 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
                 : <Text style={styles.analyzeBtnText}>Analizar ({images.length} foto{images.length !== 1 ? 's' : ''})</Text>
               }
             </TouchableOpacity>
+
+            {onAddManual && (
+              <>
+                <View style={styles.manualDivider}>
+                  <View style={styles.manualDividerLine} />
+                  <Text style={styles.manualDividerText}>o</Text>
+                  <View style={styles.manualDividerLine} />
+                </View>
+                <TouchableOpacity style={styles.manualBtn} onPress={onAddManual} activeOpacity={0.7}>
+                  <Ionicons name="create-outline" size={18} color="#d1d5db" />
+                  <Text style={styles.manualBtnText}>Agregar manualmente</Text>
+                </TouchableOpacity>
+              </>
+            )}
           </ScrollView>
         )}
 
@@ -327,7 +488,12 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
               </View>
 
               {/* Stack de cards (asoman arriba como mazo de cartas) */}
-              <View style={styles.cardStackContainer}>
+              <Animated.View
+                style={[
+                  styles.cardStackContainer,
+                  { transform: [{ translateY: keyboardOffset }] },
+                ]}
+              >
                 {[5, 4, 3, 2, 1].map(offset => {
                   const idx = currentIndex + offset
                   if (idx >= rows.length) return null
@@ -349,135 +515,66 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
                   )
                 })}
 
-                <View style={styles.cardCurrent}>
-                  <View style={styles.cardContent}>
-                  {/* Card header: fecha centrada + menú absolute a la derecha */}
-                  <View style={styles.cardHeader}>
-                    <TouchableOpacity onPress={() => setPickerVisible(true)} style={styles.dateChip}>
-                      <Ionicons name="calendar-outline" size={11} color="#6E727D" />
-                      <Text style={styles.dateChipText}>{formatLongDate(currentRow.date)}</Text>
-                      <Ionicons name="chevron-down" size={10} color="#6E727D" />
-                    </TouchableOpacity>
-                    <TouchableOpacity style={styles.menuBtnAbsolute}>
-                      <Ionicons name="ellipsis-horizontal" size={16} color="#94a3b8" />
-                    </TouchableOpacity>
-                  </View>
-
-                  {pickerVisible && (
-                    <DateTimePicker
-                      value={new Date(currentRow.date + 'T00:00:00')}
-                      mode="date"
-                      display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-                      onChange={(_: DateTimePickerEvent, selected?: Date) => {
-                        if (Platform.OS === 'android') setPickerVisible(false)
-                        if (selected) updateCurrentRow('date', selected.toISOString().split('T')[0])
-                      }}
-                    />
-                  )}
-                  {pickerVisible && Platform.OS === 'ios' && (
-                    <TouchableOpacity onPress={() => setPickerVisible(false)} style={styles.dateConfirmBtn}>
-                      <Text style={styles.dateConfirmText}>Listo</Text>
-                    </TouchableOpacity>
-                  )}
-
-                  {/* Descripción */}
-                  <Text style={styles.cardLabel}>Descripción</Text>
-                  <View style={styles.inputWithIcon}>
-                    <TextInput
-                      style={[styles.cardLargeInput, styles.inputWithPencilField]}
-                      value={currentRow.description}
-                      onChangeText={v => updateCurrentRow('description', v)}
-                      placeholderTextColor="#6b7280"
-                      placeholder="Descripción"
-                    />
-                    <Ionicons name="pencil-sharp" size={14} color="#64748b" style={styles.inputPencil} />
-                  </View>
-
-                  {/* Monto */}
-                  <Text style={[styles.cardLabel, { marginTop: 6 }]}>Monto</Text>
-                  <View style={styles.amountRow}>
-                    <Text style={styles.amountSymbol}>{currencySymbol(currentRow.currency)}</Text>
-                    <TextInput
-                      style={[styles.cardLargeInput, styles.amountInput, styles.amountInputField]}
-                      value={currentRow.amount}
-                      onChangeText={v => updateCurrentRow('amount', v)}
-                      keyboardType="decimal-pad"
-                      placeholderTextColor="#6b728055"
-                      placeholder="0.00"
-                    />
-                    <Ionicons name="pencil-sharp" size={14} color="#64748b" style={styles.inputPencil} />
-                  </View>
-                  <View style={styles.currencyToggle}>
-                    <TouchableOpacity
-                      style={[styles.currencyBtn, currentRow.currency === localCurrency && styles.currencyBtnActive]}
-                      onPress={() => updateCurrentRow('currency', localCurrency)}
-                    >
-                      <Text style={[styles.currencyBtnText, currentRow.currency === localCurrency && styles.currencyBtnTextActive]}>
-                        {localCurrency}
-                      </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={[styles.currencyBtn, currentRow.currency === 'USD' && styles.currencyBtnActive]}
-                      onPress={() => updateCurrentRow('currency', 'USD')}
-                    >
-                      <Text style={[styles.currencyBtnText, currentRow.currency === 'USD' && styles.currencyBtnTextActive]}>
-                        USD
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-
-                  {/* Categoría: 2 filas con scroll horizontal */}
-                  <Text style={[styles.cardLabel, { marginTop: 10 }]}>Categoría</Text>
-                  {categories.length === 0 ? (
-                    <Text style={styles.noCategoriesHint}>No hay categorías. Crealas desde la pantalla principal.</Text>
-                  ) : (
-                    <ScrollView
-                      horizontal
-                      showsHorizontalScrollIndicator={false}
-                      contentContainerStyle={styles.catScrollContent}
-                    >
-                      <View style={styles.catGrid}>
-                        <View style={styles.catRow}>
-                          {catRow1.map(c => (
-                            <CategoryChip
-                              key={c.id}
-                              cat={c}
-                              active={currentRow.categoryId === String(c.id)}
-                              onPress={() => updateCurrentRow('categoryId', currentRow.categoryId === String(c.id) ? '' : String(c.id))}
-                            />
-                          ))}
-                        </View>
-                        {catRow2.length > 0 && (
-                          <View style={styles.catRow}>
-                            {catRow2.map(c => (
-                              <CategoryChip
-                                key={c.id}
-                                cat={c}
-                                active={currentRow.categoryId === String(c.id)}
-                                onPress={() => updateCurrentRow('categoryId', currentRow.categoryId === String(c.id) ? '' : String(c.id))}
-                              />
-                            ))}
-                          </View>
+                <Animated.View
+                  style={[
+                    cardStyles.cardCurrent,
+                    cardStyles.cardFill,
+                    { opacity: cardOpacity, transform: [{ translateY: cardTranslateY }] },
+                  ]}
+                >
+                  <ExpenseCardFields
+                    value={{
+                      description: currentRow.description,
+                      amount: currentRow.amount,
+                      currency: currentRow.currency,
+                      date: currentRow.date,
+                      categoryId: currentRow.categoryId,
+                      detail: currentRow.detail,
+                    }}
+                    onChange={updateCurrentRow}
+                    onToggleCategory={setCategory}
+                    onCreateCategory={() => setShowCreateCat(true)}
+                    categories={categories}
+                    localCurrency={localCurrency}
+                    catScrollRef={catScrollRef}
+                    headerRight={
+                      <>
+                        {currentRow.isDuplicate && (
+                          <TouchableOpacity
+                            style={styles.duplicateTag}
+                            onPress={() => setDuplicateInfoVisible(true)}
+                            activeOpacity={0.7}
+                          >
+                            <Text style={styles.duplicateTagText}>Duplicado </Text>
+                            <Ionicons name="information-circle-outline" size={13} color="#fca5a5" />
+                          </TouchableOpacity>
                         )}
-                      </View>
-                    </ScrollView>
-                  )}
-
-                  {/* Detalle */}
-                  <Text style={[styles.cardLabel, { marginTop: 10 }]}>Detalle (opcional)</Text>
-                  <View style={styles.inputWithIcon}>
-                    <TextInput
-                      style={[styles.detailInput, styles.inputWithPencilField]}
-                      value={currentRow.detail}
-                      onChangeText={v => updateCurrentRow('detail', v)}
-                      placeholderTextColor="#5B616E"
-                      placeholder="Detalle adicional"
-                    />
-                    <Ionicons name="pencil-sharp" size={14} color="#64748b" style={styles.inputPencilCentered} />
-                  </View>
-                  </View>
-                </View>
-              </View>
+                        {currentRow.posibleDuplicateExpense != null && (
+                          <TouchableOpacity
+                            style={styles.posibleDuplicateTag}
+                            onPress={() => {
+                              setPosibleDuplicateInfoVisible(true)
+                              setPosibleDuplicateExpense(currentRow)
+                            }}
+                            activeOpacity={0.7}
+                          >
+                            <Text style={styles.posibleDuplicateTagText}>Posible Duplicado </Text>
+                            <Ionicons name="information-circle-outline" size={13} color="#fbbf24" />
+                          </TouchableOpacity>
+                        )}
+                      </>
+                    }
+                    categoryHint={
+                      currentRow.isAutoCategory && currentRow.categoryId ? (
+                        <View style={styles.autoCategoryHint}>
+                          <Ionicons name="sparkles-outline" size={10} color="#a78bfa" />
+                          <Text style={styles.autoCategoryHintText}>Asignada automáticamente</Text>
+                        </View>
+                      ) : null
+                    }
+                  />
+                </Animated.View>
+              </Animated.View>
 
               {/* Footer con botones grandes */}
               {error && <Text style={styles.errorText}>{error}</Text>}
@@ -512,6 +609,159 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
           ) : null
         )}
       </SafeAreaView>
+
+      <ConfirmDialog
+        visible={confirmNoCategoryVisible}
+        onClose={() => setConfirmNoCategoryVisible(false)}
+        icon="alert-circle"
+        iconSize={32}
+        title="Sin categoría"
+        message="Este gasto no tiene categoría asignada. ¿Querés guardarlo igual?"
+        confirmLabel="Guardar igual"
+        onConfirm={() => {
+          setConfirmNoCategoryVisible(false)
+          void persistCurrent()
+        }}
+      />
+
+      <Modal
+        visible={confirmDuplicateVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setConfirmDuplicateVisible(false)}
+      >
+        <View style={confirmStyles.confirmBackdrop}>
+          <View style={confirmStyles.confirmCard}>
+            <View style={[confirmStyles.confirmIconWrap, confirmStyles.confirmIconWrapDanger]}>
+              <Ionicons name="copy-outline" size={28} color="#fca5a5" />
+            </View>
+            <Text style={confirmStyles.confirmTitle}>Gasto Duplicado</Text>
+            <Text style={confirmStyles.confirmMessage}>
+              Ya tienes un gasto guardado con la misma descripción, monto y fecha. ¿Quieres guardarlo igual?
+            </Text>
+            <View style={confirmStyles.confirmActions}>
+              <TouchableOpacity
+                style={[confirmStyles.confirmBtn, confirmStyles.confirmBtnGhost]}
+                onPress={() => setConfirmDuplicateVisible(false)}
+                activeOpacity={0.7}
+              >
+                <Text style={confirmStyles.confirmBtnGhostText}>Cancelar</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[confirmStyles.confirmBtn, confirmStyles.confirmBtnDanger]}
+                onPress={() => {
+                  setConfirmDuplicateVisible(false)
+                  const row = rows[currentIndex]
+                  if (row?.posibleDuplicateExpense) {
+                    setPosibleDuplicateExpense(row)
+                    setConfirmPosibleDuplicateVisible(true)
+                  } else if (!row?.categoryId) {
+                    setConfirmNoCategoryVisible(true)
+                  } else {
+                    void persistCurrent()
+                  }
+                }}
+                activeOpacity={0.7}
+              >
+                <Text style={confirmStyles.confirmBtnDangerText}>Guardar igual</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={duplicateInfoVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setDuplicateInfoVisible(false)}
+      >
+        <View style={confirmStyles.confirmBackdrop}>
+          <View style={confirmStyles.confirmCard}>
+            <View style={[confirmStyles.confirmIconWrap, confirmStyles.confirmIconWrapDanger]}>
+              <Ionicons name="warning-outline" size={28} color="#fca5a5" />
+            </View>
+            <Text style={confirmStyles.confirmTitle}>Gasto Duplicado</Text>
+            <Text style={confirmStyles.confirmMessage}>
+              Ya tienes un gasto guardado con la misma descripción, monto y fecha.
+            </Text>
+            <View style={confirmStyles.confirmActions}>
+              <TouchableOpacity
+                style={[confirmStyles.confirmBtn, confirmStyles.confirmBtnPrimary, { width: '100%' }]}
+                onPress={() => setDuplicateInfoVisible(false)}
+                activeOpacity={0.7}
+              >
+                <Text style={confirmStyles.confirmBtnPrimaryText}>Entendido</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={posibleDuplicateInfoVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPosibleDuplicateInfoVisible(false)}
+      >
+        <View style={confirmStyles.confirmBackdrop}>
+          <View style={confirmStyles.confirmCard}>
+            {renderPosibleDuplicateBody()}
+            <TouchableOpacity
+              style={[confirmStyles.confirmBtn, confirmStyles.confirmBtnPrimary, { flex: 0, width: '100%' }]}
+              onPress={() => setPosibleDuplicateInfoVisible(false)}
+              activeOpacity={0.7}
+            >
+              <Text style={confirmStyles.confirmBtnPrimaryText}>Entendido</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={confirmPosibleDuplicateVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setConfirmPosibleDuplicateVisible(false)}
+      >
+        <View style={confirmStyles.confirmBackdrop}>
+          <View style={confirmStyles.confirmCard}>
+            {renderPosibleDuplicateBody()}
+            <View style={confirmStyles.confirmActions}>
+              <TouchableOpacity
+                style={[confirmStyles.confirmBtn, confirmStyles.confirmBtnGhost]}
+                onPress={() => setConfirmPosibleDuplicateVisible(false)}
+                activeOpacity={0.7}
+              >
+                <Text style={confirmStyles.confirmBtnGhostText}>Cancelar</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[confirmStyles.confirmBtn, confirmStyles.confirmBtnWarning]}
+                onPress={() => {
+                  setConfirmPosibleDuplicateVisible(false)
+                  if (!rows[currentIndex]?.categoryId) {
+                    setConfirmNoCategoryVisible(true)
+                  } else {
+                    void persistCurrent()
+                  }
+                }}
+                activeOpacity={0.7}
+              >
+                <Text style={confirmStyles.confirmBtnWarningText}>Guardar igual</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      <CategoryModal
+        visible={showCreateCat}
+        superCategories={superCategories}
+        onClose={() => setShowCreateCat(false)}
+        onSave={handleCreateCategory}
+        isLoading={isCreatingCat}
+        takenColors={new Set(categories.map(c => c.color.toLowerCase()))}
+      />
     </Modal>
   )
 }
@@ -604,6 +854,26 @@ const styles = StyleSheet.create({
   },
   analyzeBtnDisabled: { backgroundColor: '#374151' },
   analyzeBtnText: { color: '#ffffff', fontSize: 16, fontWeight: '600' },
+  manualDivider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginVertical: 16,
+  },
+  manualDividerLine: { flex: 1, height: 1, backgroundColor: '#212835' },
+  manualDividerText: { color: '#6b7280', fontSize: 12, fontWeight: '500' },
+  manualBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 13,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#374151',
+    backgroundColor: 'transparent',
+  },
+  manualBtnText: { color: '#d1d5db', fontSize: 15, fontWeight: '600' },
   errorText: { color: '#f87171', fontSize: 13, marginVertical: 8, textAlign: 'center' },
 
   // Preview step (Tinder)
@@ -663,159 +933,51 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 6,
   },
-  cardCurrent: {
-    flex: 1,
-    backgroundColor: '#0a111d',
-    borderRadius: 22,
-    borderWidth: 1.5,
-    borderColor: '#a78bfa',
-    overflow: 'hidden',
-    shadowColor: '#a78bfa',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.6,
-    shadowRadius: 16,
-    elevation: 12,
-  },
-  cardContent: { flex: 1, padding: 16 },
-
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 10,
-    position: 'relative',
-  },
-  dateChip: {
+  duplicateTag: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: '#222734',
+    backgroundColor: '#ef44441a',
     borderWidth: 1,
-    borderColor: '#42475D',
+    borderColor: '#ef444466',
     borderRadius: 9,
     paddingVertical: 3,
     paddingHorizontal: 8,
   },
-  dateChipText: { color: '#6E727D', fontSize: 11, fontWeight: '500' },
+  duplicateTagText: { color: '#fca5a5', fontSize: 11, fontWeight: '600' },
   menuBtn: {
     paddingVertical: 4,
     paddingHorizontal: 6,
   },
-  menuBtnAbsolute: {
-    position: 'absolute',
-    right: 0,
-    top: 0,
-    paddingVertical: 4,
-    paddingHorizontal: 6,
-  },
-  dateConfirmBtn: { paddingVertical: 8, alignItems: 'center', marginBottom: 8 },
-  dateConfirmText: { color: '#a78bfa', fontSize: 15, fontWeight: '600' },
-
-  cardLabel: { color: '#606272', fontSize: 11, fontWeight: '500', marginBottom: 4, marginTop: 2 },
-  inputWithIcon: {
-    position: 'relative',
-    justifyContent: 'center',
-  },
-  inputWithPencilField: { paddingRight: 24 },
-  inputPencil: {
-    position: 'absolute',
-    right: 4,
-    top: 4,
-  },
-  inputPencilCentered: {
-    position: 'absolute',
-    right: 10,
-    top: '50%',
-    marginTop: -7,
-  },
-  cardLargeInput: {
-    color: '#ADAEB4',
-    fontSize: 22,
-    fontWeight: '700',
-    paddingVertical: 4,
-    marginBottom: 4,
-    borderBottomWidth: 1,
-    borderBottomColor: '#212835',
-  },
-  amountInput: { color: '#4765BD', fontSize: 28 },
-  amountRow: {
-    position: 'relative',
+  posibleDuplicateTag: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: '#212835',
-    marginBottom: 4,
-  },
-  amountSymbol: {
-    color: '#4765BD',
-    fontSize: 28,
-    fontWeight: '700',
-    marginRight: 4,
-  },
-  amountInputField: {
-    flex: 1,
-    paddingRight: 24,
-    borderBottomWidth: 0,
-    marginBottom: 0,
-  },
-  currencyHint: { color: '#5B6170', fontSize: 11, marginBottom: 2 },
-  currencyToggle: {
-    flexDirection: 'row',
-    gap: 6,
-    marginTop: 4,
-    marginBottom: 2,
-  },
-  currencyBtn: {
+    gap: 5,
+    backgroundColor: '#f59e0b1a',
+    borderWidth: 1,
+    borderColor: '#f59e0b66',
+    borderRadius: 9,
     paddingVertical: 3,
-    paddingHorizontal: 10,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    backgroundColor: 'transparent',
+    paddingHorizontal: 8,
   },
-  currencyBtnActive: {
-    backgroundColor: '#a78bfa1a',
-    borderColor: '#a78bfa66',
-  },
-  currencyBtnText: {
-    fontSize: 11,
-    fontWeight: '500',
-    color: '#5B6170',
-  },
-  currencyBtnTextActive: {
-    color: '#a78bfa',
-    fontWeight: '700',
-  },
-  detailInput: {
-    color: '#ADAEB4',
-    fontSize: 14,
-    fontWeight: '500',
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    borderWidth: 1,
-    borderColor: '#212835',
-    backgroundColor: '#161D29',
-    borderRadius: 6,
-  },
-
-  // Category chips (vertical: icon arriba, label abajo)
-  catScrollContent: { paddingVertical: 2 },
-  catGrid: { flexDirection: 'column', gap: 6 },
-  catRow: { flexDirection: 'row', gap: 6 },
-  catChip: {
-    width: 68,
-    paddingVertical: 8,
-    paddingHorizontal: 4,
-    borderRadius: 14,
-    borderWidth: 2,
-    borderColor: 'transparent',
-    backgroundColor: 'transparent',
+  posibleDuplicateTagText: { color: '#fbbf24', fontSize: 11, fontWeight: '600' },
+  autoCategoryHint: {
+    flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    paddingVertical: 2,
+    paddingHorizontal: 6,
+    borderRadius: 6,
+    backgroundColor: '#a78bfa1a',
+    borderWidth: 1,
+    borderColor: '#a78bfa66',
+    marginTop: 8,
   },
-  catChipLabel: { color: '#9ca3af', fontSize: 9, textAlign: 'center', minHeight: 22, lineHeight: 11 },
-  noCategoriesHint: { color: '#6b7280', fontSize: 13, fontStyle: 'italic' },
-
+  autoCategoryHintText: {
+    color: '#a78bfa',
+    fontSize: 10,
+    fontWeight: '600',
+  },
   swipeHint: {
     color: '#444B5E',
     fontSize: 11,
@@ -845,4 +1007,87 @@ const styles = StyleSheet.create({
   discardBtn: { backgroundColor: '#ef444422', borderColor: '#ef4444' },
   saveBtnTinder: { backgroundColor: '#10b98122', borderColor: '#10b981' },
   actionLabel: { color: '#94a3b8', fontSize: 11, fontWeight: '600' },
+
+  compareWrap: {
+    width: '100%',
+    marginBottom: 16,
+  },
+  compareCard: {
+    backgroundColor: '#161D29',
+    borderRadius: 10,
+    borderWidth: 1,
+    padding: 10,
+  },
+  compareCardImported: {
+    borderColor: '#fbbf2466',
+  },
+  compareCardExisting: {
+    borderColor: '#212835',
+  },
+  compareLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginBottom: 4,
+  },
+  compareLabelImported: {
+    color: '#fbbf24',
+    fontSize: 10,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+  },
+  compareLabelExisting: {
+    color: '#94a3b8',
+    fontSize: 10,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+  },
+  compareDesc: {
+    color: '#e5e7eb',
+    fontSize: 13,
+    fontWeight: '600',
+    marginBottom: 6,
+  },
+  compareMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  compareMetaItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  compareMetaText: {
+    color: '#94a3b8',
+    fontSize: 11,
+  },
+  compareAmount: {
+    color: '#4765BD',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  compareDivider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginVertical: 8,
+  },
+  compareDividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: '#212835',
+  },
+  compareDividerBadge: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#161D29',
+    borderWidth: 1,
+    borderColor: '#212835',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 })

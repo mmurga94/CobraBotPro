@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "MisGastosDiarios.Mobile",
+    "name": "Cerdito",
     "backgroundColor": "#111827",
     "slug": "MisGastosDiariosMobile",
     "version": "1.0.0",
@@ -15,11 +15,16 @@
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.mmvapps.misgastosdiarios",
+      "buildNumber": "4",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.mmvapps.misgastosdiarios",
-      "versionCode": 8,
+      "versionCode": 9,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
@@ -34,7 +39,14 @@
     },
     "plugins": [
       "expo-router",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Cerdito usa tus fotos para importar gastos desde imágenes de recibos.",
+          "cameraPermission": "Cerdito usa la cámara para capturar recibos e importar gastos."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

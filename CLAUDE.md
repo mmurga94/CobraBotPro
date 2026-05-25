@@ -31,7 +31,7 @@ No agregar estos features a la app mobile.
 | Framework | React Native 0.81 + Expo SDK 54 |
 | Navegación | Expo Router v6 (file-based) |
 | Autenticación | Supabase Auth |
-| Estado del servidor | React Query (TanStack) |
+| Datos del servidor | Hooks caseros (`useState`/`useEffect`) — **no** hay React Query (ver "Estado y datos") |
 | HTTP | Fetch via `lib/apiClient.ts` |
 | Estilos | React Native StyleSheet (sin Tailwind) |
 
@@ -42,18 +42,21 @@ Sigue **Screaming Architecture** igual que la web, organizado por features de ne
 ```
 app/                        # Expo Router pages (file-based routing)
   (tabs)/
-    _layout.tsx             # Tab navigator: Gastos, Analizar, Menú
+    _layout.tsx             # Tab navigator (Gastos, Analizar, Agregar, Menú) + monta los modales de alta
     index.tsx               # Tab "Gastos" - lista de gastos
     two.tsx                 # Tab "Analizar" - análisis por categoría
-    menu.tsx                # Tab "Menú" - abre DrawerMenu
+    add.tsx                 # Stub <View/>: el tab "Agregar" no navega, abre el modal Importar
+    menu.tsx                # Stub <View/>: el tab "Menú" no navega, abre el DrawerMenu
   _layout.tsx               # Root layout, auth guard, Stack navigator
   categories.tsx            # Pantalla de categorías y super categorías
   login.tsx                 # Pantalla de login
 features/
   expenses/
     api/                    # Clientes HTTP (expensesApi, categoriesApi, tagsApi...)
-    components/             # Modals: CreateExpenseModal, EditExpenseModal, ImportFromPhotoModal
-    hooks/                  # useExpenses, useCategories, useTags, etc.
+    components/             # CreateExpenseModal, EditExpenseModal, ImportFromPhotoModal,
+                            #   ExpenseCardFields (card compartido), ConfirmDialog (modal compartido)
+    hooks/                  # useExpenses, useCreateExpense, useExpenseCategories, useExpenseTags, etc.
+    expensesStore.ts        # Notificador "los gastos cambiaron" (refresco entre pantallas)
     types.ts                # Tipos TypeScript de expenses
   auth/
     AuthContext.tsx          # Context de autenticación con Supabase
@@ -72,9 +75,35 @@ constants/
 
 ## Navegación
 
-- **Tabs** (sin animación de transición): Gastos, Analizar, Menú
+- **Tabs** (sin animación de transición): Gastos, Analizar, Agregar, Menú
 - **Stack** (con animación push/pop): categories, login
 - **DrawerMenu**: slide-out animado desde la derecha, accede a Gastos / Analizar / Categorías
+
+> Los tabs **Agregar** y **Menú** no navegan a una pantalla: usan un `tabBarButton`
+> personalizado en `(tabs)/_layout.tsx` que abre un modal/drawer sobre el tab activo.
+> "Agregar" abre `ImportFromPhotoModal` (que tiene un botón "Agregar manualmente" →
+> `CreateExpenseModal`); ambos modales se renderizan en `(tabs)/_layout.tsx`. Por eso
+> sus archivos de ruta (`add.tsx`, `menu.tsx`) son stubs `<View/>`.
+
+## Estado y datos (sin React Query)
+
+A pesar de menciones previas, la app **no usa React Query** ni hay `QueryClientProvider`.
+Cada feature tiene hooks caseros con `useState`/`useEffect` y un `refetch` local
+(`useExpenses`, `useExpenseCategories`, etc.). No hay caché global que invalidar.
+
+El refresco de datos ocurre por dos vías:
+
+1. **Foco de navegación**: las pantallas llaman a `refetch()` dentro de `useFocusEffect`
+   (p. ej. `(tabs)/index.tsx`), por lo que se actualizan al volver a la pantalla.
+2. **Notificador `features/expenses/expensesStore.ts`**: `notifyExpensesChanged()` /
+   `subscribeExpensesChanged()`. Como los modales de alta viven en el tab layout y se
+   abren **sobre** el tab activo (sin navegar), el foco no cambia y `useFocusEffect` no
+   dispara. Por eso `useExpenses` se suscribe al notificador y las mutaciones de alta
+   (`useCreateExpense`, `ImportFromPhotoModal`) llaman a `notifyExpensesChanged()` tras
+   guardar.
+
+> Regla: cualquier mutación de gastos que pueda ejecutarse fuera de la pantalla visible
+> debe llamar a `notifyExpensesChanged()` para que la lista (y Analizar) se actualicen.
 
 ## Comandos comunes
 
@@ -105,14 +134,16 @@ EXPO_PUBLIC_API_BASE_URL=https://your-api-url
 
 ## Backend
 
-Comparte el mismo backend que CobraBotPro.Web (`CobraBotPro.API`). Solo usa los endpoints de expenses:
+Comparte el mismo backend que CobraBotPro.Web (`CobraBotPro.API`). El `apiClient`
+antepone `EXPO_PUBLIC_API_BASE_URL` (sin prefijo `/api`). Endpoints usados:
 
-- `GET/POST/PUT/DELETE /api/expense`
-- `GET/POST/PUT/DELETE /api/expensecategory`
-- `GET/POST/PUT/DELETE /api/expensesupercategory`
-- `GET/POST/PUT/DELETE /api/expensetag`
-- `POST /api/expense/extract-from-image`
-- `GET /api/usersettings`
+- Gastos: `GET /expenses` (con `?startDate&endDate`), `POST /expenses`,
+  `POST /expenses/bulk`, `POST /expenses/extract-from-image`,
+  `PUT /expenses/{id}`, `DELETE /expenses/{id}`
+- Categorías: `GET/POST/PUT /expense-categories`, `DELETE /expense-categories/{id}`
+- Super categorías: `GET/POST/PUT /expense-super-categories`, `DELETE /expense-super-categories/{id}`
+- Tags: `GET /expense-tags`
+- Settings: `GET /usersettings`
 
 ## Tema visual
 

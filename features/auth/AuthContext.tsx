@@ -2,6 +2,8 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { AuthContextType, AuthState, LoginCredentials } from './types'
 
+const PASSWORD_RESET_URL = 'https://gentle-dune-059a33910.7.azurestaticapps.net/reset-password.html'
+
 const AuthContext = createContext<AuthContextType | null>(null)
 
 const initialState: AuthState = {
@@ -65,8 +67,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setState(prev => ({ ...prev, error: null }))
   }
 
+  async function resetPassword(email: string): Promise<{ error: string | null }> {
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: PASSWORD_RESET_URL,
+    })
+    return { error: error ? error.message : null }
+  }
+
   return (
-    <AuthContext.Provider value={{ ...state, signIn, signUp, signOut, clearError }}>
+    <AuthContext.Provider value={{ ...state, signIn, signUp, signOut, clearError, resetPassword }}>
       {children}
     </AuthContext.Provider>
   )

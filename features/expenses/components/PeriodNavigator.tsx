@@ -1,21 +1,22 @@
 import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleProp, StyleSheet, Text, TouchableOpacity, View, ViewStyle } from 'react-native';
 import { Period, formatPeriodLabel } from '../utils/periodRange';
 
 type Props = {
   period: Period;
   offset: number;
   onChange: (offset: number) => void;
+  style?: StyleProp<ViewStyle>;
 };
 
-export function PeriodNavigator({ period, offset, onChange }: Props) {
+export function PeriodNavigator({ period, offset, onChange, style }: Props) {
   if (period === 'custom') return null;
 
   const canGoForward = offset < 0;
   const label = formatPeriodLabel(period, offset);
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, style]}>
       <TouchableOpacity
         style={styles.arrowBtn}
         onPress={() => onChange(offset - 1)}
@@ -46,7 +47,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 4,
     marginBottom: 8,
-    backgroundColor: '#1f2937',
+    backgroundColor: 'transparent',
     borderRadius: 8,
     borderWidth: 1,
     borderColor: '#374151',

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { expenseSuperCategoriesApi } from '../api/expenseSuperCategoriesApi'
+import { notifyCategoriesChanged } from '../categoriesStore'
 
 export function useDeleteSuperCategory() {
   const [isDeleting, setIsDeleting] = useState(false)
@@ -8,6 +9,7 @@ export function useDeleteSuperCategory() {
     setIsDeleting(true)
     try {
       await expenseSuperCategoriesApi.deleteSuperCategory(id)
+      notifyCategoriesChanged()
       onSuccess?.()
     } catch {
       setIsDeleting(false)

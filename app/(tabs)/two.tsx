@@ -338,12 +338,12 @@ export default function AnalyzeScreen() {
 
   return (
     <LinearGradient
-      colors={['#111827', '#1f2937', '#000000']}
+      colors={['#000614', '#071734']}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={styles.container}
     >
-      <View style={[styles.safeArea, { paddingTop: insets.top }]}>
+      <View style={[styles.safeArea, { paddingTop: insets.top, paddingBottom: 84 }]}>
         <ScrollView contentContainerStyle={styles.scrollContent}>
 
           {/* Period filter */}

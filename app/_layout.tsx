@@ -8,8 +8,8 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import 'react-native-reanimated';
 
 import { AuthProvider, useAuth } from '@/features/auth/AuthContext';
-import { initRevenueCat } from '@/lib/revenuecatClient';
 import { SubscriptionProvider, useSubscription } from '@/features/subscriptions/SubscriptionContext';
+import { initRevenueCat } from '@/lib/revenuecatClient';
 
 initRevenueCat();
 
@@ -24,7 +24,7 @@ const AppTheme = {
 
 export {
   // Catch any errors thrown by the Layout component.
-  ErrorBoundary,
+  ErrorBoundary
 } from 'expo-router';
 
 export const unstable_settings = {

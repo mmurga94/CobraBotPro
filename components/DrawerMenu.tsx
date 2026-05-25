@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import {
+  Alert,
   Animated,
   Modal,
   Pressable,
@@ -11,6 +12,7 @@ import {
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { useRouter, usePathname } from 'expo-router';
 import { useAuth } from '@/features/auth/AuthContext';
+import { apiClient } from '@/lib/apiClient';
 
 interface DrawerMenuProps {
   isOpen: boolean;
@@ -76,6 +78,29 @@ export default function DrawerMenu({ isOpen, onClose }: DrawerMenuProps) {
     signOut();
   };
 
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      'Eliminar cuenta',
+      'Esto borrará tu cuenta y todos tus datos de forma permanente. No se puede deshacer.\n\nTu suscripción no se cancela automáticamente: gestiónala desde la App Store o Google Play.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Eliminar',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await apiClient.delete('/account');
+              handleClose();
+              await signOut();
+            } catch {
+              Alert.alert('Error', 'No se pudo eliminar la cuenta. Inténtalo de nuevo.');
+            }
+          },
+        },
+      ],
+    );
+  };
+
   return (
     <Modal visible={isOpen} transparent animationType="none" onRequestClose={handleClose}>
       <View style={styles.overlay}>
@@ -124,6 +149,10 @@ export default function DrawerMenu({ isOpen, onClose }: DrawerMenuProps) {
             <TouchableOpacity style={styles.signOutButton} onPress={handleSignOut}>
               <FontAwesome name="sign-out" size={18} color="#f87171" style={styles.navIcon} />
               <Text style={styles.signOutText}>Cerrar sesión</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.signOutButton} onPress={handleDeleteAccount}>
+              <FontAwesome name="trash" size={18} color="#9ca3af" style={styles.navIcon} />
+              <Text style={styles.deleteText}>Eliminar cuenta</Text>
             </TouchableOpacity>
           </View>
         </Animated.View>
@@ -203,6 +232,11 @@ const styles = StyleSheet.create({
   signOutText: {
     color: '#f87171',
     fontSize: 15,
+    marginLeft: 8,
+  },
+  deleteText: {
+    color: '#9ca3af',
+    fontSize: 14,
     marginLeft: 8,
   },
   backdrop: {

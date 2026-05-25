@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { expensesApi } from '../api/expensesApi'
+import { subscribeExpensesChanged } from '../expensesStore'
 import { Expense } from '../types'
 
 export function useExpenses(startDate?: string, endDate?: string) {
@@ -18,6 +19,9 @@ export function useExpenses(startDate?: string, endDate?: string) {
   }, [startDate, endDate, tick])
 
   const refetch = useCallback(() => setTick(t => t + 1), [])
+
+  // Refetch cuando se crea/edita/borra un gasto desde cualquier parte (p. ej. modal de Agregar).
+  useEffect(() => subscribeExpensesChanged(refetch), [refetch])
 
   return { data, isLoading, error, refetch }
 }

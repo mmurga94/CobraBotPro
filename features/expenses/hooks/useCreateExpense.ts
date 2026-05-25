@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { expensesApi } from '../api/expensesApi'
+import { notifyExpensesChanged } from '../expensesStore'
 import { CreateExpenseDto, BulkCreateExpenseItem } from '../types'
 
 export function useCreateExpense() {
@@ -11,6 +12,7 @@ export function useCreateExpense() {
     setError(null)
     try {
       await expensesApi.createExpense(data)
+      notifyExpensesChanged()
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'Error al crear gasto'
       setError(msg)
@@ -25,6 +27,7 @@ export function useCreateExpense() {
     setError(null)
     try {
       await expensesApi.bulkCreateExpenses(items)
+      notifyExpensesChanged()
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'Error al crear gastos'
       setError(msg)

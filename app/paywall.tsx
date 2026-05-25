@@ -206,8 +206,12 @@ export default function PaywallScreen() {
               : <Text style={styles.restoreText}>Restaurar compras</Text>}
           </TouchableOpacity>
           <Text style={styles.footerDot}>·</Text>
-          <TouchableOpacity onPress={() => Linking.openURL('https://cobrabotpro.com/privacy')}>
+          <TouchableOpacity onPress={() => Linking.openURL('https://gentle-dune-059a33910.7.azurestaticapps.net/privacy-policy.html')}>
             <Text style={styles.restoreText}>Privacidad</Text>
+          </TouchableOpacity>
+          <Text style={styles.footerDot}>·</Text>
+          <TouchableOpacity onPress={() => Linking.openURL('https://gentle-dune-059a33910.7.azurestaticapps.net/terms.html')}>
+            <Text style={styles.restoreText}>Términos</Text>
           </TouchableOpacity>
         </View>
       </View>

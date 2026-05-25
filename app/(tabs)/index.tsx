@@ -1,9 +1,25 @@
-import { useState, useMemo, useCallback } from 'react'
-import { useFocusEffect } from 'expo-router'
+import { CategoryIcon } from '@/features/expenses/components/CategoryIcon'
+import { EditExpenseModal } from '@/features/expenses/components/EditExpenseModal'
+import { PeriodNavigator } from '@/features/expenses/components/PeriodNavigator'
+import { useDeleteExpense } from '@/features/expenses/hooks/useDeleteExpense'
+import { useExpenseCategories } from '@/features/expenses/hooks/useExpenseCategories'
+import { useExpenses } from '@/features/expenses/hooks/useExpenses'
+import { useExpenseSuperCategories } from '@/features/expenses/hooks/useExpenseSuperCategories'
+import { Expense } from '@/features/expenses/types'
+import { Period, getDateRange } from '@/features/expenses/utils/periodRange'
+import { useUserSettings } from '@/features/settings/hooks/useUserSettings'
 import { Ionicons } from '@expo/vector-icons'
+import { BlurView } from 'expo-blur'
+import { LinearGradient } from 'expo-linear-gradient'
+import { GradientIcon } from '@/components/GradientIcon'
+import { useFocusEffect } from 'expo-router'
+import { useCallback, useMemo, useState } from 'react'
 import {
   ActivityIndicator,
+  Alert,
   Modal,
+  Pressable,
+  ScrollView,
   SectionList,
   StyleSheet,
   Text,
@@ -12,19 +28,7 @@ import {
 } from 'react-native'
 import { Calendar } from 'react-native-calendars'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { LinearGradient } from 'expo-linear-gradient'
-import { useExpenses } from '@/features/expenses/hooks/useExpenses'
-import { useDeleteExpense } from '@/features/expenses/hooks/useDeleteExpense'
-import { useExpenseCategories } from '@/features/expenses/hooks/useExpenseCategories'
-import { useExpenseSuperCategories } from '@/features/expenses/hooks/useExpenseSuperCategories'
-import { Expense } from '@/features/expenses/types'
-import { useUserSettings } from '@/features/settings/hooks/useUserSettings'
-import { CreateExpenseModal } from '@/features/expenses/components/CreateExpenseModal'
-import { EditExpenseModal } from '@/features/expenses/components/EditExpenseModal'
-import { ImportFromPhotoModal } from '@/features/expenses/components/ImportFromPhotoModal'
-import { PeriodNavigator } from '@/features/expenses/components/PeriodNavigator'
-import { CategoryIcon } from '@/features/expenses/components/CategoryIcon'
-import { Period, getDateRange } from '@/features/expenses/utils/periodRange'
+import Svg, { Defs, Stop, LinearGradient as SvgLinearGradient, Text as SvgText, TSpan } from 'react-native-svg'
 
 function buildMarkedDates(start: string, end: string): Record<string, object> {
   if (!start) return {}
@@ -61,60 +65,134 @@ function currencySymbol(code: string): string {
   return CURRENCY_SYMBOLS[code] ?? code
 }
 
-function ExpenseItem({ item, localCurrency, onDelete, onEdit }: { item: Expense; localCurrency: string; onDelete: () => void; onEdit: () => void }) {
-  const [confirmDelete, setConfirmDelete] = useState(false)
+type CardPosition = 'only' | 'first' | 'middle' | 'last'
+
+function ExpenseItem({ item, localCurrency, onDelete, onEdit, position }: { item: Expense; localCurrency: string; onDelete: () => void; onEdit: () => void; position: CardPosition }) {
+  const [showActions, setShowActions] = useState(false)
   const { deleteExpense, isDeleting } = useDeleteExpense()
+
+  function handleDelete() {
+    Alert.alert('Eliminar gasto', '¿Estás seguro de que quieres eliminar este gasto?', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Eliminar',
+        style: 'destructive',
+        onPress: () => {
+          setShowActions(false)
+          deleteExpense(item.id, onDelete)
+        },
+      },
+    ])
+  }
+
+  function handleEdit() {
+    setShowActions(false)
+    onEdit()
+  }
   const color = item.categoryColor ?? '#6b7280'
   const isForeignCurrency = item.currency !== localCurrency
+  const roundedTop = position === 'only' || position === 'first'
+  const roundedBottom = position === 'only' || position === 'last'
+  const positionStyle = {
+    borderTopLeftRadius: roundedTop ? 14 : 0,
+    borderTopRightRadius: roundedTop ? 14 : 0,
+    borderBottomLeftRadius: roundedBottom ? 14 : 0,
+    borderBottomRightRadius: roundedBottom ? 14 : 0,
+    borderTopWidth: roundedTop ? 1 : 0,
+  }
   return (
-    <View style={[styles.card, isDeleting && { opacity: 0.5 }]}>
-      <View style={styles.leftCol}>
+    <View style={[styles.card, positionStyle, isDeleting && { opacity: 0.5 }]}>
+      <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFillObject} />
+      <View style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(167,139,250,0.04)' }]} />
+      <LinearGradient
+        colors={['rgba(255,255,255,0.06)', 'transparent']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0.6, y: 0.6 }}
+        style={StyleSheet.absoluteFillObject}
+      />
+      <CategoryIcon icon={item.categoryIcon} color={color} size={44} />
+      <View style={styles.middleCol}>
         <Text style={styles.description} numberOfLines={1}>{item.description}</Text>
         {item.detail ? <Text style={styles.detail} numberOfLines={1}>{item.detail}</Text> : null}
         {item.categoryName ? (
-          <View style={[styles.badge, { backgroundColor: color + '22', borderWidth: 1, borderColor: color + '44' }]}>
-            <CategoryIcon icon={item.categoryIcon} color={color} size={16} />
-            <Text style={[styles.badgeText, { color }]}>{item.categoryName}</Text>
-          </View>
+          <Text style={[styles.categoryName, { color }]} numberOfLines={1}>
+            {item.categoryName}
+          </Text>
         ) : null}
       </View>
-      <View style={styles.rightCol}>
-        <View style={styles.deleteArea}>
-          {isDeleting ? (
-            <ActivityIndicator size="small" color="#dc2626" />
-          ) : confirmDelete ? (
-            <>
-              <TouchableOpacity
-                style={styles.cancelBtn}
-                onPress={() => setConfirmDelete(false)}
-              >
-                <Text style={styles.cancelBtnText}>Cancelar</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.confirmBtn}
-                onPress={() => deleteExpense(item.id, onDelete)}
-              >
-                <Text style={styles.confirmBtnText}>Eliminar</Text>
-              </TouchableOpacity>
-            </>
-          ) : (
-            <>
-              <TouchableOpacity onPress={onEdit} style={{ marginRight: 8 }}>
-                <Ionicons name="pencil-outline" size={18} color="#6b7280" />
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => setConfirmDelete(true)}>
-                <Ionicons name="trash-outline" size={18} color="#6b7280" />
-              </TouchableOpacity>
-            </>
-          )}
-        </View>
-        <Text style={styles.amount} numberOfLines={2}>
-          {isForeignCurrency && item.localCurrencyAmount != null
-            ? <Text style={styles.conversion}>({currencySymbol(localCurrency)}{item.localCurrencyAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}) </Text>
-            : null}
-          {currencySymbol(item.currency)}{item.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-        </Text>
-      </View>
+      <TouchableOpacity
+        style={styles.rightCol}
+        onPress={() => setShowActions(true)}
+        activeOpacity={0.7}
+        disabled={isDeleting}
+      >
+        {isDeleting ? (
+          <ActivityIndicator size="small" color="#dc2626" />
+        ) : (
+          <>
+            <Text style={styles.amount} numberOfLines={1}>
+              {currencySymbol(item.currency)}{item.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+            </Text>
+            <GradientIcon name="chevron-forward" size={16} />
+          </>
+        )}
+      </TouchableOpacity>
+
+      <Modal
+        visible={showActions}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setShowActions(false)}
+      >
+        <Pressable style={styles.sheetBackdrop} onPress={() => setShowActions(false)}>
+          <Pressable style={styles.sheet} onPress={e => e.stopPropagation()}>
+            <View style={styles.sheetHandle} />
+            <Text style={styles.sheetTitle}>{item.description}</Text>
+
+            <View style={styles.actionInfoBox}>
+              <View style={styles.actionInfoRow}>
+                <Text style={styles.actionInfoLabel}>Monto</Text>
+                <Text style={styles.actionInfoValue}>
+                  {currencySymbol(item.currency)}{item.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                </Text>
+              </View>
+              {isForeignCurrency && item.localCurrencyAmount != null && (
+                <View style={styles.actionInfoRow}>
+                  <Text style={styles.actionInfoLabel}>Equivalente</Text>
+                  <Text style={styles.actionInfoValue}>
+                    {currencySymbol(localCurrency)}{item.localCurrencyAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                  </Text>
+                </View>
+              )}
+              <View style={styles.actionInfoRow}>
+                <Text style={styles.actionInfoLabel}>Fecha</Text>
+                <Text style={styles.actionInfoValue}>{formatDayLabel(item.date.slice(0, 10))}</Text>
+              </View>
+              {item.categoryName ? (
+                <View style={styles.actionInfoRow}>
+                  <Text style={styles.actionInfoLabel}>Categoría</Text>
+                  <Text style={[styles.actionInfoValue, { color }]}>{item.categoryName}</Text>
+                </View>
+              ) : null}
+              {item.detail ? (
+                <View style={styles.actionInfoRow}>
+                  <Text style={styles.actionInfoLabel}>Detalle</Text>
+                  <Text style={styles.actionInfoValue}>{item.detail}</Text>
+                </View>
+              ) : null}
+            </View>
+
+            <TouchableOpacity style={styles.actionBtn} onPress={handleEdit}>
+              <Ionicons name="pencil-outline" size={18} color="#e5e7eb" />
+              <Text style={styles.actionBtnText}>Editar</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.actionBtn, styles.actionBtnDanger]} onPress={handleDelete}>
+              <Ionicons name="trash-outline" size={18} color="#fca5a5" />
+              <Text style={[styles.actionBtnText, { color: '#fca5a5' }]}>Eliminar</Text>
+            </TouchableOpacity>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   )
 }
@@ -133,9 +211,10 @@ export default function ExpensesScreen() {
   const [rangeEnd, setRangeEnd] = useState('')
   const [sortBy, setSortBy] = useState<'amount' | 'date' | null>(null)
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
-  const [showModal, setShowModal] = useState(false)
-  const [showImportModal, setShowImportModal] = useState(false)
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null)
+  const [showCategoryDropdown, setShowCategoryDropdown] = useState(false)
+  const [showDateDropdown, setShowDateDropdown] = useState(false)
+  const [summaryExpanded, setSummaryExpanded] = useState(false)
 
   function toggleId(ids: number[], id: number): number[] {
     return ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]
@@ -229,6 +308,12 @@ export default function ExpensesScreen() {
 
   const currencyEntries = Object.entries(currencyTotals)
 
+  const breakdownEntries = useMemo<Array<[string, number]>>(() => {
+    const currencies = new Set<string>([localCurrency, 'USD'])
+    Object.keys(currencyTotals).forEach(c => currencies.add(c))
+    return Array.from(currencies).map(c => [c, currencyTotals[c] ?? 0])
+  }, [currencyTotals, localCurrency])
+
   const grandTotalLocal = useMemo(() => {
     const local = filteredData.filter(e => e.currency === localCurrency).reduce((s, e) => s + e.amount, 0)
     const foreign = filteredData.filter(e => e.currency !== localCurrency).reduce((s, e) => s + (e.localCurrencyAmount ?? 0), 0)
@@ -236,40 +321,80 @@ export default function ExpensesScreen() {
     return { total: local + foreign, hasUnknown }
   }, [filteredData, localCurrency])
 
-  const localByCurrency = useMemo(() => {
-    const map = new Map<string, { total: number; hasUnknown: boolean }>()
-    for (const e of filteredData) {
-      if (e.currency === localCurrency) continue
-      if (!map.has(e.currency)) map.set(e.currency, { total: 0, hasUnknown: false })
-      const entry = map.get(e.currency)!
-      if (e.localCurrencyAmount != null) entry.total += e.localCurrencyAmount
-      else entry.hasUnknown = true
-    }
-    return map
-  }, [filteredData, localCurrency])
-
   const hasMultiCurrency = currencyEntries.length > 1
+
+  const dateTriggerLabel = useMemo(() => {
+    if (period === 'today') return 'Hoy'
+    if (period === 'custom') return `${formatDayLabel(customStart)} – ${formatDayLabel(customEnd)}`
+    if (period === 'week') {
+      if (periodOffset === 0) return 'Esta semana'
+      return `${formatDayLabel(startDate)} – ${formatDayLabel(endDate)}`
+    }
+    const d = new Date(startDate + 'T00:00:00')
+    const label = d.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' })
+    return label.charAt(0).toUpperCase() + label.slice(1)
+  }, [period, periodOffset, customStart, customEnd, startDate, endDate])
+
+  const totalSelectedCategories = useSuperCategories
+    ? selectedSuperCategoryIds.length + selectedOrphanCategoryIds.length
+    : selectedCategoryIds.length
+
+  const allCategoriesSelected = useSuperCategories
+    ? (superCategories.length + orphanCategories.length) > 0
+        && selectedSuperCategoryIds.length === superCategories.length
+        && selectedOrphanCategoryIds.length === orphanCategories.length
+    : categories.length > 0 && selectedCategoryIds.length === categories.length
+
+  const categoryFilterActive = totalSelectedCategories > 0 && !allCategoriesSelected
+
+  const categoryTriggerLabel = useMemo(() => {
+    if (totalSelectedCategories === 0 || allCategoriesSelected) return 'Todas las categorías'
+    if (totalSelectedCategories === 1) {
+      if (useSuperCategories) {
+        if (selectedSuperCategoryIds.length === 1) {
+          return superCategories.find(s => s.id === selectedSuperCategoryIds[0])?.name ?? 'Categorías'
+        }
+        return orphanCategories.find(c => c.id === selectedOrphanCategoryIds[0])?.name ?? 'Categorías'
+      }
+      return categories.find(c => c.id === selectedCategoryIds[0])?.name ?? 'Categorías'
+    }
+    return `${totalSelectedCategories} seleccionadas`
+  }, [totalSelectedCategories, allCategoriesSelected, useSuperCategories, selectedSuperCategoryIds, selectedOrphanCategoryIds, selectedCategoryIds, superCategories, orphanCategories, categories])
+
+  function clearCategorySelections() {
+    setSelectedCategoryIds([])
+    setSelectedSuperCategoryIds([])
+    setSelectedOrphanCategoryIds([])
+  }
 
   return (
     <LinearGradient
-      colors={['#111827', '#1f2937', '#000000']}
+      colors={['#000614', '#071734']}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={styles.container}
     >
     <View style={[styles.safeArea, { paddingTop: insets.top }]}>
-      <View style={styles.flex}>
+      <View style={[styles.flex, { paddingBottom: 84 }]}>
       <SectionList
         sections={sections}
         keyExtractor={item => String(item.id)}
-        renderItem={({ item }) => (
-          <ExpenseItem
-            item={item}
-            localCurrency={localCurrency}
-            onDelete={refetch}
-            onEdit={() => setEditingExpense(item)}
-          />
-        )}
+        renderItem={({ item, index, section }) => {
+          const total = section.data.length
+          const position: CardPosition =
+            total === 1 ? 'only' :
+            index === 0 ? 'first' :
+            index === total - 1 ? 'last' : 'middle'
+          return (
+            <ExpenseItem
+              item={item}
+              localCurrency={localCurrency}
+              onDelete={refetch}
+              onEdit={() => setEditingExpense(item)}
+              position={position}
+            />
+          )
+        }}
         renderSectionHeader={({ section: { title } }) =>
           title ? <Text style={styles.dayHeader}>{formatDayLabel(title)}</Text> : null
         }
@@ -278,42 +403,38 @@ export default function ExpensesScreen() {
         ItemSeparatorComponent={() => <View style={styles.itemSeparator} />}
         ListHeaderComponent={
           <View>
-            {/* Acciones */}
-            <View style={styles.header}>
-              <TouchableOpacity style={styles.headerBtn} onPress={() => setShowModal(true)}>
-                <Text style={styles.headerBtnText}>+ Nuevo gasto</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.headerBtnSecondary} onPress={() => setShowImportModal(true)}>
-                <Text style={styles.headerBtnSecondaryText}>📷 Importar foto</Text>
-              </TouchableOpacity>
-            </View>
-
-            {/* Filtros de período */}
-            <View style={styles.filterRow}>
-              {(['today', 'week', 'month', 'custom'] as Period[]).map(p => (
-                <TouchableOpacity
-                  key={p}
-                  style={[styles.filterBtn, period === p && styles.filterBtnActive]}
-                  onPress={() => {
-                    if (p === 'custom') {
-                      setShowPeriodModal(true)
-                    } else {
-                      setPeriod(p)
-                      setPeriodOffset(0)
-                      setSelectedCategoryIds([])
-                      setSelectedSuperCategoryIds([])
-                      setSelectedOrphanCategoryIds([])
-                    }
-                  }}
+            {/* Dropdowns: categoría + fecha */}
+            <View style={styles.dropdownRow}>
+              <TouchableOpacity
+                style={[styles.dropdownTrigger, categoryFilterActive && styles.dropdownTriggerActive]}
+                onPress={() => setShowCategoryDropdown(true)}
+                activeOpacity={0.7}
+              >
+                <GradientIcon name="pricetags-outline" size={16} />
+                <Text
+                  style={[styles.dropdownTriggerLabel, categoryFilterActive && styles.dropdownTriggerLabelActive]}
+                  numberOfLines={1}
                 >
-                  <Text style={[styles.filterText, period === p && styles.filterTextActive]}>
-                    {p === 'today' ? 'Hoy' : p === 'week' ? 'Semana' : p === 'month' ? 'Mes' : 'Periodo'}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+                  {categoryTriggerLabel}
+                </Text>
+                <Ionicons name="chevron-down" size={16} color={categoryFilterActive ? '#4ade80' : '#9ca3af'} />
+              </TouchableOpacity>
 
-            <PeriodNavigator period={period} offset={periodOffset} onChange={setPeriodOffset} />
+              <TouchableOpacity
+                style={[styles.dropdownTrigger, period !== 'month' && styles.dropdownTriggerActive]}
+                onPress={() => setShowDateDropdown(true)}
+                activeOpacity={0.7}
+              >
+                <GradientIcon name="calendar-outline" size={16} />
+                <Text
+                  style={[styles.dropdownTriggerLabel, period !== 'month' && styles.dropdownTriggerLabelActive]}
+                  numberOfLines={1}
+                >
+                  {dateTriggerLabel}
+                </Text>
+                <Ionicons name="chevron-down" size={16} color={period !== 'month' ? '#4ade80' : '#9ca3af'} />
+              </TouchableOpacity>
+            </View>
 
             {/* Estado: cargando */}
             {isLoading && data.length === 0 && (
@@ -338,165 +459,113 @@ export default function ExpensesScreen() {
 
             {/* Tarjeta resumen */}
             {!error && filteredData.length > 0 && (
-              <View style={styles.summaryCard}>
-                <Text style={styles.summaryDate}>{startDate} — {endDate}</Text>
-                {currencyEntries.length > 1 ? (
-                  <View style={styles.summaryTotalsRow}>
-                    {currencyEntries.map(([currency, total]) => (
-                      <View key={currency}>
-                        <Text style={styles.summaryAmount}>
+              <LinearGradient
+                colors={['#20458a', 'rgba(16,25,64,0.5)', 'rgba(13,20,44,0)', 'rgba(13,20,44,0)', 'rgba(41,24,67,0.5)', '#3a184c']}
+                locations={[0, 0.15, 0.30, 0.70, 0.95, 1]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.summaryCard}
+              >
+                <Text style={styles.summaryPeriodLabel}>Total de gastos</Text>
+
+                <View style={styles.summaryHeader}>
+                  <View style={styles.summaryAmountSvgWrap}>
+                    <Svg width="100%" height="100%">
+                      <Defs>
+                        <SvgLinearGradient id="amountGrad" x1="0" y1="0" x2="1" y2="1">
+                          <Stop offset="0" stopColor="#60a5fa" />
+                          <Stop offset="0.6" stopColor="#a78bfa" />
+                          <Stop offset="1" stopColor="#a78bfa" />
+                        </SvgLinearGradient>
+                      </Defs>
+                      <SvgText
+                        fontSize="34"
+                        fontWeight="700"
+                        x="0"
+                        y="36"
+                      >
+                        <TSpan fill="#60a5fa">{currencySymbol(localCurrency)}</TSpan>
+                        <TSpan fill="url(#amountGrad)">{grandTotalLocal.total.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{grandTotalLocal.hasUnknown ? ' ~' : ''}</TSpan>
+                      </SvgText>
+                    </Svg>
+                  </View>
+                  <View style={styles.summaryWalletCircle}>
+                    <GradientIcon name="wallet-outline" size={42} />
+                  </View>
+                </View>
+
+                <View style={styles.summarySeparator} />
+                <TouchableOpacity
+                  style={styles.summaryToggleRow}
+                  onPress={() => setSummaryExpanded(v => !v)}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.summaryToggleText}>Desglose por moneda</Text>
+                  <Ionicons
+                    name={summaryExpanded ? 'chevron-up' : 'chevron-down'}
+                    size={14}
+                    color="#9ca3af"
+                  />
+                </TouchableOpacity>
+                {summaryExpanded && (
+                  <View style={styles.summaryBreakdown}>
+                    {breakdownEntries.map(([currency, total]) => (
+                      <View key={currency} style={styles.summaryRow}>
+                        <Text style={styles.summaryRowLabel}>Total {currency}</Text>
+                        <Text style={styles.summaryRowValue}>
                           {currencySymbol(currency)}{total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
                         </Text>
-                        <Text style={styles.summaryCurrencyLabel}>{currency}</Text>
                       </View>
                     ))}
                   </View>
-                ) : currencyEntries.length === 1 ? (
-                  <Text style={styles.summaryAmountLarge}>
-                    {currencySymbol(currencyEntries[0][0])}{currencyEntries[0][1].toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-                  </Text>
-                ) : null}
-                <Text style={styles.summaryPeriodLabel}>Total del período</Text>
-                {hasMultiCurrency && (
-                  <View style={styles.summaryBreakdown}>
-                    {currencyEntries.map(([currency, total]) => {
-                      const localEquiv = localByCurrency.get(currency)
-                      return (
-                        <View key={currency} style={styles.summaryRow}>
-                          <Text style={styles.summaryRowLabel}>Total {currency}</Text>
-                          <Text style={styles.summaryRowValue}>
-                            {localEquiv ? `(${currencySymbol(localCurrency)}${localEquiv.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}${localEquiv.hasUnknown ? ' ~' : ''}) ` : ''}
-                            {currencySymbol(currency)}{total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-                          </Text>
-                        </View>
-                      )
-                    })}
-                    <View style={[styles.summaryRow, styles.summaryGrandTotalRow]}>
-                      <Text style={styles.summaryGrandTotalLabel}>
-                        Gran total ({localCurrency}){grandTotalLocal.hasUnknown ? ' ~' : ''}
-                      </Text>
-                      <Text style={styles.summaryGrandTotalValue}>
-                        {currencySymbol(localCurrency)}{grandTotalLocal.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-                      </Text>
-                    </View>
-                  </View>
                 )}
-              </View>
-            )}
-
-            {/* Chips categorías */}
-            {!isLoading && !error && (categories.length > 0 || superCategories.length > 0) && (
-              <View>
-                {/* Checkbox row */}
-                <TouchableOpacity
-                  style={styles.checkboxRow}
-                  onPress={() => {
-                    setUseSuperCategories(v => !v)
-                    setSelectedCategoryIds([])
-                    setSelectedSuperCategoryIds([])
-                    setSelectedOrphanCategoryIds([])
-                  }}
-                  activeOpacity={0.7}
-                >
-                  <View style={[styles.checkbox, useSuperCategories && styles.checkboxChecked]}>
-                    {useSuperCategories && <Text style={styles.checkboxTick}>✓</Text>}
-                  </View>
-                  <Text style={styles.checkboxLabel}>Mostrar super categorías</Text>
-                </TouchableOpacity>
-
-                {/* Chips categorías normales */}
-                {!useSuperCategories && categories.length > 0 && (
-                  <View style={styles.categoryRow}>
-                    {categories.map(c => (
-                      <TouchableOpacity
-                        key={c.id}
-                        style={[styles.categoryChip,
-                          selectedCategoryIds.includes(c.id) && styles.categoryChipActive,
-                          selectedCategoryIds.includes(c.id) && { backgroundColor: c.color + '33', borderColor: c.color }]}
-                        onPress={() => setSelectedCategoryIds(ids => toggleId(ids, c.id))}
-                      >
-                        <CategoryIcon icon={c.icon} color={c.color} size={18} />
-                        <Text style={[styles.categoryChipText, selectedCategoryIds.includes(c.id) && { color: c.color }]}>
-                          {c.name}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                )}
-
-                {/* Chips supercategorías + huérfanas */}
-                {useSuperCategories && (superCategories.length > 0 || orphanCategories.length > 0) && (
-                  <View style={styles.categoryRow}>
-                    {/* Supercategorías */}
-                    {superCategories.map(s => (
-                      <TouchableOpacity
-                        key={`sc-${s.id}`}
-                        style={[styles.categoryChip,
-                          selectedSuperCategoryIds.includes(s.id) && styles.categoryChipActive,
-                          selectedSuperCategoryIds.includes(s.id) && { backgroundColor: s.color + '33', borderColor: s.color }]}
-                        onPress={() => setSelectedSuperCategoryIds(ids => toggleId(ids, s.id))}
-                      >
-                        <CategoryIcon icon={s.icon} color={s.color} size={18} />
-                        <Text style={[styles.categoryChipText, selectedSuperCategoryIds.includes(s.id) && { color: s.color }]}>
-                          {s.name}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-
-                    {/* Categorías huérfanas */}
-                    {orphanCategories.map(c => (
-                      <TouchableOpacity
-                        key={`cat-${c.id}`}
-                        style={[styles.categoryChip,
-                          selectedOrphanCategoryIds.includes(c.id) && styles.categoryChipActive,
-                          selectedOrphanCategoryIds.includes(c.id) && { backgroundColor: c.color + '33', borderColor: c.color }]}
-                        onPress={() => setSelectedOrphanCategoryIds(ids => toggleId(ids, c.id))}
-                      >
-                        <CategoryIcon icon={c.icon} color={c.color} size={18} />
-                        <Text style={[styles.categoryChipText, selectedOrphanCategoryIds.includes(c.id) && { color: c.color }]}>
-                          {c.name}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                )}
-              </View>
+              </LinearGradient>
             )}
 
             {/* Botones de sort */}
             <View style={styles.sortRow}>
+              <PeriodNavigator
+                period={period}
+                offset={periodOffset}
+                onChange={setPeriodOffset}
+                style={{ flex: 1, marginBottom: 0, paddingVertical: 4 }}
+              />
               <TouchableOpacity
                 style={[styles.sortBtn, sortBy === 'date' && styles.sortBtnActive]}
                 onPress={() => handleSort('date')}
               >
-                <Text style={[styles.sortText, sortBy === 'date' && styles.sortTextActive]}>
-                  Fecha {sortBy === 'date' ? (sortDir === 'desc' ? '↓' : '↑') : '↕'}
-                </Text>
+                <GradientIcon name="calendar-outline" size={12} />
+                <Text style={[styles.sortText, sortBy === 'date' && styles.sortTextActive]}>Fecha</Text>
+                <Ionicons
+                  name={sortBy === 'date' ? (sortDir === 'desc' ? 'arrow-down' : 'arrow-up') : 'swap-vertical-outline'}
+                  size={12}
+                  color="#ffffff"
+                />
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.sortBtn, sortBy === 'amount' && styles.sortBtnActive]}
                 onPress={() => handleSort('amount')}
               >
-                <Text style={[styles.sortText, sortBy === 'amount' && styles.sortTextActive]}>
-                  Monto {sortBy === 'amount' ? (sortDir === 'desc' ? '↓' : '↑') : '↕'}
-                </Text>
+                <GradientIcon name="cash-outline" size={12} />
+                <Text style={[styles.sortText, sortBy === 'amount' && styles.sortTextActive]}>Monto</Text>
+                <Ionicons
+                  name={sortBy === 'amount' ? (sortDir === 'desc' ? 'arrow-down' : 'arrow-up') : 'swap-vertical-outline'}
+                  size={12}
+                  color="#ffffff"
+                />
               </TouchableOpacity>
             </View>
           </View>
         }
       />
-      <CreateExpenseModal
-        visible={showModal}
-        onClose={() => setShowModal(false)}
-        onSuccess={refetch}
-        localCurrency={localCurrency}
-      />
-      <ImportFromPhotoModal
-        visible={showImportModal}
-        onClose={() => setShowImportModal(false)}
-        onSuccess={refetch}
-        localCurrency={localCurrency}
-      />
+      {isLoading && data.length > 0 && (
+        <View style={styles.loadingOverlay} pointerEvents="none">
+          <View style={styles.loadingPill}>
+            <ActivityIndicator size="small" color="#4ade80" />
+            <Text style={styles.loadingPillText}>Actualizando…</Text>
+          </View>
+        </View>
+      )}
       {editingExpense && (
         <EditExpenseModal
           visible={true}
@@ -506,6 +575,132 @@ export default function ExpensesScreen() {
           onSuccess={() => { setEditingExpense(null); refetch() }}
         />
       )}
+
+      {/* Bottom sheet: filtro de categorías */}
+      <Modal
+        visible={showCategoryDropdown}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setShowCategoryDropdown(false)}
+      >
+        <Pressable style={styles.sheetBackdrop} onPress={() => setShowCategoryDropdown(false)}>
+          <Pressable style={styles.sheet} onPress={e => e.stopPropagation()}>
+            <View style={styles.sheetHandle} />
+            <Text style={styles.sheetTitle}>Categorías</Text>
+
+            <TouchableOpacity
+              style={styles.checkboxRow}
+              onPress={() => {
+                setUseSuperCategories(v => !v)
+                clearCategorySelections()
+              }}
+              activeOpacity={0.7}
+            >
+              <View style={[styles.checkbox, useSuperCategories && styles.checkboxChecked]}>
+                {useSuperCategories && <Text style={styles.checkboxTick}>✓</Text>}
+              </View>
+              <Text style={styles.checkboxLabel}>Mostrar super categorías</Text>
+            </TouchableOpacity>
+
+            <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.categoryRow} showsVerticalScrollIndicator={false}>
+              {!useSuperCategories && categories.map(c => (
+                <TouchableOpacity
+                  key={c.id}
+                  style={[styles.categoryChip,
+                    selectedCategoryIds.includes(c.id) && styles.categoryChipActive,
+                    selectedCategoryIds.includes(c.id) && { backgroundColor: c.color + '33', borderColor: c.color }]}
+                  onPress={() => setSelectedCategoryIds(ids => toggleId(ids, c.id))}
+                >
+                  <CategoryIcon icon={c.icon} color={c.color} size={18} />
+                  <Text style={[styles.categoryChipText, selectedCategoryIds.includes(c.id) && { color: c.color }]}>
+                    {c.name}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+
+              {useSuperCategories && superCategories.map(s => (
+                <TouchableOpacity
+                  key={`sc-${s.id}`}
+                  style={[styles.categoryChip,
+                    selectedSuperCategoryIds.includes(s.id) && styles.categoryChipActive,
+                    selectedSuperCategoryIds.includes(s.id) && { backgroundColor: s.color + '33', borderColor: s.color }]}
+                  onPress={() => setSelectedSuperCategoryIds(ids => toggleId(ids, s.id))}
+                >
+                  <CategoryIcon icon={s.icon} color={s.color} size={18} />
+                  <Text style={[styles.categoryChipText, selectedSuperCategoryIds.includes(s.id) && { color: s.color }]}>
+                    {s.name}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+
+              {useSuperCategories && orphanCategories.map(c => (
+                <TouchableOpacity
+                  key={`cat-${c.id}`}
+                  style={[styles.categoryChip,
+                    selectedOrphanCategoryIds.includes(c.id) && styles.categoryChipActive,
+                    selectedOrphanCategoryIds.includes(c.id) && { backgroundColor: c.color + '33', borderColor: c.color }]}
+                  onPress={() => setSelectedOrphanCategoryIds(ids => toggleId(ids, c.id))}
+                >
+                  <CategoryIcon icon={c.icon} color={c.color} size={18} />
+                  <Text style={[styles.categoryChipText, selectedOrphanCategoryIds.includes(c.id) && { color: c.color }]}>
+                    {c.name}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+
+            <View style={styles.sheetFooter}>
+              <TouchableOpacity style={styles.sheetSecondaryBtn} onPress={clearCategorySelections}>
+                <Text style={styles.sheetSecondaryText}>Limpiar</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.sheetPrimaryBtn} onPress={() => setShowCategoryDropdown(false)}>
+                <Text style={styles.sheetPrimaryText}>Listo</Text>
+              </TouchableOpacity>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* Bottom sheet: filtro de fecha */}
+      <Modal
+        visible={showDateDropdown}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setShowDateDropdown(false)}
+      >
+        <Pressable style={styles.sheetBackdrop} onPress={() => setShowDateDropdown(false)}>
+          <Pressable style={styles.sheet} onPress={e => e.stopPropagation()}>
+            <View style={styles.sheetHandle} />
+            <Text style={styles.sheetTitle}>Período</Text>
+
+            {(['today', 'week', 'month', 'custom'] as Period[]).map(p => {
+              const label = p === 'today' ? 'Hoy' : p === 'week' ? 'Semana' : p === 'month' ? 'Mes' : 'Periodo'
+              const active = period === p
+              return (
+                <TouchableOpacity
+                  key={p}
+                  style={[styles.dateOption, active && styles.dateOptionActive]}
+                  onPress={() => {
+                    setShowDateDropdown(false)
+                    if (p === 'custom') {
+                      setShowPeriodModal(true)
+                    } else {
+                      setPeriod(p)
+                      setPeriodOffset(0)
+                      clearCategorySelections()
+                    }
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <Text style={[styles.dateOptionText, active && styles.dateOptionTextActive]}>{label}</Text>
+                  {active && <Ionicons name="checkmark" size={18} color="#4ade80" />}
+                </TouchableOpacity>
+              )
+            })}
+          </Pressable>
+        </Pressable>
+      </Modal>
+
       <Modal
         visible={showPeriodModal}
         animationType="slide"
@@ -595,39 +790,149 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
-  header: { flexDirection: 'row', gap: 8, paddingTop: 8, paddingBottom: 4 },
-  headerBtn: { flex: 1, paddingVertical: 10, borderRadius: 8, backgroundColor: '#16a34a', alignItems: 'center' },
-  headerBtnText: { color: '#ffffff', fontWeight: '600', fontSize: 14 },
-  headerBtnSecondary: { flex: 1, paddingVertical: 10, borderRadius: 8, backgroundColor: '#1f2937', borderWidth: 1, borderColor: '#374151', alignItems: 'center' },
-  headerBtnSecondaryText: { color: '#9ca3af', fontWeight: '600', fontSize: 14 },
-  filterRow: {
+  dropdownRow: {
     flexDirection: 'row',
     paddingVertical: 12,
     gap: 8,
   },
-  filterBtn: {
+  dropdownTrigger: {
     flex: 1,
-    paddingVertical: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     borderRadius: 8,
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: '#374151',
+    gap: 8,
+  },
+  dropdownTriggerActive: {
+    borderColor: '#16a34a',
+  },
+  dropdownTriggerLabel: {
+    color: '#e5e7eb',
+    fontSize: 9,
+    fontWeight: '500',
+    flex: 1,
+  },
+  dropdownTriggerLabelActive: {
+    color: '#4ade80',
+  },
+  sheetBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'flex-end',
+  },
+  sheet: {
     backgroundColor: '#1f2937',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 24,
+    maxHeight: '85%',
+  },
+  sheetHandle: {
+    alignSelf: 'center',
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#4b5563',
+    marginBottom: 12,
+  },
+  sheetTitle: {
+    color: '#f9fafb',
+    fontSize: 17,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginBottom: 12,
+  },
+  sheetScroll: {
+    maxHeight: 320,
+  },
+  sheetFooter: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 16,
+  },
+  sheetSecondaryBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 8,
+    backgroundColor: '#374151',
     alignItems: 'center',
   },
-  filterBtnActive: {
+  sheetSecondaryText: {
+    color: '#d1d5db',
+    fontWeight: '600',
+  },
+  sheetPrimaryBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 8,
     backgroundColor: '#16a34a',
+    alignItems: 'center',
   },
-  filterText: {
-    color: '#9ca3af',
-    fontWeight: '500',
-    fontSize: 14,
-  },
-  filterTextActive: {
+  sheetPrimaryText: {
     color: '#ffffff',
+    fontWeight: '600',
+  },
+  dateOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#374151',
+    backgroundColor: '#111827',
+    marginBottom: 8,
+  },
+  dateOptionActive: {
+    borderColor: '#16a34a',
+    backgroundColor: '#16a34a22',
+  },
+  dateOptionText: {
+    color: '#e5e7eb',
+    fontSize: 15,
+    fontWeight: '500',
+  },
+  dateOptionTextActive: {
+    color: '#4ade80',
   },
   centeredHeader: {
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 48,
   },
+  loadingOverlay: {
+    position: 'absolute',
+    top: 8,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    zIndex: 10,
+  },
+  loadingPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    backgroundColor: 'rgba(7,23,52,0.95)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.12)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.4,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  loadingPillText: { color: '#cbd5e1', fontSize: 13, fontWeight: '600' },
   errorText: {
     color: '#f87171',
     fontSize: 14,
@@ -643,98 +948,152 @@ const styles = StyleSheet.create({
   },
   dayHeader: {
     color: '#6b7280',
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '500',
     letterSpacing: 0.8,
-    marginBottom: 8,
+    marginBottom: 0,
     marginTop: 4,
   },
   sectionSeparator: { height: 16 },
-  itemSeparator: { height: 8 },
+  itemSeparator: { height: 0 },
   summaryCard: {
-    backgroundColor: '#1f2937',
-    borderWidth: 1,
-    borderColor: '#374151',
     borderRadius: 12,
     padding: 16,
     marginBottom: 8,
+    borderWidth: 1,
+    borderColor: '#3730a366',
+    overflow: 'hidden',
   },
-  summaryDate: { color: '#9ca3af', fontSize: 12, marginBottom: 4 },
-  summaryAmount: { color: '#4ade80', fontSize: 28, fontWeight: '700' },
-  summaryAmountLarge: { color: '#4ade80', fontSize: 36, fontWeight: '700', marginTop: 2 },
-  summaryTotalsRow: { flexDirection: 'row', gap: 20, marginTop: 2 },
-  summaryCurrencyLabel: { color: '#6b7280', fontSize: 11, marginTop: 2 },
-  summaryPeriodLabel: { color: '#9ca3af', fontSize: 12, marginTop: 4 },
-  summaryBreakdown: {
-    marginTop: 10,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: '#374151',
-    gap: 4,
+  summaryHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    marginTop: 2,
   },
-  summaryRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  summaryRowLabel: { color: '#9ca3af', fontSize: 13 },
-  summaryRowValue: { color: '#e5e7eb', fontSize: 13 },
-  summaryGrandTotalRow: { paddingTop: 4 },
-  summaryGrandTotalLabel: { color: '#d1d5db', fontSize: 13, fontWeight: '600' },
-  summaryGrandTotalValue: { color: '#4ade80', fontSize: 13, fontWeight: '600' },
-  card: {
-    backgroundColor: '#1f2937',
-    borderRadius: 10,
+  summaryAmountLarge: { color: '#60a5fa', fontSize: 30, fontWeight: '700' },
+  summaryAmountSvgWrap: { flex: 1, height: 44 },
+  summaryChevronCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#111827',
     borderWidth: 1,
     borderColor: '#374151',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  summaryWalletCircle: {
+    position: 'absolute',
+    right: 0,
+    top: '50%',
+    marginTop: -39,
+    width: 78,
+    height: 78,
+    borderRadius: 39,
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: '#a78bfa55',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  summaryPeriodLabel: { color: '#9ca3af', fontSize: 12, marginBottom: 4 },
+  summaryBreakdown: {
+    marginTop: 8,
+    gap: 4,
+  },
+  summarySeparator: {
+    height: 1,
+    width: '50%',
+    backgroundColor: '#3730a366',
+    marginTop: 12,
+    marginBottom: 8,
+  },
+  summaryToggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 4,
+    width: '50%',
+  },
+  summaryToggleText: {
+    color: '#9ca3af',
+    fontSize: 11,
+    fontWeight: '500',
+  },
+  summaryRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  summaryRowLabel: { color: '#dbeafe', fontSize: 13 },
+  summaryRowValue: { color: '#ffffff', fontSize: 13 },
+  card: {
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.10)',
     padding: 16,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+    overflow: 'hidden',
   },
-  leftCol: {
+  middleCol: {
     flex: 1,
     gap: 4,
   },
   rightCol: {
-    alignItems: 'flex-end',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     flexShrink: 0,
   },
   description: {
     color: '#f9fafb',
-    fontSize: 15,
+    fontSize: 13,
     fontWeight: '500',
   },
   detail: {
     color: '#9ca3af',
-    fontSize: 13,
+    fontSize: 12,
   },
-  badge: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 2,
-  },
-  badgeDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    marginRight: 4,
-    flexShrink: 0,
-  },
-  badgeText: {
-    fontSize: 11,
+  categoryName: {
+    fontSize: 12,
     fontWeight: '500',
   },
   amount: {
-    color: '#4ade80',
-    fontSize: 18,
+    color: '#ffffff',
+    fontSize: 14,
     fontWeight: '700',
     textAlign: 'right',
   },
-  conversion: {
-    color: '#6b7280',
-    fontSize: 11,
-    fontWeight: '400',
+  actionInfoBox: {
+    backgroundColor: '#111827',
+    borderRadius: 10,
+    padding: 12,
+    gap: 8,
+    marginBottom: 16,
+  },
+  actionInfoRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 12,
+  },
+  actionInfoLabel: { color: '#9ca3af', fontSize: 13 },
+  actionInfoValue: { color: '#e5e7eb', fontSize: 13, fontWeight: '500', flexShrink: 1, textAlign: 'right' },
+  actionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    backgroundColor: '#111827',
+    borderWidth: 1,
+    borderColor: '#374151',
+    marginBottom: 8,
+  },
+  actionBtnText: { color: '#e5e7eb', fontSize: 15, fontWeight: '500' },
+  actionBtnDanger: {
+    borderColor: '#7f1d1d',
+    backgroundColor: '#7f1d1d22',
   },
   categoryRow: {
     flexDirection: 'row',
@@ -789,10 +1148,13 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   sortBtn: {
-    paddingVertical: 6,
-    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingVertical: 5,
+    paddingHorizontal: 12,
     borderRadius: 8,
-    backgroundColor: '#1f2937',
+    backgroundColor: 'transparent',
     borderWidth: 1,
     borderColor: '#374151',
   },
@@ -800,12 +1162,12 @@ const styles = StyleSheet.create({
     borderColor: '#16a34a',
   },
   sortText: {
-    color: '#9ca3af',
-    fontSize: 13,
+    color: '#ffffff',
+    fontSize: 11,
     fontWeight: '500',
   },
   sortTextActive: {
-    color: '#4ade80',
+    color: '#ffffff',
   },
   periodOverlay: {
     flex: 1,
@@ -860,26 +1222,4 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontWeight: '600',
   },
-  deleteArea: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: 6,
-    marginBottom: 4,
-  },
-  cancelBtn: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: '#374151',
-  },
-  cancelBtnText: { color: '#9ca3af', fontSize: 12 },
-  confirmBtn: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-    backgroundColor: '#dc2626',
-  },
-  confirmBtnText: { color: '#fff', fontSize: 12, fontWeight: '600' },
 })

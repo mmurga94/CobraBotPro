@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { expenseCategoriesApi } from '../api/expenseCategoriesApi'
+import { notifyCategoriesChanged } from '../categoriesStore'
 
 export function useDeleteCategory() {
   const [isDeleting, setIsDeleting] = useState(false)
@@ -8,6 +9,7 @@ export function useDeleteCategory() {
     setIsDeleting(true)
     try {
       await expenseCategoriesApi.deleteCategory(id)
+      notifyCategoriesChanged()
       onSuccess?.()
     } catch {
       setIsDeleting(false)
