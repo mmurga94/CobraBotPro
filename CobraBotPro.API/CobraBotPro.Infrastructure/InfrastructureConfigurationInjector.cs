@@ -82,7 +82,7 @@ public static class InfrastructureConfigurationInjector
             ?? throw new InvalidOperationException("Se requiere la clave API de OpenAI");
 
             var kernelBuilder = Kernel.CreateBuilder();
-            kernelBuilder.AddOpenAIChatCompletion(LLMModels.gpt5_nano, apiKey);
+            kernelBuilder.AddOpenAIChatCompletion(LLMModels.Gpt4_1Nano, apiKey);
 
             var debtorPlugin = KernelPluginFactory.CreateFromType<DebtorTools>(
                              serviceProvider: sp);

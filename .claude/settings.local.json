@@ -47,7 +47,8 @@
       "WebFetch(domain:docs.expo.dev)",
       "Bash(file *)",
       "WebFetch(domain:cobrabotpro.com)",
-      "WebFetch(domain:gentle-dune-059a33910.7.azurestaticapps.net)"
+      "WebFetch(domain:gentle-dune-059a33910.7.azurestaticapps.net)",
+      "Bash(awk NR>=20 && NR<=45 {printf \"%d\\\\t%s\\\\n\", NR, $0} *)"
     ],
     "deny": []
   }
