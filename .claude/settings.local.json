@@ -48,7 +48,15 @@
       "Bash(file *)",
       "WebFetch(domain:cobrabotpro.com)",
       "WebFetch(domain:gentle-dune-059a33910.7.azurestaticapps.net)",
-      "Bash(awk NR>=20 && NR<=45 {printf \"%d\\\\t%s\\\\n\", NR, $0} *)"
+      "Bash(awk NR>=20 && NR<=45 {printf \"%d\\\\t%s\\\\n\", NR, $0} *)",
+      "Bash(awk NR>=98 && NR<=260 {printf \"%d\\\\t%s\\\\n\", NR, $0} *)",
+      "Bash(awk NR>=1 && NR<=80 {printf \"%d\\\\t%s\\\\n\", NR, $0} *)",
+      "Bash(awk NR>=12 && NR<=80 {printf \"%d\\\\t%s\\\\n\", NR, $0} *)",
+      "Bash(awk 'NR>=180 && NR<=400 {printf \"%d\\\\t%s\\\\n\", NR, $0}' 'app/\\(tabs\\)/two.tsx')",
+      "Bash(awk 'NR>=180 {printf \"%d: %s\\\\n\", NR, $0}' 'app/\\(tabs\\)/two.tsx')",
+      "Bash(grep -n \"key=\" 'app/\\(tabs\\)/two.tsx')",
+      "Read(//tmp/**)",
+      "Bash(grep -n \"byCat\\\\|superOf\\\\|displayTotals\\\\|segmentData\\\\|\\\\.map\\(\" 'app/\\(tabs\\)/two.tsx')"
     ],
     "deny": []
   }

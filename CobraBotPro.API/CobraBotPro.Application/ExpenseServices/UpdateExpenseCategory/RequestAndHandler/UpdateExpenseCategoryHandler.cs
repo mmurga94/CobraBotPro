@@ -21,12 +21,15 @@ public class UpdateExpenseCategoryHandler(
         if (category is null)
             return CommandResponse.Failure<Unit>("Categoría no encontrada", ErrorType.NotFound);
 
+        var allCats = await categoryRepository.GetByUserAsync();
+        if (allCats.Any(c => c.Id != request.Id && c.Name.Trim().Equals(request.Name.Trim(), StringComparison.OrdinalIgnoreCase)))
+            return CommandResponse.Failure<Unit>("Ya existe una categoría con ese nombre.", ErrorType.BadRequest);
+
         string finalColor;
         string finalIcon;
 
         if (request.UseAi && request.AvailableIcons is { Count: > 0 })
         {
-            var allCats = await categoryRepository.GetByUserAsync();
             var allSuperCats = await superCategoryRepository.GetByUserAsync();
             var existingColors = allCats.Select(c => c.Color)
                 .Concat(allSuperCats.Select(s => s.Color))

@@ -1,4 +1,5 @@
 using CobraBotPro.Application.Common;
+using CobraBotPro.Application.Enums;
 using CobraBotPro.Application.ExpenseServices.CreateExpenseCategory.Models;
 using CobraBotPro.Application.Services;
 using CobraBotPro.Domain.Entities;
@@ -18,6 +19,10 @@ public class CreateExpenseCategoryHandler(
     {
         var existingCategories = await categoryRepository.GetByUserAsync();
         var existingSuperCategories = await superCategoryRepository.GetByUserAsync();
+
+        if (existingCategories.Any(c => c.Name.Trim().Equals(request.Name.Trim(), StringComparison.OrdinalIgnoreCase)))
+            return CommandResponse.Failure<CreateExpenseCategoryResponse>(
+                "Ya existe una categoría con ese nombre.", ErrorType.BadRequest);
 
         var existingColors = existingCategories.Select(c => c.Color)
             .Concat(existingSuperCategories.Select(s => s.Color))

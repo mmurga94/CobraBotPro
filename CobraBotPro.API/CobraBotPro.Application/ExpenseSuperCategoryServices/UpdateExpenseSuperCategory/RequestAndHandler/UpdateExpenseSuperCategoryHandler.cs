@@ -21,12 +21,15 @@ public class UpdateExpenseSuperCategoryHandler(
         if (superCategory is null)
             return CommandResponse.Failure<Unit>("Super categoría no encontrada", ErrorType.NotFound);
 
+        var allSuperCats = await superCategoryRepository.GetByUserAsync();
+        if (allSuperCats.Any(s => s.Id != request.Id && s.Name.Trim().Equals(request.Name.Trim(), StringComparison.OrdinalIgnoreCase)))
+            return CommandResponse.Failure<Unit>("Ya existe una super categoría con ese nombre.", ErrorType.BadRequest);
+
         string finalColor;
         string finalIcon;
 
         if (request.UseAi && request.AvailableIcons is { Count: > 0 })
         {
-            var allSuperCats = await superCategoryRepository.GetByUserAsync();
             var allCats = await categoryRepository.GetByUserAsync();
             var existingColors = allSuperCats.Select(s => s.Color)
                 .Concat(allCats.Select(c => c.Color))
