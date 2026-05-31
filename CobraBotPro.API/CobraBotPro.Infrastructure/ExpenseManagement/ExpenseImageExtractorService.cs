@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using CobraBotPro.Application.Services;
 using CobraBotPro.Infrastructure.AgentManagement;
@@ -20,6 +21,12 @@ internal class ExpenseImageExtractorService(
 
         ChatClient chatClient = client.GetChatClient(LLMModels.Gpt4_1Mini);
 
+        string timeZoneId = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
+            ? "SA Pacific Standard Time"
+            : "America/Lima";
+        TimeZoneInfo peruZone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+        DateTime today = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, peruZone);
+
         var messages = new List<ChatMessage>
         {
             ChatMessage.CreateSystemMessage($$"""
@@ -32,7 +39,10 @@ internal class ExpenseImageExtractorService(
                 Para cualquier otro símbolo "$" sin contexto claro de dólar americano, usa "{{localCurrency}}".
                 Si ves el símbolo propio de {{localCurrency}} (S/ para PEN, R$ para BRL, etc.), usa "{{localCurrency}}".
                 Si no puedes determinar la moneda, usa "{{localCurrency}}".
-                Si el año no aparece en la imagen, usa {{DateTime.Now.Year}}.
+                La fecha de hoy es {{today:yyyy-MM-dd}}.
+                Si la imagen muestra "Hoy", usa la fecha de hoy.
+                Si muestra "Ayer", usa el día anterior a hoy.
+                Si solo aparece día y mes sin año, usa el año de hoy.
                 Si no hay movimientos claros, devuelve un array vacío: []
                 """),
             ChatMessage.CreateUserMessage(
