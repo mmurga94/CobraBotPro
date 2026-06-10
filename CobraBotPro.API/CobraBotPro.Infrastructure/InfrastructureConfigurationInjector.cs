@@ -7,6 +7,7 @@ using CobraBotPro.Infrastructure.AgentManagement.Interfaces;
 using CobraBotPro.Infrastructure.AgentManagement.Tools;
 using CobraBotPro.Infrastructure.AudioManagement;
 using CobraBotPro.Infrastructure.DebtorManagement;
+using CobraBotPro.Infrastructure.ExperimentManagement;
 using CobraBotPro.Infrastructure.PaymentManagement;
 using CobraBotPro.Infrastructure.Services;
 using CobraBotPro.Infrastructure.SubscriptionManagement;
@@ -42,6 +43,7 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<IExpenseCategoryRepository, ExpenseCategoryRepository>();
         services.AddScoped<IExpenseTagRepository, ExpenseTagRepository>();
         services.AddScoped<IExpenseSuperCategoryRepository, ExpenseSuperCategoryRepository>();
+        services.AddScoped<IOnboardingExperimentRepository, OnboardingExperimentRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IAgentService, AgentService>();
         services.AddScoped<ISubscriptionService, SubscriptionService>();

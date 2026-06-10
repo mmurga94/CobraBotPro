@@ -1,0 +1,8 @@
+using CobraBotPro.Application.ExperimentServices.GetOnboardingExperimentResults.Models;
+using MediatR;
+
+namespace CobraBotPro.Application.ExperimentServices.GetOnboardingExperimentResults.RequestAndHandler;
+
+public class GetOnboardingExperimentResultsRequest : IRequest<OnboardingExperimentResultsResponse>
+{
+}

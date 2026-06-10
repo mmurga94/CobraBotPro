@@ -33,6 +33,8 @@ public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options
 
     public DbSet<ExpenseSuperCategory> ExpenseSuperCategories { get; set; }
 
+    public DbSet<OnboardingExperimentStat> OnboardingExperimentStats { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CobraBotProDbContext).Assembly);

@@ -248,6 +248,53 @@ namespace CobraBotPro.Infrastructure.Migrations
                     b.ToTable("ExpenseTags", (string)null);
                 });
 
+            modelBuilder.Entity("CobraBotPro.Domain.Entities.OnboardingExperimentStat", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Converted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
+                    b.Property<string>("Variant")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<int>("Viewed")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Variant")
+                        .IsUnique();
+
+                    b.ToTable("OnboardingExperimentStats", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Converted = 0,
+                            Variant = "a",
+                            Viewed = 0
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Converted = 0,
+                            Variant = "b",
+                            Viewed = 0
+                        });
+                });
+
             modelBuilder.Entity("CobraBotPro.Domain.Entities.Payment", b =>
                 {
                     b.Property<int>("Id")
