@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { AppState } from 'react-native';
 import Purchases from 'react-native-purchases';
 import { useAuth } from '@/features/auth/AuthContext';
+import { setPaymentRequiredHandler } from '@/lib/apiClient';
 import { useSubscriptionSync } from './hooks/useSubscriptionSync';
 
 type SubscriptionContextValue = {
@@ -9,6 +10,10 @@ type SubscriptionContextValue = {
   firstSyncDone: boolean;
   refresh: () => Promise<boolean | null>;
 };
+
+// Debe coincidir con el identifier del entitlement en RevenueCat y en el backend
+// (appsettings → RevenueCat:EntitlementIdentifier).
+const PREMIUM_ENTITLEMENT_ID = 'Mis Gastos Diarios Premium';
 
 const SubscriptionContext = createContext<SubscriptionContextValue | null>(null);
 
@@ -48,13 +53,28 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
     let cancelled = false;
 
     (async () => {
+      let sdkHasEntitlement = false;
       try {
-        await Purchases.logIn(userId);
+        const { customerInfo } = await Purchases.logIn(userId);
+        sdkHasEntitlement = customerInfo.entitlements.active[PREMIUM_ENTITLEMENT_ID] !== undefined;
       } catch (e) {
         console.warn('[subscription] Purchases.logIn failed', e);
       }
       if (cancelled) return;
-      const res = await sync({ force: true });
+
+      let res = await sync({ force: true });
+
+      // Caso "compra anónima → signup": RevenueCat (cliente) ya reconoce la suscripción,
+      // pero el backend puede tardar un instante en reflejarla al consultar /subscribers/{userId}.
+      // Reintentamos para no dejar al usuario varado en el paywall ya logueado. Si el SDK NO
+      // reconoce el entitlement, no reintentamos (login normal sin suscripción → paywall rápido).
+      let attempts = 0;
+      while (sdkHasEntitlement && !res?.isActive && attempts < 4 && !cancelled) {
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        res = await sync({ force: true });
+        attempts++;
+      }
+
       if (cancelled) return;
       setIsActive(res?.isActive ?? false);
       setFirstSyncDone(true);
@@ -62,6 +82,13 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
 
     return () => { cancelled = true; };
   }, [session?.user?.id, sync]);
+
+  // Un 402 del backend significa "sin suscripción activa": marcamos inactivo para que el
+  // guard de _layout redirija al paywall.
+  useEffect(() => {
+    setPaymentRequiredHandler(() => setIsActive(false));
+    return () => setPaymentRequiredHandler(null);
+  }, []);
 
   useEffect(() => {
     if (!session?.user?.id) return;

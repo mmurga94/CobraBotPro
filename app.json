@@ -15,16 +15,16 @@
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "com.mmvapps.misgastosdiarios",
-      "buildNumber": "4",
+      "buildNumber": "10",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
       "package": "com.mmvapps.misgastosdiarios",
-      "versionCode": 9,
+      "versionCode": 20,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
@@ -45,6 +45,12 @@
         {
           "photosPermission": "Cerdito usa tus fotos para importar gastos desde imágenes de recibos.",
           "cameraPermission": "Cerdito usa la cámara para capturar recibos e importar gastos."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#16a34a"
         }
       ]
     ],

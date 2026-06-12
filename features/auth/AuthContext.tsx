@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
+import { router } from 'expo-router'
 import { supabase } from '@/lib/supabase'
 import { AuthContextType, AuthState, LoginCredentials } from './types'
 
@@ -6,9 +7,22 @@ const PASSWORD_RESET_URL = 'https://gentle-dune-059a33910.7.azurestaticapps.net/
 
 const AuthContext = createContext<AuthContextType | null>(null)
 
+function translateAuthError(message: string): string {
+  const m = message.toLowerCase()
+  if (m.includes('invalid login credentials')) return 'Correo o contraseña incorrectos'
+  if (m.includes('email not confirmed')) return 'Debes confirmar tu email antes de iniciar sesión'
+  if (m.includes('already registered') || m.includes('already been registered')) return 'Ya existe una cuenta con este correo'
+  if (m.includes('password should be at least')) return 'La contraseña debe tener al menos 6 caracteres'
+  if (m.includes('unable to validate email') || m.includes('invalid format')) return 'El correo no tiene un formato válido'
+  if (m.includes('rate limit')) return 'Demasiados intentos. Espera un momento e intenta de nuevo'
+  if (m.includes('network') || m.includes('failed to fetch')) return 'Error de conexión. Revisa tu internet e intenta de nuevo'
+  return message
+}
+
 const initialState: AuthState = {
   user: null,
   session: null,
+  initializing: true,
   loading: true,
   error: null,
 }
@@ -22,6 +36,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         ...prev,
         session,
         user: session?.user ?? null,
+        initializing: false,
         loading: false,
       }))
     })
@@ -43,7 +58,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setState(prev => ({
       ...prev,
       loading: false,
-      error: error ? error.message : null,
+      error: error ? translateAuthError(error.message) : null,
     }))
   }
 
@@ -53,7 +68,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setState(prev => ({
       ...prev,
       loading: false,
-      error: error ? error.message : null,
+      error: error ? translateAuthError(error.message) : null,
     }))
   }
 
@@ -61,6 +76,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setState(prev => ({ ...prev, loading: true }))
     await supabase.auth.signOut()
     setState({ ...initialState, loading: false })
+    router.replace('/onboarding')
   }
 
   function clearError() {

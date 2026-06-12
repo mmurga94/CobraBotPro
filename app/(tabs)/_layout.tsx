@@ -6,7 +6,7 @@ import { BlurView } from 'expo-blur';
 
 import DrawerMenu from '@/components/DrawerMenu';
 import { GradientIcon } from '@/components/GradientIcon';
-import { CreateExpenseModal } from '@/features/expenses/components/CreateExpenseModal';
+import { ExpenseFormModal } from '@/features/expenses/components/ExpenseFormModal';
 import { ImportFromPhotoModal } from '@/features/expenses/components/ImportFromPhotoModal';
 import { useUserSettings } from '@/features/settings/hooks/useUserSettings';
 
@@ -66,10 +66,11 @@ export default function TabLayout() {
             tabBarButton: () => (
               <Pressable
                 onPress={() => setImportOpen(true)}
-                style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 }}
+                style={({ pressed }) => [styles.addButtonWrapper, pressed && { opacity: 0.85 }]}
               >
-                <Ionicons name="add-circle-outline" size={20} color="#9ca3af" />
-                <Text style={{ fontSize: 11, color: '#9ca3af' }}>Agregar</Text>
+                <View style={styles.addButtonCircle}>
+                  <Ionicons name="add" size={30} color="#ffffff" />
+                </View>
               </Pressable>
             ),
           }}
@@ -77,14 +78,14 @@ export default function TabLayout() {
         <Tabs.Screen
           name="menu"
           options={{
-            title: 'Menú',
+            title: 'Configuración',
             tabBarButton: () => (
               <Pressable
                 onPress={() => setDrawerOpen(true)}
                 style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 }}
               >
-                <Ionicons name="menu-outline" size={20} color="#9ca3af" />
-                <Text style={{ fontSize: 11, color: '#9ca3af' }}>Menú</Text>
+                <Ionicons name="settings-outline" size={20} color="#9ca3af" />
+                <Text style={{ fontSize: 11, color: '#9ca3af' }}>Configuración</Text>
               </Pressable>
             ),
           }}
@@ -101,7 +102,7 @@ export default function TabLayout() {
           setTimeout(() => setCreateOpen(true), 300);
         }}
       />
-      <CreateExpenseModal
+      <ExpenseFormModal
         visible={createOpen}
         onClose={() => setCreateOpen(false)}
         onSuccess={() => {}}
@@ -127,5 +128,24 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     overflow: 'hidden',
     borderRadius: 32,
+  },
+  addButtonWrapper: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addButtonCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#0A84FF',
+    transform: [{ translateY: -8 }],
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    elevation: 6,
   },
 });

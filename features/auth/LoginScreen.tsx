@@ -111,13 +111,11 @@ export function LoginScreen({ initialMode = 'login' }: LoginScreenProps) {
           )}
         </TouchableOpacity>
 
-        <TouchableOpacity onPress={switchMode}>
-          <Text style={styles.switchText}>
-            {mode === 'login'
-              ? '¿No tienes cuenta? Crear cuenta'
-              : '¿Ya tienes cuenta? Iniciar sesión'}
-          </Text>
-        </TouchableOpacity>
+        {mode === 'signup' && (
+          <TouchableOpacity onPress={switchMode}>
+            <Text style={styles.switchText}>¿Ya tienes cuenta? Iniciar sesión</Text>
+          </TouchableOpacity>
+        )}
       </KeyboardAvoidingView>
 
       <ForgotPasswordModal

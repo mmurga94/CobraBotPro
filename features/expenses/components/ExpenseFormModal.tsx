@@ -14,8 +14,13 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useCreateExpense } from '../hooks/useCreateExpense'
+import { useUpdateExpense } from '../hooks/useUpdateExpense'
 import { useExpenseCategories } from '../hooks/useExpenseCategories'
-import { BulkCreateExpenseItem, CreateExpenseDto } from '../types'
+import { useExpenseSuperCategories } from '../hooks/useExpenseSuperCategories'
+import { useCreateCategory } from '../hooks/useCreateCategory'
+import { BulkCreateExpenseItem, CreateExpenseDto, Expense, UpdateExpenseDto } from '../types'
+import { ALL_IONICONS } from '../utils/allIonicons'
+import { CategoryModal } from './CategoryModal'
 import { ConfirmDialog } from './ConfirmDialog'
 import { ExpenseCardFields, ExpenseCardValue, cardStyles } from './ExpenseCardFields'
 
@@ -24,6 +29,8 @@ interface Props {
   onClose: () => void
   onSuccess: () => void
   localCurrency: string
+  /** Si se pasa, el modal funciona en modo edición sobre este gasto. */
+  expense?: Expense
 }
 
 function todayIso(): string {
@@ -40,14 +47,47 @@ function makeEmptyValue(localCurrency: string): ExpenseCardValue {
   return { description: '', amount: '', currency: localCurrency, date: todayIso(), categoryId: '', detail: '' }
 }
 
-export function CreateExpenseModal({ visible, onClose, onSuccess, localCurrency }: Props) {
+function makeValueFromExpense(e: Expense): ExpenseCardValue {
+  return {
+    description: e.description,
+    amount: String(e.amount),
+    currency: e.currency,
+    date: e.date.slice(0, 10),
+    categoryId: e.categoryId ? String(e.categoryId) : '',
+    detail: e.detail ?? '',
+  }
+}
+
+export function ExpenseFormModal({ visible, onClose, onSuccess, localCurrency, expense }: Props) {
+  const isEdit = !!expense
   const { categories } = useExpenseCategories()
-  const { createExpense, bulkCreate, isLoading, error } = useCreateExpense()
+  const { superCategories } = useExpenseSuperCategories()
+  const { createCategory, isLoading: isCreatingCat } = useCreateCategory()
+  const create = useCreateExpense()
+  const update = useUpdateExpense()
+
+  const isLoading = isEdit ? update.isLoading : create.isLoading
+  const error = isEdit ? update.error : create.error
 
   const [installments, setInstallments] = useState(false)
   const [numInstallments, setNumInstallments] = useState('3')
-  const [value, setValue] = useState<ExpenseCardValue>(() => makeEmptyValue(localCurrency))
+  const [value, setValue] = useState<ExpenseCardValue>(() =>
+    expense ? makeValueFromExpense(expense) : makeEmptyValue(localCurrency),
+  )
   const [confirmNoCategoryVisible, setConfirmNoCategoryVisible] = useState(false)
+  const [showCreateCat, setShowCreateCat] = useState(false)
+
+  async function handleCreateCategory(
+    name: string,
+    _color: string | null,
+    _icon: string | null,
+    superCategoryId: number | null,
+  ) {
+    await createCategory({ name, superCategoryId, availableIcons: ALL_IONICONS }, newId => {
+      setShowCreateCat(false)
+      if (newId != null) setValue(prev => ({ ...prev, categoryId: String(newId) })) // auto-selecciona la categoría recién creada
+    })
+  }
 
   function resetForm() {
     setInstallments(false)
@@ -70,16 +110,32 @@ export function CreateExpenseModal({ visible, onClose, onSuccess, localCurrency 
     const parsedAmount = parseFloat(value.amount)
     if (!value.description.trim() || isNaN(parsedAmount) || parsedAmount <= 0) return
 
-    const baseDto: CreateExpenseDto = {
-      amount: parsedAmount,
-      description: value.description.trim(),
-      date: new Date(value.date + 'T00:00:00').toISOString(),
-      currency: value.currency,
-      detail: value.detail.trim() || undefined,
-      categoryId: value.categoryId ? parseInt(value.categoryId) : undefined,
-    }
-
     try {
+      if (isEdit) {
+        const dto: UpdateExpenseDto = {
+          amount: parsedAmount,
+          description: value.description.trim(),
+          date: new Date(value.date + 'T00:00:00').toISOString(),
+          currency: value.currency,
+          detail: value.detail.trim() || undefined,
+          categoryId: value.categoryId ? parseInt(value.categoryId) : undefined,
+        }
+        await update.updateExpense(expense!.id, dto, () => {
+          onSuccess()
+          onClose()
+        })
+        return
+      }
+
+      const baseDto: CreateExpenseDto = {
+        amount: parsedAmount,
+        description: value.description.trim(),
+        date: new Date(value.date + 'T00:00:00').toISOString(),
+        currency: value.currency,
+        detail: value.detail.trim() || undefined,
+        categoryId: value.categoryId ? parseInt(value.categoryId) : undefined,
+      }
+
       if (installments) {
         const n = Math.max(1, Math.min(36, parseInt(numInstallments) || 1))
         const items: BulkCreateExpenseItem[] = Array.from({ length: n }, (_, i) => ({
@@ -87,9 +143,9 @@ export function CreateExpenseModal({ visible, onClose, onSuccess, localCurrency 
           description: `${value.description.trim()} ${i + 1}/${n}`,
           date: new Date(addMonths(value.date, i) + 'T00:00:00').toISOString(),
         }))
-        await bulkCreate(items)
+        await create.bulkCreate(items)
       } else {
-        await createExpense(baseDto)
+        await create.createExpense(baseDto)
       }
       resetForm()
       onSuccess()
@@ -108,7 +164,7 @@ export function CreateExpenseModal({ visible, onClose, onSuccess, localCurrency 
         >
           {/* Header */}
           <View style={styles.header}>
-            <Text style={styles.title}>Nuevo Gasto</Text>
+            <Text style={styles.title}>{isEdit ? 'Editar Gasto' : 'Nuevo Gasto'}</Text>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
               <Text style={styles.closeBtnText}>✕</Text>
             </TouchableOpacity>
@@ -124,34 +180,37 @@ export function CreateExpenseModal({ visible, onClose, onSuccess, localCurrency 
                 value={value}
                 onChange={(field, v) => setValue(prev => ({ ...prev, [field]: v }))}
                 onToggleCategory={catId => setValue(prev => ({ ...prev, categoryId: catId }))}
+                onCreateCategory={() => setShowCreateCat(true)}
                 categories={categories}
                 localCurrency={localCurrency}
                 fill={false}
                 belowAmount={
-                  <View style={styles.installmentsBlock}>
-                    <View style={styles.installmentsRow}>
-                      <Text style={styles.installmentsLabel}>Cuotas</Text>
-                      <Switch
-                        value={installments}
-                        onValueChange={setInstallments}
-                        trackColor={{ false: '#374151', true: '#a78bfa' }}
-                        thumbColor="#ffffff"
-                      />
-                    </View>
-                    {installments && (
-                      <View style={styles.installmentsInputRow}>
-                        <Text style={styles.installmentsHint}>N° de cuotas (1–36)</Text>
-                        <TextInput
-                          style={styles.installmentsInput}
-                          value={numInstallments}
-                          onChangeText={setNumInstallments}
-                          keyboardType="number-pad"
-                          maxLength={2}
-                          placeholderTextColor="#6b7280"
+                  isEdit ? undefined : (
+                    <View style={styles.installmentsBlock}>
+                      <View style={styles.installmentsRow}>
+                        <Text style={styles.installmentsLabel}>Cuotas</Text>
+                        <Switch
+                          value={installments}
+                          onValueChange={setInstallments}
+                          trackColor={{ false: '#374151', true: '#a78bfa' }}
+                          thumbColor="#ffffff"
                         />
                       </View>
-                    )}
-                  </View>
+                      {installments && (
+                        <View style={styles.installmentsInputRow}>
+                          <Text style={styles.installmentsHint}>N° de cuotas (1–36)</Text>
+                          <TextInput
+                            style={styles.installmentsInput}
+                            value={numInstallments}
+                            onChangeText={setNumInstallments}
+                            keyboardType="number-pad"
+                            maxLength={2}
+                            placeholderTextColor="#6b7280"
+                          />
+                        </View>
+                      )}
+                    </View>
+                  )
                 }
               />
             </View>
@@ -165,7 +224,7 @@ export function CreateExpenseModal({ visible, onClose, onSuccess, localCurrency 
             >
               {isLoading
                 ? <ActivityIndicator color="#ffffff" />
-                : <Text style={styles.submitBtnText}>Registrar Gasto</Text>
+                : <Text style={styles.submitBtnText}>{isEdit ? 'Guardar Cambios' : 'Registrar Gasto'}</Text>
               }
             </TouchableOpacity>
           </ScrollView>
@@ -180,6 +239,15 @@ export function CreateExpenseModal({ visible, onClose, onSuccess, localCurrency 
           message="Este gasto no tiene categoría asignada. ¿Querés guardarlo igual?"
           confirmLabel="Guardar igual"
           onConfirm={() => void persist()}
+        />
+
+        <CategoryModal
+          visible={showCreateCat}
+          superCategories={superCategories}
+          onClose={() => setShowCreateCat(false)}
+          onSave={handleCreateCategory}
+          isLoading={isCreatingCat}
+          takenColors={new Set(categories.map(c => c.color.toLowerCase()))}
         />
       </SafeAreaView>
     </Modal>

@@ -10,7 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -18,6 +18,21 @@ import Purchases, { PurchasesPackage } from 'react-native-purchases';
 import { useOfferings } from '@/features/subscriptions/hooks/useOfferings';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useSubscription } from '@/features/subscriptions/SubscriptionContext';
+import { onboardingStorage, OnboardingGoal } from '@/features/onboarding/onboardingStorage';
+import { reportConverted } from '@/features/onboarding/abExperiment';
+
+// Título del paywall según la meta elegida en el onboarding (corto y personalizado). Fallback
+// genérico si no hay meta (p. ej. usuario existente que no pasó por el onboarding).
+const PAYWALL_HEADLINE: Record<OnboardingGoal, string> = {
+  track: 'Cada mes, tus gastos claros sin que tengas que pensarlo.',
+  month: 'Que ningún fin de mes te vuelva a agarrar desprevenido.',
+  save: 'Mira crecer tu ahorro mes a mes, sin esfuerzo.',
+};
+const PAYWALL_HEADLINE_DEFAULT = 'Lleva el control de tus gastos diarios sin límites.';
+
+// Social proof: testimonio de usuario.
+const SOCIAL_PROOF_QUOTE = 'Por fin sé en qué se me iba el sueldo.';
+const SOCIAL_PROOF_AUTHOR = '— María G.';
 
 const FEATURES = [
   { icon: 'bar-chart', text: 'Registro ilimitado de gastos' },
@@ -33,6 +48,21 @@ function getPlanLabel(pkg: PurchasesPackage): string {
     case 'MONTHLY': return 'Mensual';
     case 'WEEKLY': return 'Semanal';
     default: return 'Plan';
+  }
+}
+
+// Devuelve la duración de la prueba gratuita del plan (p. ej. "14 días") leyendo el introPrice
+// de RevenueCat. Solo cuenta como prueba si el precio introductorio es 0.
+function getFreeTrialLabel(pkg: PurchasesPackage): string | null {
+  const intro = pkg.product.introPrice;
+  if (!intro || intro.price !== 0) return null;
+  const n = intro.periodNumberOfUnits;
+  switch (intro.periodUnit) {
+    case 'DAY': return `${n} ${n === 1 ? 'día' : 'días'}`;
+    case 'WEEK': return `${n * 7} días`;
+    case 'MONTH': return `${n} ${n === 1 ? 'mes' : 'meses'}`;
+    case 'YEAR': return `${n} ${n === 1 ? 'año' : 'años'}`;
+    default: return null;
   }
 }
 
@@ -53,6 +83,11 @@ export default function PaywallScreen() {
   const [selectedPackage, setSelectedPackage] = useState<PurchasesPackage | null>(null);
   const [purchasing, setPurchasing] = useState(false);
   const [restoring, setRestoring] = useState(false);
+  const [goal, setGoal] = useState<OnboardingGoal | null>(null);
+
+  useEffect(() => {
+    onboardingStorage.getGoal().then(setGoal);
+  }, []);
 
   const activePackage = selectedPackage ?? packages[0] ?? null;
 
@@ -61,6 +96,8 @@ export default function PaywallScreen() {
     setPurchasing(true);
     try {
       await Purchases.purchasePackage(activePackage);
+      // Conversión del A/B test del onboarding (best-effort, idempotente).
+      await reportConverted();
       if (session) {
         await refresh();
       } else {
@@ -99,6 +136,7 @@ export default function PaywallScreen() {
   }
 
   const isLoading = offeringsLoading || purchasing || restoring;
+  const activeTrial = activePackage ? getFreeTrialLabel(activePackage) : null;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -113,8 +151,16 @@ export default function PaywallScreen() {
             style={styles.logo}
             resizeMode="contain"
           />
-          <Text style={styles.title}>Controla, Ahorra, Logra</Text>
-          <Text style={styles.subtitle}>Lleva el control de tus gastos diarios sin límites</Text>
+          <Text style={styles.title}>{goal ? PAYWALL_HEADLINE[goal] : PAYWALL_HEADLINE_DEFAULT}</Text>
+          <View style={styles.socialProof}>
+            <View style={styles.starsRow}>
+              {[0, 1, 2, 3, 4].map((i) => (
+                <FontAwesome key={i} name="star" size={13} color="#facc15" />
+              ))}
+            </View>
+            <Text style={styles.socialProofQuote}>“{SOCIAL_PROOF_QUOTE}”</Text>
+            <Text style={styles.socialProofAuthor}>{SOCIAL_PROOF_AUTHOR}</Text>
+          </View>
         </LinearGradient>
 
         {/* Planes */}
@@ -125,6 +171,7 @@ export default function PaywallScreen() {
             {packages.map((pkg) => {
               const isSelected = activePackage?.identifier === pkg.identifier;
               const badge = getSavingsBadge(pkg, packages);
+              const trial = getFreeTrialLabel(pkg);
               const isAnnual = pkg.packageType === 'ANNUAL';
               return (
                 <TouchableOpacity
@@ -146,7 +193,16 @@ export default function PaywallScreen() {
                       {isSelected && <View style={styles.radioInner} />}
                     </View>
                   </View>
-                  <Text style={styles.planPrice}>{pkg.product.priceString}</Text>
+                  {trial && (
+                    <View style={styles.trialPill}>
+                      <FontAwesome name="gift" size={11} color="#052e16" />
+                      <Text style={styles.trialPillText}>{trial} DE PRUEBA</Text>
+                    </View>
+                  )}
+                  <Text style={styles.planPrice}>
+                    {pkg.product.priceString}
+                    {trial && <Text style={styles.planPriceAfter}>{'  '}después de la prueba</Text>}
+                  </Text>
                   <Text style={styles.planSubprice}>
                     {isAnnual ? `Solo ${pkg.product.pricePerMonthString}/mes` : 'Facturado mensualmente'}
                   </Text>
@@ -170,7 +226,7 @@ export default function PaywallScreen() {
         </View>
 
         {/* Espaciado para que el último item no quede tapado por el footer fijo */}
-        <View style={{ height: 16 }} />
+        <View style={{ height: 4 }} />
 
       </ScrollView>
 
@@ -184,22 +240,24 @@ export default function PaywallScreen() {
         >
           {purchasing
             ? <ActivityIndicator color="#fff" />
-            : <Text style={styles.ctaText}>Comenzar ahora</Text>}
+            : <Text style={styles.ctaText}>{activeTrial ? 'Comenzar prueba gratis' : 'Comenzar ahora'}</Text>}
         </TouchableOpacity>
 
-        <Text style={styles.ctaSubtext}>Cancela cuando quieras · Sin compromisos</Text>
+        <Text style={styles.ctaSubtext}>
+          {activeTrial
+            ? `${activeTrial} de prueba, luego se cobra · Cancela cuando quieras`
+            : 'Cancela cuando quieras · Sin compromisos'}
+        </Text>
 
         <View style={styles.footerLinks}>
-          {session ? (
-            <TouchableOpacity onPress={signOut} disabled={isLoading}>
-              <Text style={styles.logoutText}>Cerrar sesión</Text>
-            </TouchableOpacity>
-          ) : (
-            <TouchableOpacity onPress={() => router.push('/login')} disabled={isLoading}>
-              <Text style={styles.loginLinkText}>Ya tengo cuenta</Text>
-            </TouchableOpacity>
+          {session && (
+            <>
+              <TouchableOpacity onPress={signOut} disabled={isLoading}>
+                <Text style={styles.logoutText}>Cerrar sesión</Text>
+              </TouchableOpacity>
+              <Text style={styles.footerDot}>·</Text>
+            </>
           )}
-          <Text style={styles.footerDot}>·</Text>
           <TouchableOpacity onPress={handleRestore} disabled={isLoading}>
             {restoring
               ? <ActivityIndicator color="#6b7280" size="small" />
@@ -234,28 +292,44 @@ const styles = StyleSheet.create({
   hero: {
     width: '100%',
     alignItems: 'center',
-    paddingTop: 32,
-    paddingBottom: 24,
+    paddingTop: 16,
+    paddingBottom: 16,
     paddingHorizontal: 24,
   },
   logo: {
-    width: 220,
-    height: 180,
-    marginBottom: 8,
+    width: 168,
+    height: 134,
+    marginBottom: 6,
   },
   title: {
-    fontSize: 28,
+    fontSize: 25,
     fontWeight: '800',
     color: '#f9fafb',
     textAlign: 'center',
     marginBottom: 8,
-    letterSpacing: -0.5,
+    lineHeight: 32,
+    letterSpacing: -0.3,
   },
-  subtitle: {
-    fontSize: 15,
-    color: '#86efac',
+  socialProof: {
+    alignItems: 'center',
+    gap: 5,
+  },
+  starsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
+  socialProofQuote: {
+    fontSize: 14,
+    color: '#e5e7eb',
+    fontStyle: 'italic',
     textAlign: 'center',
-    lineHeight: 22,
+    lineHeight: 20,
+  },
+  socialProofAuthor: {
+    fontSize: 13,
+    color: '#9ca3af',
+    fontWeight: '600',
   },
 
   // Plans
@@ -265,15 +339,15 @@ const styles = StyleSheet.create({
   plansContainer: {
     width: '100%',
     paddingHorizontal: 24,
-    paddingTop: 20,
-    gap: 10,
+    paddingTop: 12,
+    gap: 8,
   },
   planCard: {
     backgroundColor: '#1f2937',
     borderRadius: 16,
     borderWidth: 2,
     borderColor: '#374151',
-    padding: 16,
+    padding: 12,
   },
   planCardSelected: {
     borderColor: '#16a34a',
@@ -321,11 +395,33 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     backgroundColor: '#4ade80',
   },
+  trialPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 5,
+    backgroundColor: '#4ade80',
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    marginBottom: 6,
+  },
+  trialPillText: {
+    color: '#052e16',
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.3,
+  },
   planPrice: {
     fontSize: 22,
     fontWeight: '800',
     color: '#f9fafb',
     marginBottom: 2,
+  },
+  planPriceAfter: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#9ca3af',
   },
   planSubprice: {
     fontSize: 13,
@@ -336,8 +432,8 @@ const styles = StyleSheet.create({
   featuresContainer: {
     width: '100%',
     paddingHorizontal: 24,
-    paddingTop: 24,
-    gap: 14,
+    paddingTop: 16,
+    gap: 10,
   },
   featuresTitle: {
     fontSize: 13,
@@ -345,7 +441,7 @@ const styles = StyleSheet.create({
     color: '#6b7280',
     textTransform: 'uppercase',
     letterSpacing: 0.8,
-    marginBottom: 4,
+    marginBottom: 2,
   },
   featureRow: {
     flexDirection: 'row',
@@ -353,8 +449,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   featureIconWrap: {
-    width: 30,
-    height: 30,
+    width: 28,
+    height: 28,
     borderRadius: 8,
     backgroundColor: '#14532d',
     alignItems: 'center',
@@ -362,7 +458,7 @@ const styles = StyleSheet.create({
   },
   featureText: {
     color: '#e5e7eb',
-    fontSize: 15,
+    fontSize: 14,
     flex: 1,
   },
 
@@ -405,11 +501,6 @@ const styles = StyleSheet.create({
   footerDot: {
     color: '#4b5563',
     fontSize: 12,
-  },
-  loginLinkText: {
-    color: '#4ade80',
-    fontSize: 13,
-    fontWeight: '500',
   },
   logoutText: {
     color: '#f87171',

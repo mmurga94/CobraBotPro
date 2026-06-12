@@ -10,12 +10,14 @@ export function useExpenses(startDate?: string, endDate?: string) {
   const [tick, setTick] = useState(0)
 
   useEffect(() => {
+    let cancelled = false
     setIsLoading(true)
     setError(null)
     expensesApi.getExpenses(startDate, endDate)
-      .then(setData)
-      .catch(e => setError(e.message))
-      .finally(() => setIsLoading(false))
+      .then(d => { if (!cancelled) setData(d) })
+      .catch(e => { if (!cancelled) setError(e.message) })
+      .finally(() => { if (!cancelled) setIsLoading(false) })
+    return () => { cancelled = true }
   }, [startDate, endDate, tick])
 
   const refetch = useCallback(() => setTick(t => t + 1), [])

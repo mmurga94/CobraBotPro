@@ -8,6 +8,7 @@ export interface LoginCredentials {
 export interface AuthState {
   user: User | null
   session: Session | null
+  initializing: boolean
   loading: boolean
   error: string | null
 }

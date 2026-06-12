@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Alert } from 'react-native'
 import { expenseSuperCategoriesApi, UpdateExpenseSuperCategoryDto } from '../api/expenseSuperCategoriesApi'
 import { notifyCategoriesChanged } from '../categoriesStore'
 
@@ -11,8 +12,8 @@ export function useUpdateSuperCategory() {
       await expenseSuperCategoriesApi.updateSuperCategory(data)
       notifyCategoriesChanged()
       onSuccess?.()
-    } catch {
-      // silencioso
+    } catch (e) {
+      Alert.alert('No se pudo guardar', e instanceof Error ? e.message : 'Error al guardar la super categoría')
     } finally {
       setIsLoading(false)
     }

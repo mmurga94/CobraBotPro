@@ -3,12 +3,14 @@ import { DarkTheme, ThemeProvider } from '@react-navigation/native';
 import { useFonts } from 'expo-font';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import 'react-native-reanimated';
 
 import { AuthProvider, useAuth } from '@/features/auth/AuthContext';
 import { SubscriptionProvider, useSubscription } from '@/features/subscriptions/SubscriptionContext';
+import { useFlushOnboardingData } from '@/features/onboarding/useFlushOnboardingData';
+import { syncDailyReminder } from '@/features/notifications/dailyReminder';
 import { initRevenueCat } from '@/lib/revenuecatClient';
 
 initRevenueCat();
@@ -55,39 +57,56 @@ export default function RootLayout() {
 }
 
 function RootLayoutNav({ fontsLoaded }: { fontsLoaded: boolean }) {
-  const { session, loading: authLoading } = useAuth();
+  const { session, initializing } = useAuth();
   const { isActive, firstSyncDone } = useSubscription();
   const segments = useSegments();
   const router = useRouter();
 
-  useEffect(() => {
-    if (fontsLoaded && !authLoading) {
-      SplashScreen.hideAsync();
-    }
-  }, [fontsLoaded, authLoading]);
+  // Persiste lo del onboarding una vez que hay cuenta + suscripción activa.
+  // `flushing` es true mientras se suben los gastos del onboarding: mostramos el loader hasta
+  // que el backend confirme, para no abrir la app con la lista vacía.
+  const { flushing } = useFlushOnboardingData();
 
   useEffect(() => {
-    if (authLoading) return;
+    if (fontsLoaded && !initializing) {
+      SplashScreen.hideAsync();
+    }
+  }, [fontsLoaded, initializing]);
+
+  useEffect(() => {
+    if (initializing) return;
     if (session && !firstSyncDone) return;
 
     const inProtectedRoute = segments[0] === '(tabs)' || segments[0] === 'categories';
     const onPaywall = segments[0] === 'paywall';
     const onLogin = segments[0] === 'login';
+    const onOnboarding = segments[0] === 'onboarding';
 
     if (!session && inProtectedRoute) {
+      // Usuario sin sesión: el onboarding (welcome) es el hub, con login incluido.
+      router.replace('/onboarding');
+    } else if (session && firstSyncDone && !isActive && !onPaywall && !onOnboarding) {
       router.replace('/paywall');
-    } else if (session && firstSyncDone && !isActive && !onPaywall) {
-      router.replace('/paywall');
-    } else if (session && isActive && (onLogin || onPaywall)) {
+    } else if (session && isActive && (onLogin || onPaywall || onOnboarding)) {
       router.replace('/(tabs)');
     }
-  }, [session, authLoading, firstSyncDone, isActive, segments]);
+  }, [session, initializing, firstSyncDone, isActive, segments]);
 
-  if (!fontsLoaded || authLoading) {
+  // Recordatorio diario de gastos: una vez que el usuario está dentro y pagado, pedimos permiso
+  // (si hace falta) y agendamos la notificación local de las 22:00. Guard para correrlo una sola vez.
+  const reminderSyncedRef = useRef(false);
+  useEffect(() => {
+    if (session && isActive && firstSyncDone && !reminderSyncedRef.current) {
+      reminderSyncedRef.current = true;
+      syncDailyReminder();
+    }
+  }, [session, isActive, firstSyncDone]);
+
+  if (!fontsLoaded || initializing) {
     return null;
   }
 
-  if (session && !firstSyncDone) {
+  if ((session && !firstSyncDone) || flushing) {
     return (
       <View style={styles.loadingContainer}>
         <ActivityIndicator color="#4ade80" size="large" />
@@ -99,6 +118,7 @@ function RootLayoutNav({ fontsLoaded }: { fontsLoaded: boolean }) {
     <ThemeProvider value={AppTheme}>
       <Stack screenOptions={{ contentStyle: { backgroundColor: '#111827' } }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
         <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen name="categories" options={{ headerShown: false }} />
         <Stack.Screen name="paywall" options={{ headerShown: false }} />

@@ -48,7 +48,7 @@ function makeId(): string {
 // visión para OpenAI (procesa la imagen en mosaicos) y subida mucho más liviana.
 const MAX_UPLOAD_WIDTH = 1500
 
-async function resizeForUpload(uri: string): Promise<string> {
+export async function resizeForUpload(uri: string): Promise<string> {
   try {
     const ctx = ImageManipulator.manipulate(uri)
     ctx.resize({ width: MAX_UPLOAD_WIDTH }) // sin height → mantiene aspect ratio

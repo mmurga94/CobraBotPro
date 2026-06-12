@@ -148,9 +148,9 @@ function DonutChart({ data, grandTotal, localCurrency }: {
     <View style={{ alignItems: 'center', marginBottom: 16 }}>
       <Svg width={SIZE} height={SIZE}>
         <Circle cx={CX} cy={CY} r={RADIUS} strokeWidth={STROKE} stroke="#374151" fill="none" />
-        {segments.map(s => (
+        {segments.map((s, i) => (
           <Circle
-            key={s.name}
+            key={`${s.name}-${i}`}
             cx={CX} cy={CY} r={RADIUS}
             strokeWidth={STROKE}
             stroke={s.color}
@@ -160,8 +160,8 @@ function DonutChart({ data, grandTotal, localCurrency }: {
             strokeLinecap="butt"
           />
         ))}
-        {segments.map(s => (
-          <React.Fragment key={s.name + '_lbl'}>
+        {segments.map((s, i) => (
+          <React.Fragment key={`${s.name}-${i}-lbl`}>
             <Line x1={s.lx1} y1={s.ly1} x2={s.lx2} y2={s.ly2} stroke={s.color} strokeWidth={1.5} />
             <Line x1={s.lx2} y1={s.ly2} x2={s.lx3} y2={s.ly2} stroke={s.color} strokeWidth={1.5} />
             <SvgText
@@ -460,11 +460,11 @@ export default function AnalyzeScreen() {
 
               {/* Category rows */}
               <View style={styles.categoriesList}>
-                {displayTotals.map(cat => {
+                {displayTotals.map((cat, i) => {
                   const pct = grandTotal > 0 ? (cat.localTotal / grandTotal) * 100 : 0
                   const isExpanded = expandedSuperCats.has(cat.name)
                   return (
-                    <View key={cat.name}>
+                    <View key={`${cat.name}-${i}`}>
                       <TouchableOpacity
                         activeOpacity={cat.isSuperCategory ? 0.7 : 1}
                         onPress={() => cat.isSuperCategory && toggleSuperCat(cat.name)}
@@ -496,10 +496,10 @@ export default function AnalyzeScreen() {
                         <View style={[styles.progressFill, { width: `${pct}%` as any, backgroundColor: cat.color }]} />
                       </View>
 
-                      {cat.isSuperCategory && isExpanded && cat.children?.map(child => {
+                      {cat.isSuperCategory && isExpanded && cat.children?.map((child, ci) => {
                         const childPct = grandTotal > 0 ? (child.localTotal / grandTotal) * 100 : 0
                         return (
-                          <View key={child.name} style={styles.childContainer}>
+                          <View key={`${child.name}-${ci}`} style={styles.childContainer}>
                             <View style={styles.catRow}>
                               <View style={styles.catLeft}>
                                 <CategoryIcon icon={child.icon} color={child.color} size={18} style={{ marginRight: 8 }} />

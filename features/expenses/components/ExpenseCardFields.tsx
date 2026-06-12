@@ -27,9 +27,9 @@ export function chunkInTwo<T>(arr: T[]): [T[], T[]] {
   return [arr.slice(0, half), arr.slice(half)]
 }
 
-export function AddCategoryChip({ onPress }: { onPress: () => void }) {
+export function AddCategoryChip({ onPress, style }: { onPress: () => void; style?: object }) {
   return (
-    <TouchableOpacity style={cardStyles.addCatChip} onPress={onPress} activeOpacity={0.7}>
+    <TouchableOpacity style={[cardStyles.addCatChip, style]} onPress={onPress} activeOpacity={0.7}>
       <Ionicons name="add" size={32} color="#a78bfa" />
       <Text style={cardStyles.addCatChipLabel} numberOfLines={2}>Nueva</Text>
     </TouchableOpacity>
@@ -120,6 +120,8 @@ export function ExpenseCardFields({
           value={new Date(value.date + 'T00:00:00')}
           mode="date"
           display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+          themeVariant="dark"
+          textColor="#ffffff"
           onChange={(_: DateTimePickerEvent, selected?: Date) => {
             if (Platform.OS === 'android') setPickerVisible(false)
             if (selected) onChange('date', selected.toISOString().split('T')[0])
@@ -188,8 +190,11 @@ export function ExpenseCardFields({
       {categories.length === 0 ? (
         onCreateCategory ? (
           <View style={cardStyles.emptyCatRow}>
-            <AddCategoryChip onPress={onCreateCategory} />
-            <Text style={cardStyles.noCategoriesHint}>No hay categorías. Creá una con +.</Text>
+            <AddCategoryChip onPress={onCreateCategory} style={cardStyles.addCatChipCompact} />
+            <Ionicons name="arrow-back" size={20} color="#a78bfa" />
+            <View style={cardStyles.emptyCatHintBubble}>
+              <Text style={cardStyles.emptyCatHintText}>Crea tu primera{'\n'}categoría con +</Text>
+            </View>
           </View>
         ) : (
           <Text style={cardStyles.noCategoriesHint}>No hay categorías. Crealas desde la pantalla principal.</Text>
@@ -279,7 +284,7 @@ export const cardStyles = StyleSheet.create({
     paddingVertical: 3,
     paddingHorizontal: 8,
   },
-  dateChipText: { color: '#6E727D', fontSize: 11, fontWeight: '500' },
+  dateChipText: { color: '#ffffff', fontSize: 11, fontWeight: '600' },
   dateConfirmBtn: { paddingVertical: 8, alignItems: 'center', marginBottom: 8 },
   dateConfirmText: { color: '#a78bfa', fontSize: 15, fontWeight: '600' },
 
@@ -404,6 +409,17 @@ export const cardStyles = StyleSheet.create({
     gap: 4,
   },
   addCatChipLabel: { color: '#a78bfa', fontSize: 9, textAlign: 'center', minHeight: 22, lineHeight: 11, fontWeight: '700' },
-  emptyCatRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  addCatChipCompact: { width: 50 },
+  emptyCatRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  emptyCatHintBubble: {
+    flex: 1,
+    backgroundColor: '#a78bfa1f',
+    borderWidth: 1,
+    borderColor: '#a78bfa66',
+    borderRadius: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+  },
+  emptyCatHintText: { color: '#c4b5fd', fontSize: 13, fontWeight: '600' },
   noCategoriesHint: { color: '#6b7280', fontSize: 13, fontStyle: 'italic', flex: 1 },
 })

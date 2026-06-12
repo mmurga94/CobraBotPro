@@ -1,10 +1,11 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Animated,
   Modal,
   Pressable,
   StyleSheet,
+  Switch,
   Text,
   TouchableOpacity,
   View,
@@ -13,6 +14,7 @@ import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { useRouter, usePathname } from 'expo-router';
 import { useAuth } from '@/features/auth/AuthContext';
 import { apiClient } from '@/lib/apiClient';
+import { isReminderEnabled, setReminderEnabled } from '@/features/notifications/dailyReminder';
 
 interface DrawerMenuProps {
   isOpen: boolean;
@@ -33,6 +35,25 @@ export default function DrawerMenu({ isOpen, onClose }: DrawerMenuProps) {
   const { user, signOut } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const [reminderOn, setReminderOn] = useState(true);
+
+  // Cargar el estado del recordatorio al abrir el menú.
+  useEffect(() => {
+    if (isOpen) isReminderEnabled().then(setReminderOn);
+  }, [isOpen]);
+
+  const handleToggleReminder = async (value: boolean) => {
+    setReminderOn(value); // feedback inmediato
+    const applied = await setReminderEnabled(value);
+    // Si pidió activar pero el permiso fue denegado, revertir y avisar.
+    if (value && !applied) {
+      setReminderOn(false);
+      Alert.alert(
+        'Activa las notificaciones',
+        'Para recibir el recordatorio diario, habilita las notificaciones de Cerdito en los Ajustes de tu teléfono.',
+      );
+    }
+  };
 
   useEffect(() => {
     Animated.parallel([
@@ -144,6 +165,21 @@ export default function DrawerMenu({ isOpen, onClose }: DrawerMenuProps) {
             })}
           </View>
 
+          {/* Recordatorio diario */}
+          <View style={styles.reminderRow}>
+            <FontAwesome name="bell" size={18} color="#9ca3af" style={styles.navIcon} />
+            <View style={styles.reminderTextWrap}>
+              <Text style={styles.reminderLabel}>Recordatorio diario</Text>
+              <Text style={styles.reminderSub}>Todos los días a las 10:00 PM</Text>
+            </View>
+            <Switch
+              value={reminderOn}
+              onValueChange={handleToggleReminder}
+              trackColor={{ false: '#374151', true: '#16a34a' }}
+              thumbColor="#ffffff"
+            />
+          </View>
+
           {/* Footer */}
           <View style={styles.footer}>
             <TouchableOpacity style={styles.signOutButton} onPress={handleSignOut}>
@@ -216,6 +252,27 @@ const styles = StyleSheet.create({
   navLabelActive: {
     color: '#ffffff',
     fontWeight: '600',
+  },
+  reminderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    borderTopWidth: 1,
+    borderTopColor: '#374151',
+  },
+  reminderTextWrap: {
+    flex: 1,
+    marginLeft: 8,
+  },
+  reminderLabel: {
+    color: '#e5e7eb',
+    fontSize: 15,
+  },
+  reminderSub: {
+    color: '#6b7280',
+    fontSize: 12,
+    marginTop: 2,
   },
   footer: {
     padding: 16,

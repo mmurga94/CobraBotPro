@@ -1,5 +1,6 @@
 import { CategoryIcon } from '@/features/expenses/components/CategoryIcon'
-import { EditExpenseModal } from '@/features/expenses/components/EditExpenseModal'
+import { ExpenseCard, CardPosition, formatDayLabel } from '@/features/expenses/components/ExpenseCard'
+import { ExpenseFormModal } from '@/features/expenses/components/ExpenseFormModal'
 import { PeriodNavigator } from '@/features/expenses/components/PeriodNavigator'
 import { useDeleteExpense } from '@/features/expenses/hooks/useDeleteExpense'
 import { useExpenseCategories } from '@/features/expenses/hooks/useExpenseCategories'
@@ -9,7 +10,6 @@ import { Expense } from '@/features/expenses/types'
 import { Period, getDateRange } from '@/features/expenses/utils/periodRange'
 import { useUserSettings } from '@/features/settings/hooks/useUserSettings'
 import { Ionicons } from '@expo/vector-icons'
-import { BlurView } from 'expo-blur'
 import { LinearGradient } from 'expo-linear-gradient'
 import { GradientIcon } from '@/components/GradientIcon'
 import { useFocusEffect } from 'expo-router'
@@ -49,13 +49,6 @@ function buildMarkedDates(start: string, end: string): Record<string, object> {
   return marks
 }
 
-function formatDayLabel(dateStr: string): string {
-  const d = new Date(dateStr + 'T00:00:00')
-  const opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' }
-  if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric'
-  return d.toLocaleDateString('es-MX', opts).toUpperCase()
-}
-
 const CURRENCY_SYMBOLS: Record<string, string> = {
   USD: '$', MXN: 'MX$', PEN: 'S/', COP: '$', ARS: '$', BRL: 'R$',
   CLP: '$', BOB: 'Bs.', UYU: '$U', PYG: '₲', GTQ: 'Q', HNL: 'L',
@@ -64,8 +57,6 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
 function currencySymbol(code: string): string {
   return CURRENCY_SYMBOLS[code] ?? code
 }
-
-type CardPosition = 'only' | 'first' | 'middle' | 'last'
 
 function ExpenseItem({ item, localCurrency, onDelete, onEdit, position }: { item: Expense; localCurrency: string; onDelete: () => void; onEdit: () => void; position: CardPosition }) {
   const [showActions, setShowActions] = useState(false)
@@ -91,52 +82,15 @@ function ExpenseItem({ item, localCurrency, onDelete, onEdit, position }: { item
   }
   const color = item.categoryColor ?? '#6b7280'
   const isForeignCurrency = item.currency !== localCurrency
-  const roundedTop = position === 'only' || position === 'first'
-  const roundedBottom = position === 'only' || position === 'last'
-  const positionStyle = {
-    borderTopLeftRadius: roundedTop ? 14 : 0,
-    borderTopRightRadius: roundedTop ? 14 : 0,
-    borderBottomLeftRadius: roundedBottom ? 14 : 0,
-    borderBottomRightRadius: roundedBottom ? 14 : 0,
-    borderTopWidth: roundedTop ? 1 : 0,
-  }
   return (
-    <View style={[styles.card, positionStyle, isDeleting && { opacity: 0.5 }]}>
-      <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFillObject} />
-      <View style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(167,139,250,0.04)' }]} />
-      <LinearGradient
-        colors={['rgba(255,255,255,0.06)', 'transparent']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0.6, y: 0.6 }}
-        style={StyleSheet.absoluteFillObject}
-      />
-      <CategoryIcon icon={item.categoryIcon} color={color} size={44} />
-      <View style={styles.middleCol}>
-        <Text style={styles.description} numberOfLines={1}>{item.description}</Text>
-        {item.detail ? <Text style={styles.detail} numberOfLines={1}>{item.detail}</Text> : null}
-        {item.categoryName ? (
-          <Text style={[styles.categoryName, { color }]} numberOfLines={1}>
-            {item.categoryName}
-          </Text>
-        ) : null}
-      </View>
-      <TouchableOpacity
-        style={styles.rightCol}
+    <>
+      <ExpenseCard
+        item={item}
+        localCurrency={localCurrency}
+        position={position}
         onPress={() => setShowActions(true)}
-        activeOpacity={0.7}
-        disabled={isDeleting}
-      >
-        {isDeleting ? (
-          <ActivityIndicator size="small" color="#dc2626" />
-        ) : (
-          <>
-            <Text style={styles.amount} numberOfLines={1}>
-              {currencySymbol(item.currency)}{item.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-            </Text>
-            <GradientIcon name="chevron-forward" size={16} />
-          </>
-        )}
-      </TouchableOpacity>
+        isDeleting={isDeleting}
+      />
 
       <Modal
         visible={showActions}
@@ -193,7 +147,7 @@ function ExpenseItem({ item, localCurrency, onDelete, onEdit, position }: { item
           </Pressable>
         </Pressable>
       </Modal>
-    </View>
+    </>
   )
 }
 
@@ -204,6 +158,7 @@ export default function ExpensesScreen() {
   const [useSuperCategories, setUseSuperCategories] = useState(true)
   const [selectedSuperCategoryIds, setSelectedSuperCategoryIds] = useState<number[]>([])
   const [selectedOrphanCategoryIds, setSelectedOrphanCategoryIds] = useState<number[]>([])
+  const [selectedNoCategory, setSelectedNoCategory] = useState(false)
   const [customStart, setCustomStart] = useState('')
   const [customEnd, setCustomEnd] = useState('')
   const [showPeriodModal, setShowPeriodModal] = useState(false)
@@ -256,14 +211,17 @@ export default function ExpensesScreen() {
 
   const filteredData = useMemo(() => {
     if (!useSuperCategories) {
-      if (selectedCategoryIds.length > 0)
-        return data.filter(e => e.categoryId != null && selectedCategoryIds.includes(e.categoryId))
+      if (selectedCategoryIds.length > 0 || selectedNoCategory)
+        return data.filter(e =>
+          (e.categoryId != null && selectedCategoryIds.includes(e.categoryId)) ||
+          (selectedNoCategory && e.categoryId == null)
+        )
       return data
     }
     // Modo supercategorías
     const hasSuperSel = selectedSuperCategoryIds.length > 0
     const hasOrphanSel = selectedOrphanCategoryIds.length > 0
-    if (!hasSuperSel && !hasOrphanSel) return data
+    if (!hasSuperSel && !hasOrphanSel && !selectedNoCategory) return data
 
     const superCatIds = new Set(
       superCategories
@@ -272,9 +230,10 @@ export default function ExpensesScreen() {
     )
     return data.filter(e =>
       (e.categoryId != null && superCatIds.has(e.categoryId)) ||
-      (e.categoryId != null && selectedOrphanCategoryIds.includes(e.categoryId))
+      (e.categoryId != null && selectedOrphanCategoryIds.includes(e.categoryId)) ||
+      (selectedNoCategory && e.categoryId == null)
     )
-  }, [data, useSuperCategories, selectedCategoryIds, selectedSuperCategoryIds, selectedOrphanCategoryIds, superCategories])
+  }, [data, useSuperCategories, selectedCategoryIds, selectedSuperCategoryIds, selectedOrphanCategoryIds, selectedNoCategory, superCategories])
 
   const sections = useMemo(() => {
     if (sortBy === 'amount') {
@@ -336,8 +295,8 @@ export default function ExpensesScreen() {
   }, [period, periodOffset, customStart, customEnd, startDate, endDate])
 
   const totalSelectedCategories = useSuperCategories
-    ? selectedSuperCategoryIds.length + selectedOrphanCategoryIds.length
-    : selectedCategoryIds.length
+    ? selectedSuperCategoryIds.length + selectedOrphanCategoryIds.length + (selectedNoCategory ? 1 : 0)
+    : selectedCategoryIds.length + (selectedNoCategory ? 1 : 0)
 
   const allCategoriesSelected = useSuperCategories
     ? (superCategories.length + orphanCategories.length) > 0
@@ -350,6 +309,7 @@ export default function ExpensesScreen() {
   const categoryTriggerLabel = useMemo(() => {
     if (totalSelectedCategories === 0 || allCategoriesSelected) return 'Todas las categorías'
     if (totalSelectedCategories === 1) {
+      if (selectedNoCategory) return 'Sin categoría'
       if (useSuperCategories) {
         if (selectedSuperCategoryIds.length === 1) {
           return superCategories.find(s => s.id === selectedSuperCategoryIds[0])?.name ?? 'Categorías'
@@ -359,12 +319,13 @@ export default function ExpensesScreen() {
       return categories.find(c => c.id === selectedCategoryIds[0])?.name ?? 'Categorías'
     }
     return `${totalSelectedCategories} seleccionadas`
-  }, [totalSelectedCategories, allCategoriesSelected, useSuperCategories, selectedSuperCategoryIds, selectedOrphanCategoryIds, selectedCategoryIds, superCategories, orphanCategories, categories])
+  }, [totalSelectedCategories, allCategoriesSelected, useSuperCategories, selectedSuperCategoryIds, selectedOrphanCategoryIds, selectedCategoryIds, selectedNoCategory, superCategories, orphanCategories, categories])
 
   function clearCategorySelections() {
     setSelectedCategoryIds([])
     setSelectedSuperCategoryIds([])
     setSelectedOrphanCategoryIds([])
+    setSelectedNoCategory(false)
   }
 
   return (
@@ -567,7 +528,7 @@ export default function ExpensesScreen() {
         </View>
       )}
       {editingExpense && (
-        <EditExpenseModal
+        <ExpenseFormModal
           visible={true}
           expense={editingExpense}
           localCurrency={localCurrency}
@@ -603,6 +564,18 @@ export default function ExpensesScreen() {
             </TouchableOpacity>
 
             <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.categoryRow} showsVerticalScrollIndicator={false}>
+              <TouchableOpacity
+                style={[styles.categoryChip,
+                  selectedNoCategory && styles.categoryChipActive,
+                  selectedNoCategory && { backgroundColor: '#6b728033', borderColor: '#6b7280' }]}
+                onPress={() => setSelectedNoCategory(v => !v)}
+              >
+                <Ionicons name="help-circle-outline" size={18} color="#9ca3af" />
+                <Text style={[styles.categoryChipText, selectedNoCategory && { color: '#9ca3af' }]}>
+                  Sin categoría
+                </Text>
+              </TouchableOpacity>
+
               {!useSuperCategories && categories.map(c => (
                 <TouchableOpacity
                   key={c.id}
@@ -1024,45 +997,6 @@ const styles = StyleSheet.create({
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between' },
   summaryRowLabel: { color: '#dbeafe', fontSize: 13 },
   summaryRowValue: { color: '#ffffff', fontSize: 13 },
-  card: {
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.10)',
-    padding: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    overflow: 'hidden',
-  },
-  middleCol: {
-    flex: 1,
-    gap: 4,
-  },
-  rightCol: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    flexShrink: 0,
-  },
-  description: {
-    color: '#f9fafb',
-    fontSize: 13,
-    fontWeight: '500',
-  },
-  detail: {
-    color: '#9ca3af',
-    fontSize: 12,
-  },
-  categoryName: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  amount: {
-    color: '#ffffff',
-    fontSize: 14,
-    fontWeight: '700',
-    textAlign: 'right',
-  },
   actionInfoBox: {
     backgroundColor: '#111827',
     borderRadius: 10,
