@@ -10,13 +10,19 @@ public class Budget : IHasUserId
 
     public Guid UserId { get; set; }
 
-    public int CategoryId { get; private set; }
+    public int? CategoryId { get; private set; }
 
     public ExpenseCategory? Category { get; set; }
 
+    public int? SuperCategoryId { get; private set; }
+
+    public ExpenseSuperCategory? SuperCategory { get; set; }
+
     public decimal Amount { get; private set; }
 
-    public static Budget Create(int categoryId, decimal amount) => new() { CategoryId = categoryId, Amount = amount };
+    public static Budget CreateForCategory(int categoryId, decimal amount) => new() { CategoryId = categoryId, Amount = amount };
+
+    public static Budget CreateForSuperCategory(int superCategoryId, decimal amount) => new() { SuperCategoryId = superCategoryId, Amount = amount };
 
     public void Update(decimal amount) { Amount = amount; }
 }

@@ -16,10 +16,14 @@ public class GetBudgetsHandler(IBudgetRepository budgetRepository)
         {
             Id = b.Id,
             CategoryId = b.CategoryId,
+            SuperCategoryId = b.SuperCategoryId,
             Amount = b.Amount,
-            CategoryName = b.Category?.Name ?? string.Empty,
-            CategoryColor = b.Category?.Color ?? string.Empty,
-            CategoryIcon = b.Category?.Icon ?? "pricetag",
+            CategoryName = b.Category?.Name,
+            CategoryColor = b.Category?.Color,
+            CategoryIcon = b.Category?.Icon,
+            SuperCategoryName = b.SuperCategory?.Name,
+            SuperCategoryColor = b.SuperCategory?.Color,
+            SuperCategoryIcon = b.SuperCategory?.Icon,
         });
     }
 }

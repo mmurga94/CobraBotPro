@@ -100,7 +100,10 @@ namespace CobraBotPro.Infrastructure.Migrations
                     b.Property<decimal>("Amount")
                         .HasColumnType("numeric");
 
-                    b.Property<int>("CategoryId")
+                    b.Property<int?>("CategoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("SuperCategoryId")
                         .HasColumnType("integer");
 
                     b.Property<Guid>("UserId")
@@ -110,10 +113,17 @@ namespace CobraBotPro.Infrastructure.Migrations
 
                     b.HasIndex("CategoryId");
 
+                    b.HasIndex("SuperCategoryId");
+
                     b.HasIndex("UserId");
 
                     b.HasIndex("UserId", "CategoryId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"CategoryId\" IS NOT NULL");
+
+                    b.HasIndex("UserId", "SuperCategoryId")
+                        .IsUnique()
+                        .HasFilter("\"SuperCategoryId\" IS NOT NULL");
 
                     b.ToTable("Budgets", (string)null);
                 });
@@ -584,10 +594,16 @@ namespace CobraBotPro.Infrastructure.Migrations
                     b.HasOne("CobraBotPro.Domain.Entities.ExpenseCategory", "Category")
                         .WithMany()
                         .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("CobraBotPro.Domain.Entities.ExpenseSuperCategory", "SuperCategory")
+                        .WithMany()
+                        .HasForeignKey("SuperCategoryId")
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.Navigation("Category");
+
+                    b.Navigation("SuperCategory");
                 });
 
             modelBuilder.Entity("CobraBotPro.Domain.Entities.Expense", b =>

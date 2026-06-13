@@ -23,11 +23,21 @@ internal class BudgetConfiguration : IEntityTypeConfiguration<Budget>
         builder.HasIndex(b => b.UserId);
 
         builder.HasIndex(b => new { b.UserId, b.CategoryId })
-            .IsUnique();
+            .IsUnique()
+            .HasFilter("\"CategoryId\" IS NOT NULL");
+
+        builder.HasIndex(b => new { b.UserId, b.SuperCategoryId })
+            .IsUnique()
+            .HasFilter("\"SuperCategoryId\" IS NOT NULL");
 
         builder.HasOne(b => b.Category)
             .WithMany()
             .HasForeignKey(b => b.CategoryId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne(b => b.SuperCategory)
+            .WithMany()
+            .HasForeignKey(b => b.SuperCategoryId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }

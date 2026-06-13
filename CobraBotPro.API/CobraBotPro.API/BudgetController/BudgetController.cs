@@ -30,6 +30,7 @@ public class BudgetController(IMediator mediator) : ControllerBase
         CreateBudgetRequest request = new()
         {
             CategoryId = dto.CategoryId,
+            SuperCategoryId = dto.SuperCategoryId,
             Amount = dto.Amount,
         };
 
