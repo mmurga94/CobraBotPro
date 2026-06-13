@@ -15,7 +15,8 @@ internal class BudgetRepository(CobraBotProDbContext dbContext) : IBudgetReposit
     {
         return await dbContext.Budgets
             .Include(b => b.Category)
-            .OrderBy(b => b.Category!.Name)
+            .Include(b => b.SuperCategory)
+            .OrderBy(b => b.Category != null ? b.Category.Name : b.SuperCategory!.Name)
             .ToListAsync();
     }
 
@@ -27,6 +28,11 @@ internal class BudgetRepository(CobraBotProDbContext dbContext) : IBudgetReposit
     public async Task<bool> ExistsForCategoryAsync(int categoryId)
     {
         return await dbContext.Budgets.AnyAsync(b => b.CategoryId == categoryId);
+    }
+
+    public async Task<bool> ExistsForSuperCategoryAsync(int superCategoryId)
+    {
+        return await dbContext.Budgets.AnyAsync(b => b.SuperCategoryId == superCategoryId);
     }
 
     public async Task DeleteAsync(int id)

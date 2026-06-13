@@ -8,5 +8,6 @@ public interface IBudgetRepository
     Task<IEnumerable<Budget>> GetByUserAsync();
     Task<Budget?> GetByIdAsync(int id);
     Task<bool> ExistsForCategoryAsync(int categoryId);
+    Task<bool> ExistsForSuperCategoryAsync(int superCategoryId);
     Task DeleteAsync(int id);
 }
