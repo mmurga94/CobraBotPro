@@ -76,6 +76,13 @@ export default function TabLayout() {
           }}
         />
         <Tabs.Screen
+          name="budgets"
+          options={{
+            title: 'Presupuestos',
+            tabBarIcon: ({ focused }) => <TabIcon name="wallet-outline" focused={focused} />,
+          }}
+        />
+        <Tabs.Screen
           name="menu"
           options={{
             title: 'Configuración',
