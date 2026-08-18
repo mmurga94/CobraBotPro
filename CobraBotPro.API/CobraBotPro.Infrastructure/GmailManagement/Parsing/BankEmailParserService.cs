@@ -23,20 +23,27 @@ internal class BankEmailParserService(
 
         var template = templates.FirstOrDefault(t => t.CanHandle(from, subject));
 
-        if (template is not null)
+        if (template is null)
         {
-            var parsed = template.TryParse(subject, body, localCurrency, localReceivedAt);
-
-            if (parsed is not null)
-            {
-                logger.LogInformation("Correo de {Bank} parseado con plantilla (isExpense={IsExpense}).", template.Bank, parsed.IsExpense);
-                return parsed;
-            }
-
-            // La plantilla reconoció el remitente pero no el contenido: el banco probablemente
-            // cambió el formato. El LLM cubre el hueco y este log avisa que hay que actualizarla.
-            logger.LogWarning("La plantilla de {Bank} no pudo parsear el correo; se usará el LLM.", template.Bank);
+            // Remitente desconocido. El watch escucha una etiqueta entera de Gmail, así que acá
+            // cae todo el correo que no es del banco: newsletters, trabajo, spam. Mandarlo al LLM
+            // costaría tokens por cada correo que recibís y expondría su contenido sin necesidad.
+            // Para sumar un banco nuevo se agrega su plantilla, no se afloja este filtro.
+            logger.LogDebug("Correo de {From} ignorado: ninguna plantilla reconoce el remitente.", from);
+            return null;
         }
+
+        var parsed = template.TryParse(subject, body, localCurrency, localReceivedAt);
+
+        if (parsed is not null)
+        {
+            logger.LogInformation("Correo de {Bank} parseado con plantilla (isExpense={IsExpense}).", template.Bank, parsed.IsExpense);
+            return parsed;
+        }
+
+        // La plantilla reconoció el remitente pero no el contenido: el banco probablemente cambió
+        // el formato. El LLM cubre el hueco y este log avisa que hay que actualizar la plantilla.
+        logger.LogWarning("La plantilla de {Bank} no pudo parsear el correo; se usará el LLM.", template.Bank);
 
         var fromLlm = await llmParser.ParseAsync(from, subject, body, localCurrency, localReceivedAt, cancellationToken);
         logger.LogInformation("Correo de {From} parseado con LLM (isExpense={IsExpense}).", from, fromLlm?.IsExpense);
