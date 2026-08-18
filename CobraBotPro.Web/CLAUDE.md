@@ -211,7 +211,7 @@ npm run build
 
 ### Environment Variables
 ```
-VITE_API_BASE_URL=https://v8ow48osg8kk4cwsc8osco04.5.78.156.64.sslip.io/api
+VITE_API_BASE_URL=https://api.cerdito.duckdns.org/api
 VITE_APP_VERSION=1.0.0
 ```
 

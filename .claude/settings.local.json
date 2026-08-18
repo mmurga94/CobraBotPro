@@ -67,7 +67,20 @@
       "Bash(cat CobraBotPro.API/Middleware/ActiveSubscriptionMiddleware.cs)",
       "Bash(cat CobraBotPro.API/Middleware/UserContextMiddleware.cs)",
       "Bash(git -C MisGastosDiarios.Mobile status --short)",
-      "Bash(python3 -c ' *)"
+      "Bash(python3 -c ' *)",
+      "Bash(getent hosts *)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" --max-time 8 https://api.cobrabotpro.com/api/expense-tags)",
+      "Bash(python3 *)",
+      "Bash(timeout 15 openssl s_client -connect v8ow48osg8kk4cwsc8osco04.5.78.156.64.sslip.io:443 -servername v8ow48osg8kk4cwsc8osco04.5.78.156.64.sslip.io)",
+      "Bash(openssl x509 *)",
+      "Bash(timeout 10 curl -s -o /dev/null -w \"http80=%{http_code} redirect=%{redirect_url}\\\\n\" http://v8ow48osg8kk4cwsc8osco04.5.78.156.64.sslip.io/)",
+      "Bash(timeout 10 curl -sk -o /dev/null -w \"https=%{http_code}\\\\n\" https://v8ow48osg8kk4cwsc8osco04.5.78.156.64.sslip.io/api/usersettings)",
+      "Bash(timeout 20 curl -s https://publicsuffix.org/list/public_suffix_list.dat)",
+      "Bash(timeout 25 curl -s https://publicsuffix.org/list/public_suffix_list.dat -o /tmp/claude-1000/-mnt-c-proyectos-CobraBotPro/2d23feda-df95-4490-b3fa-9260ecef1895/scratchpad/psl.dat)",
+      "Bash(timeout 20 openssl s_client -connect api.cerdito.duckdns.org:443 -servername api.cerdito.duckdns.org)",
+      "Bash(timeout 15 curl -s -o /dev/null -w \"http80=%{http_code} redirect=%{redirect_url}\\\\n\" http://api.cerdito.duckdns.org/)",
+      "Bash(timeout 15 curl -sk -o /dev/null -w \"https_root=%{http_code}\\\\n\" https://api.cerdito.duckdns.org/)",
+      "Bash(timeout 15 curl -sk -o /dev/null -w \"https_api=%{http_code}\\\\n\" https://api.cerdito.duckdns.org/api/usersettings)"
     ],
     "deny": []
   }
