@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
@@ -23,6 +23,7 @@
   <ItemGroup>
     <ProjectReference Include="..\CobraBotPro.Application\CobraBotPro.Application.csproj" />
     <ProjectReference Include="..\CobraBotPro.Domain\CobraBotPro.Domain.csproj" />
+    <ProjectReference Include="..\CobraBotPro.Infrastructure\CobraBotPro.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

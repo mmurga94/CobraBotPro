@@ -80,7 +80,8 @@
       "Bash(timeout 20 openssl s_client -connect api.cerdito.duckdns.org:443 -servername api.cerdito.duckdns.org)",
       "Bash(timeout 15 curl -s -o /dev/null -w \"http80=%{http_code} redirect=%{redirect_url}\\\\n\" http://api.cerdito.duckdns.org/)",
       "Bash(timeout 15 curl -sk -o /dev/null -w \"https_root=%{http_code}\\\\n\" https://api.cerdito.duckdns.org/)",
-      "Bash(timeout 15 curl -sk -o /dev/null -w \"https_api=%{http_code}\\\\n\" https://api.cerdito.duckdns.org/api/usersettings)"
+      "Bash(timeout 15 curl -sk -o /dev/null -w \"https_api=%{http_code}\\\\n\" https://api.cerdito.duckdns.org/api/usersettings)",
+      "Bash(timeout 15 curl -s -i -X OPTIONS https://api.cerdito.duckdns.org/api/usersettings -H \"Origin: https://proud-plant-02105f510.1.azurestaticapps.net\" -H \"Access-Control-Request-Method: GET\" -H \"Access-Control-Request-Headers: authorization\")"
     ],
     "deny": []
   }
