@@ -7,33 +7,36 @@ type Props = {
   offset: number;
   onChange: (offset: number) => void;
   style?: StyleProp<ViewStyle>;
+  /** Versión más pequeña: iconos y texto reducidos. */
+  compact?: boolean;
 };
 
-export function PeriodNavigator({ period, offset, onChange, style }: Props) {
+export function PeriodNavigator({ period, offset, onChange, style, compact }: Props) {
   if (period === 'custom') return null;
 
   const canGoForward = offset < 0;
   const label = formatPeriodLabel(period, offset);
+  const iconSize = compact ? 16 : 20;
 
   return (
     <View style={[styles.container, style]}>
       <TouchableOpacity
-        style={styles.arrowBtn}
+        style={[styles.arrowBtn, compact && styles.arrowBtnCompact]}
         onPress={() => onChange(offset - 1)}
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
       >
-        <Ionicons name="chevron-back" size={20} color="#9ca3af" />
+        <Ionicons name="chevron-back" size={iconSize} color="#9ca3af" />
       </TouchableOpacity>
 
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, compact && styles.labelCompact]}>{label}</Text>
 
       <TouchableOpacity
-        style={[styles.arrowBtn, !canGoForward && styles.arrowBtnDisabled]}
+        style={[styles.arrowBtn, compact && styles.arrowBtnCompact, !canGoForward && styles.arrowBtnDisabled]}
         onPress={() => canGoForward && onChange(offset + 1)}
         disabled={!canGoForward}
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
       >
-        <Ionicons name="chevron-forward" size={20} color={canGoForward ? '#9ca3af' : '#4b5563'} />
+        <Ionicons name="chevron-forward" size={iconSize} color={canGoForward ? '#9ca3af' : '#4b5563'} />
       </TouchableOpacity>
     </View>
   );
@@ -56,6 +59,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 4,
   },
+  arrowBtnCompact: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
   arrowBtnDisabled: {
     opacity: 0.5,
   },
@@ -66,5 +73,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     textAlign: 'center',
     textTransform: 'capitalize',
+  },
+  labelCompact: {
+    fontSize: 12,
   },
 });

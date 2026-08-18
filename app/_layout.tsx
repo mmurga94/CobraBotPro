@@ -11,6 +11,7 @@ import { AuthProvider, useAuth } from '@/features/auth/AuthContext';
 import { SubscriptionProvider, useSubscription } from '@/features/subscriptions/SubscriptionContext';
 import { useFlushOnboardingData } from '@/features/onboarding/useFlushOnboardingData';
 import { syncDailyReminder } from '@/features/notifications/dailyReminder';
+import { usePushNotifications } from '@/features/notifications/usePushNotifications';
 import { initRevenueCat } from '@/lib/revenuecatClient';
 
 initRevenueCat();
@@ -77,7 +78,7 @@ function RootLayoutNav({ fontsLoaded }: { fontsLoaded: boolean }) {
     if (initializing) return;
     if (session && !firstSyncDone) return;
 
-    const inProtectedRoute = segments[0] === '(tabs)' || segments[0] === 'categories';
+    const inProtectedRoute = segments[0] === '(tabs)' || segments[0] === 'categories' || segments[0] === 'pending';
     const onPaywall = segments[0] === 'paywall';
     const onLogin = segments[0] === 'login';
     const onOnboarding = segments[0] === 'onboarding';
@@ -102,6 +103,9 @@ function RootLayoutNav({ fontsLoaded }: { fontsLoaded: boolean }) {
     }
   }, [session, isActive, firstSyncDone]);
 
+  // Push de consumos detectados en el correo: solo con sesión activa y suscripción al día.
+  usePushNotifications(Boolean(session && isActive && firstSyncDone));
+
   if (!fontsLoaded || initializing) {
     return null;
   }
@@ -121,6 +125,7 @@ function RootLayoutNav({ fontsLoaded }: { fontsLoaded: boolean }) {
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
         <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen name="categories" options={{ headerShown: false }} />
+        <Stack.Screen name="pending" options={{ headerShown: false }} />
         <Stack.Screen name="paywall" options={{ headerShown: false }} />
         <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
       </Stack>

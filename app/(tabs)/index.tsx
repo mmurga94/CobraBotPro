@@ -12,7 +12,8 @@ import { useUserSettings } from '@/features/settings/hooks/useUserSettings'
 import { Ionicons } from '@expo/vector-icons'
 import { LinearGradient } from 'expo-linear-gradient'
 import { GradientIcon } from '@/components/GradientIcon'
-import { useFocusEffect } from 'expo-router'
+import { usePendingCount } from '@/features/pending/hooks/usePendingCount'
+import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useMemo, useState } from 'react'
 import {
   ActivityIndicator,
@@ -321,6 +322,9 @@ export default function ExpensesScreen() {
     return `${totalSelectedCategories} seleccionadas`
   }, [totalSelectedCategories, allCategoriesSelected, useSuperCategories, selectedSuperCategoryIds, selectedOrphanCategoryIds, selectedCategoryIds, selectedNoCategory, superCategories, orphanCategories, categories])
 
+  const router = useRouter()
+  const { count: pendingCount } = usePendingCount()
+
   function clearCategorySelections() {
     setSelectedCategoryIds([])
     setSelectedSuperCategoryIds([])
@@ -481,6 +485,25 @@ export default function ExpensesScreen() {
                   </View>
                 )}
               </LinearGradient>
+            )}
+
+            {/* Consumos detectados en el correo del banco, esperando categoría */}
+            {pendingCount > 0 && (
+              <TouchableOpacity
+                style={styles.pendingBanner}
+                onPress={() => router.push('/pending')}
+                activeOpacity={0.8}
+              >
+                <View style={styles.pendingBannerIcon}>
+                  <Ionicons name="mail-unread-outline" size={16} color="#a78bfa" />
+                </View>
+                <Text style={styles.pendingBannerText}>
+                  {pendingCount === 1
+                    ? '1 consumo por revisar'
+                    : `${pendingCount} consumos por revisar`}
+                </Text>
+                <Ionicons name="chevron-forward" size={16} color="#a78bfa" />
+              </TouchableOpacity>
             )}
 
             {/* Botones de sort */}
@@ -1076,6 +1099,28 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '500',
   },
+  pendingBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginHorizontal: 16,
+    marginBottom: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    backgroundColor: '#a78bfa1a',
+    borderWidth: 1,
+    borderColor: '#a78bfa66',
+  },
+  pendingBannerIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#a78bfa22',
+  },
+  pendingBannerText: { flex: 1, color: '#c4b5fd', fontSize: 13, fontWeight: '600' },
   sortRow: {
     flexDirection: 'row',
     paddingBottom: 8,
