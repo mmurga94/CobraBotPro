@@ -1,4 +1,4 @@
-﻿using CobraBotPro.Application.Services;
+using CobraBotPro.Application.Services;
 using CobraBotPro.Domain.Common;
 using CobraBotPro.Domain.DebtorAggregate;
 using CobraBotPro.Domain.Entities;
@@ -37,6 +37,12 @@ public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options
 
     public DbSet<Budget> Budgets { get; set; }
 
+    public DbSet<GmailConnection> GmailConnections { get; set; }
+
+    public DbSet<PendingExpense> PendingExpenses { get; set; }
+
+    public DbSet<DeviceToken> DeviceTokens { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CobraBotProDbContext).Assembly);
@@ -55,6 +61,9 @@ public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options
         modelBuilder.Entity<ExpenseTag>().HasQueryFilter(t => t.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<ExpenseSuperCategory>().HasQueryFilter(c => c.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<Budget>().HasQueryFilter(b => b.UserId == currentUserService.GetCurrentUserId());
+        modelBuilder.Entity<GmailConnection>().HasQueryFilter(c => c.UserId == currentUserService.GetCurrentUserId());
+        modelBuilder.Entity<PendingExpense>().HasQueryFilter(p => p.UserId == currentUserService.GetCurrentUserId());
+        modelBuilder.Entity<DeviceToken>().HasQueryFilter(d => d.UserId == currentUserService.GetCurrentUserId());
     }
 
     public override int SaveChanges()

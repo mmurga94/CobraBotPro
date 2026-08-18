@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using CobraBotPro.Application.ExpenseServices.Common;
 using CobraBotPro.Application.ExpenseServices.ExtractExpensesFromImage.Models;
 using CobraBotPro.Application.Services;
 using CobraBotPro.Domain.Entities;
@@ -36,15 +37,11 @@ public class ExtractExpensesFromImageHandler(
         var lookbackExpenses = await expenseRepository.GetExpensesByUserAsync(lookbackStart, lookbackEnd);
         lookbackSw.Stop();
 
-        var categoryByDescription = lookbackExpenses
-            .Where(e => e.CategoryId.HasValue)
-            .GroupBy(e => e.Description.Trim().ToLower())
-            .ToDictionary(g => g.Key, g => g.OrderByDescending(e => e.Date).First());
+        var categorySuggestions = CategorySuggestionIndex.Build(lookbackExpenses);
 
         var result = itemsList.Select(i =>
         {
-            var key = i.Description.Trim().ToLower();
-            var matched = categoryByDescription.GetValueOrDefault(key);
+            var matched = categorySuggestions.Find(i.Description);
 
             var isDuplicate = existingExpenses.Any(e =>
                     string.Equals(e.Description.Trim(), i.Description.Trim(), StringComparison.OrdinalIgnoreCase) &&

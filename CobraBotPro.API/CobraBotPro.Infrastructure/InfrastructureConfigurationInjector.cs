@@ -13,8 +13,13 @@ using CobraBotPro.Infrastructure.Services;
 using CobraBotPro.Infrastructure.SubscriptionManagement;
 using CobraBotPro.Infrastructure.UnitOfWorkManagement;
 using CobraBotPro.Infrastructure.ExpenseManagement;
+using CobraBotPro.Infrastructure.GmailManagement;
+using CobraBotPro.Infrastructure.GmailManagement.Parsing;
+using CobraBotPro.Infrastructure.NotificationManagement;
+using CobraBotPro.Infrastructure.PendingExpenseManagement;
 using CobraBotPro.Infrastructure.UserUsageManagement;
 using CobraBotPro.Infrastructure.UserSettingsManagement;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -45,6 +50,9 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<IExpenseSuperCategoryRepository, ExpenseSuperCategoryRepository>();
         services.AddScoped<IOnboardingExperimentRepository, OnboardingExperimentRepository>();
         services.AddScoped<IBudgetRepository, BudgetRepository>();
+        services.AddScoped<IGmailConnectionRepository, GmailConnectionRepository>();
+        services.AddScoped<IPendingExpenseRepository, PendingExpenseRepository>();
+        services.AddScoped<IDeviceTokenRepository, DeviceTokenRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IAgentService, AgentService>();
         services.AddScoped<ISubscriptionService, SubscriptionService>();
@@ -63,18 +71,50 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<IAudioValidationService, AudioValidationService>();
         services.AddScoped<IExpenseImageExtractorService, ExpenseImageExtractorService>();
         services.AddScoped<ICategoryAiAssignmentService, CategoryAiAssignmentService>();
+        services.AddScoped<ITokenProtector, TokenProtector>();
+        services.AddScoped<IOAuthStateService, OAuthStateService>();
+        services.AddScoped<IGmailApiService, GmailApiService>();
+        services.AddScoped<GmailWebhookService>();
+        services.ConfigureBankEmailParsing();
         services.AddMemoryCache();
+        // Las keys cifran los refresh tokens de Google: si no se persisten, cada redeploy
+        // invalida las conexiones de Gmail ya guardadas.
+        services.ConfigureDataProtection(configuration);
+        services.AddHostedService<GmailWatchRenewalService>();
         services.AddHttpClient<ISpeechToTextService, SpeechToTextService>();
         services.AddHttpClient<ILemonSqueezyApiService, LemonSqueezyApiService>();
         services.AddHttpClient<IRevenueCatApiService, RevenueCatApiService>();
         services.AddHttpClient<ISupabaseAdminService, SupabaseAdminService>();
         services.AddHttpClient<IExchangeRateService, ExchangeRateService>();
+        services.AddHttpClient<IGoogleOAuthService, GoogleOAuthService>();
+        services.AddHttpClient<IPushNotificationService, ExpoPushNotificationService>();
 
         services.ConfigureKernelPlugins(configuration);
         services.ConfigureAudioClient(configuration);
         services.ConfigureAnalysisClient(configuration);
 
         return services;
+    }
+
+    private static void ConfigureDataProtection(this IServiceCollection services, IConfiguration configuration)
+    {
+        var builder = services.AddDataProtection().SetApplicationName("CobraBotPro");
+
+        var keysPath = configuration["DataProtection:KeysPath"];
+        if (!string.IsNullOrWhiteSpace(keysPath))
+        {
+            builder.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+        }
+    }
+
+    private static void ConfigureBankEmailParsing(this IServiceCollection services)
+    {
+        services.AddScoped<IBankEmailTemplate, BcpTemplate>();
+        services.AddScoped<IBankEmailTemplate, InterbankTemplate>();
+        services.AddScoped<IBankEmailTemplate, BbvaTemplate>();
+        services.AddScoped<IBankEmailTemplate, YapeTemplate>();
+        services.AddScoped<LlmBankEmailParser>();
+        services.AddScoped<IBankEmailParserService, BankEmailParserService>();
     }
 
     private static void ConfigureKernelPlugins(this IServiceCollection services, IConfiguration configuration)
