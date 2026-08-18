@@ -3,14 +3,39 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="App móvil para gestionar tus gastos personales. Categorías, etiquetas, importar gastos desde foto, conversión de moneda." />
+  <meta name="description" content="Cerdito — App para controlar tus gastos personales: registro ilimitado, importar gastos desde foto con IA, categorías, etiquetas, presupuestos y conversión de moneda. Descárgala gratis en el App Store." />
+  <meta property="og:title" content="Cerdito — Control de gastos personales" />
+  <meta property="og:description" content="Llevá el control de tus gastos diarios sin planillas. Importá gastos desde una foto con IA, organizá por categorías y presupuestos." />
+  <meta property="og:image" content="assets/cerdito-logo.png" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="assets/cerdito-logo.png" />
   <title>Cerdito — Control de gastos personales</title>
   <style>
+    :root {
+      --bg: #000614;
+      --bg-soft: #0a111d;
+      --card: #161d29;
+      --card-2: #1f2937;
+      --border: #374151;
+      --border-soft: rgba(255, 255, 255, 0.10);
+      --text: #e5e7eb;
+      --text-soft: #9ca3af;
+      --text-dim: #6b7280;
+      --grad-a: #60a5fa;
+      --grad-b: #a78bfa;
+      --accent-blue: #0a84ff;
+      --green: #4ade80;
+    }
+
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      background-color: #111827;
-      color: #e5e7eb;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(900px 500px at 50% -10%, rgba(96, 165, 250, 0.18), transparent 60%),
+        radial-gradient(700px 500px at 90% 10%, rgba(167, 139, 250, 0.14), transparent 55%);
+      background-repeat: no-repeat;
+      color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       font-size: 16px;
       line-height: 1.7;
@@ -21,61 +46,197 @@
 
     main {
       flex: 1;
-      max-width: 720px;
+      max-width: 760px;
       width: 100%;
       margin: 0 auto;
-      padding: 4rem 1.5rem 2rem;
+      padding: 4rem 1.5rem 7rem;
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
     }
 
+    /* ---------- Hero ---------- */
+    .logo-wrap {
+      position: relative;
+      margin-bottom: 1.75rem;
+    }
+
+    .logo-wrap::before {
+      content: '';
+      position: absolute;
+      inset: -14px;
+      border-radius: 36px;
+      background: linear-gradient(135deg, var(--grad-a), var(--grad-b));
+      filter: blur(22px);
+      opacity: 0.55;
+      z-index: 0;
+    }
+
+    .logo {
+      position: relative;
+      z-index: 1;
+      width: 108px;
+      height: 108px;
+      border-radius: 26px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+    }
+
     .badge-tag {
       display: inline-block;
-      background-color: #1f2937;
-      border: 1px solid #374151;
+      background-color: var(--card-2);
+      border: 1px solid var(--border);
       border-radius: 999px;
       padding: 0.3rem 0.9rem;
       font-size: 0.8rem;
-      color: #9ca3af;
-      margin-bottom: 1.5rem;
+      color: var(--text-soft);
+      margin-bottom: 1.25rem;
       letter-spacing: 0.02em;
     }
 
     h1 {
-      font-size: 2.25rem;
-      font-weight: 700;
-      color: #f9fafb;
+      font-size: 2.6rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
       margin-bottom: 1rem;
-      letter-spacing: -0.02em;
+      background: linear-gradient(120deg, var(--grad-a), var(--grad-b));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
     }
 
     .tagline {
       color: #d1d5db;
-      font-size: 1.05rem;
-      margin-bottom: 2.5rem;
-      max-width: 480px;
+      font-size: 1.08rem;
+      margin-bottom: 2rem;
+      max-width: 500px;
     }
 
+    /* ---------- App Store button ---------- */
+    .store-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.7rem;
+      background-color: #000;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 0.7rem 1.5rem;
+      color: #fff;
+      text-decoration: none;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .store-button:hover {
+      transform: translateY(-2px);
+      border-color: var(--grad-b);
+      box-shadow: 0 10px 30px rgba(96, 165, 250, 0.25);
+    }
+
+    .store-button svg { width: 28px; height: 28px; fill: #fff; }
+
+    .store-button .store-text { text-align: left; line-height: 1.2; }
+
+    .store-button .store-text small {
+      display: block;
+      font-size: 0.7rem;
+      color: #d1d5db;
+      letter-spacing: 0.02em;
+    }
+
+    .store-button .store-text strong {
+      display: block;
+      font-size: 1.2rem;
+      font-weight: 600;
+    }
+
+    /* ---------- Screenshots ---------- */
+    .shots {
+      margin-top: 4rem;
+      margin-bottom: 4rem;
+      width: 100%;
+    }
+
+    .shots-label {
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 1.75rem;
+    }
+
+    .shots-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      align-items: start;
+    }
+
+    .shot {
+      width: 100%;
+      height: auto;
+      border-radius: 18px;
+      border: 1px solid var(--border-soft);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .shot:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 24px 54px rgba(96, 165, 250, 0.25);
+    }
+
+    @media (max-width: 560px) {
+      .shots-grid {
+        grid-auto-flow: column;
+        grid-template-columns: none;
+        grid-auto-columns: 72%;
+        gap: 0.85rem;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        padding-bottom: 0.75rem;
+        -webkit-overflow-scrolling: touch;
+      }
+      .shot { scroll-snap-align: center; }
+    }
+
+    /* ---------- Features ---------- */
     .features {
       width: 100%;
-      max-width: 520px;
+      max-width: 560px;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 0.75rem;
-      margin-bottom: 2.5rem;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 0.85rem;
     }
 
     .feature {
-      background-color: #1f2937;
-      border: 1px solid #374151;
-      border-radius: 10px;
-      padding: 1rem;
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.1rem 1.1rem 1.15rem;
       text-align: left;
-      color: #d1d5db;
+      color: var(--text-soft);
       font-size: 0.95rem;
+      transition: border-color 0.15s ease, transform 0.15s ease;
     }
+
+    .feature:hover {
+      border-color: var(--grad-a);
+      transform: translateY(-3px);
+    }
+
+    .feature .icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 0.7rem;
+      background: linear-gradient(135deg, rgba(96, 165, 250, 0.18), rgba(167, 139, 250, 0.18));
+      border: 1px solid var(--border-soft);
+    }
+
+    .feature .icon svg { width: 20px; height: 20px; stroke: url(#brandGrad); }
 
     .feature strong {
       display: block;
@@ -84,21 +245,11 @@
       font-size: 1rem;
     }
 
-    .cta {
-      background-color: #1f2937;
-      border: 1px solid #6366f1;
-      border-radius: 10px;
-      padding: 0.85rem 1.75rem;
-      color: #c7d2fe;
-      font-size: 0.95rem;
-      font-weight: 500;
-      margin-bottom: 2rem;
-    }
-
+    /* ---------- Footer ---------- */
     footer {
-      border-top: 1px solid #374151;
+      border-top: 1px solid var(--border);
       padding: 1.5rem 1rem;
-      color: #6b7280;
+      color: var(--text-dim);
       font-size: 0.85rem;
       text-align: center;
     }
@@ -109,51 +260,125 @@
       margin: 0 0.5rem;
     }
 
-    footer a:hover {
-      text-decoration: underline;
-    }
+    footer a:hover { text-decoration: underline; }
 
     footer .copyright {
       display: block;
       margin-top: 0.75rem;
       color: #4b5563;
     }
+
+    @media (max-width: 480px) {
+      h1 { font-size: 2.1rem; }
+      .tab .tab-label { display: none; }
+      .tabbar { padding: 0.5rem 0.6rem; }
+    }
   </style>
 </head>
 <body>
+  <!-- Gradiente de marca compartido para los íconos SVG -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#60a5fa" />
+        <stop offset="100%" stop-color="#a78bfa" />
+      </linearGradient>
+    </defs>
+  </svg>
+
   <main>
+    <div class="logo-wrap">
+      <img class="logo" src="assets/cerdito-logo.png" alt="Logo de Cerdito" />
+    </div>
+
     <span class="badge-tag">App de finanzas personales</span>
     <h1>Cerdito</h1>
     <p class="tagline">
       Llevá el control de tus gastos diarios sin planillas ni complicaciones.
-      Categorías, etiquetas, conversión de moneda y reconocimiento de comprobantes
-      por foto.
+      Sacale una foto al recibo y dejá que la IA registre el gasto por vos.
     </p>
 
-    <div class="features">
-      <div class="feature">
-        <strong>Categorías y tags</strong>
-        Organizá tus gastos como prefieras
-      </div>
-      <div class="feature">
-        <strong>Importar desde foto</strong>
-        Sacale foto al recibo y listo
-      </div>
-      <div class="feature">
-        <strong>Multi-moneda</strong>
-        Conversión automática a tu moneda local
-      </div>
-      <div class="feature">
-        <strong>Análisis</strong>
-        Gráficos por categoría y período
+    <a class="store-button" href="https://apps.apple.com/us/app/cerdito-expense-tracker/id6772792064" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.886 4.44z"/>
+      </svg>
+      <span class="store-text">
+        <small>Descargar en el</small>
+        <strong>App Store</strong>
+      </span>
+    </a>
+
+    <!-- Capturas reales de la app -->
+    <div class="shots">
+      <p class="shots-label">Así se ve en tu teléfono</p>
+      <div class="shots-grid">
+        <img class="shot" src="assets/screenshot-gastos.png" alt="Pantalla de gastos de Cerdito con el total del mes y la lista de movimientos" loading="lazy" />
+        <img class="shot" src="assets/screenshot-ia.png" alt="Cerdito escaneando un recibo y extrayendo el gasto automáticamente con IA" loading="lazy" />
+        <img class="shot" src="assets/screenshot-categorias.png" alt="Organización de gastos por categorías y super categorías en Cerdito" loading="lazy" />
       </div>
     </div>
 
-    <div class="cta">Próximamente en Google Play y App Store</div>
+    <div class="features">
+      <div class="feature">
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>
+          </svg>
+        </div>
+        <strong>Importar desde foto</strong>
+        Sacale foto al recibo y la IA registra el gasto
+      </div>
+      <div class="feature">
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+          </svg>
+        </div>
+        <strong>Registro ilimitado</strong>
+        Cargá todos tus gastos diarios sin límites
+      </div>
+      <div class="feature">
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>
+          </svg>
+        </div>
+        <strong>Categorías y etiquetas</strong>
+        Organizá tus gastos como prefieras
+      </div>
+      <div class="feature">
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/>
+          </svg>
+        </div>
+        <strong>Presupuestos</strong>
+        Definí topes por categoría y seguí tu avance
+      </div>
+      <div class="feature">
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>
+          </svg>
+        </div>
+        <strong>Análisis</strong>
+        Gráficos por categoría y período
+      </div>
+      <div class="feature">
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+          </svg>
+        </div>
+        <strong>Multi-moneda</strong>
+        Conversión automática a tu moneda local
+      </div>
+    </div>
   </main>
 
   <footer>
     <a href="privacy-policy.html">Política de privacidad</a>
+    <a href="terms.html">Términos</a>
     <a href="eliminar-cuenta.html">Eliminar cuenta</a>
     <span class="copyright">© 2026 MMV Apps · Cerdito</span>
   </footer>
