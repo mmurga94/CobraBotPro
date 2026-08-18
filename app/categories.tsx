@@ -12,6 +12,7 @@ import {
   ScrollView,
 } from 'react-native'
 import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context'
+import { LinearGradient } from 'expo-linear-gradient'
 import FontAwesome from '@expo/vector-icons/FontAwesome'
 import { useRouter } from 'expo-router'
 import { useExpenseCategories } from '@/features/expenses/hooks/useExpenseCategories'
@@ -82,6 +83,12 @@ function SuperCategoryModal({ visible, initial, onClose, onSave, onAutoAssign, i
       onRequestClose={onClose}
       onShow={handleOpen}
     >
+      <LinearGradient
+        colors={['#000614', '#071734']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.flex}
+      >
       <SafeAreaView style={styles.modalSafe}>
         <KeyboardAvoidingView
           style={styles.flex}
@@ -184,6 +191,7 @@ function SuperCategoryModal({ visible, initial, onClose, onSave, onAutoAssign, i
           onClose={() => setShowIconPicker(false)}
         />
       </SafeAreaView>
+      </LinearGradient>
     </Modal>
   )
 }
@@ -312,7 +320,12 @@ export default function CategoriesScreen() {
   }
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <LinearGradient
+      colors={['#000614', '#071734']}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={[styles.container, { paddingTop: insets.top }]}
+    >
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
@@ -327,7 +340,7 @@ export default function CategoriesScreen() {
         <View style={styles.sectionHeader}>
           <FontAwesome name="th-large" size={16} color="#818cf8" style={{ marginRight: 8 }} />
           <Text style={styles.sectionTitle}>Super categorías</Text>
-          <TouchableOpacity onPress={() => setShowCreateSuperCat(true)} style={[styles.sectionAddBtn, { backgroundColor: '#4f46e5' }]}>
+          <TouchableOpacity onPress={() => setShowCreateSuperCat(true)} style={styles.sectionAddBtn}>
             <FontAwesome name="plus" size={14} color="#ffffff" />
             <Text style={styles.sectionAddBtnText}>Agregar</Text>
           </TouchableOpacity>
@@ -377,7 +390,7 @@ export default function CategoriesScreen() {
         <View style={[styles.sectionHeader, { marginTop: 24 }]}>
           <FontAwesome name="tag" size={16} color="#facc15" style={{ marginRight: 8 }} />
           <Text style={styles.sectionTitle}>Categorías</Text>
-          <TouchableOpacity onPress={() => setShowCreateCat(true)} style={[styles.sectionAddBtn, { backgroundColor: '#ca8a04' }]}>
+          <TouchableOpacity onPress={() => setShowCreateCat(true)} style={styles.sectionAddBtn}>
             <FontAwesome name="plus" size={14} color="#ffffff" />
             <Text style={styles.sectionAddBtnText}>Agregar</Text>
           </TouchableOpacity>
@@ -456,19 +469,19 @@ export default function CategoriesScreen() {
         isLoading={isUpdatingCat}
         takenColors={new Set(categories.filter(c => c.id !== editCat?.id).map(c => c.color.toLowerCase()))}
       />
-    </View>
+    </LinearGradient>
   )
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#111827' },
+  container: { flex: 1, backgroundColor: 'transparent' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#1f2937',
+    borderBottomColor: 'rgba(255,255,255,0.10)',
   },
   backBtn: { padding: 4, marginRight: 12 },
   headerTitle: { flex: 1, color: '#ffffff', fontSize: 18, fontWeight: '700' },
@@ -483,7 +496,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#16a34a',
+    backgroundColor: '#0A84FF',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 16,
@@ -494,8 +507,10 @@ const styles = StyleSheet.create({
   categoryItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1f2937',
-    borderRadius: 10,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.10)',
+    borderRadius: 12,
     paddingVertical: 12,
     paddingHorizontal: 14,
     marginBottom: 8,
@@ -550,7 +565,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   // Modal styles
-  modalSafe: { flex: 1, backgroundColor: '#111827' },
+  modalSafe: { flex: 1, backgroundColor: 'transparent' },
   flex: { flex: 1 },
   modalContent: { padding: 20, paddingBottom: 40 },
   modalHeader: {
@@ -570,18 +585,18 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   iconChangeBtn: {
-    backgroundColor: '#1f2937',
+    backgroundColor: 'rgba(255,255,255,0.05)',
     borderWidth: 1,
-    borderColor: '#374151',
+    borderColor: 'rgba(255,255,255,0.10)',
     borderRadius: 8,
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
   iconChangeText: { color: '#9ca3af', fontSize: 14, fontWeight: '500' },
   aiHintBox: {
-    backgroundColor: '#1e293b',
+    backgroundColor: 'rgba(167,139,250,0.08)',
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: 'rgba(167,139,250,0.30)',
     borderRadius: 10,
     padding: 14,
     marginTop: 16,
@@ -611,9 +626,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   input: {
-    backgroundColor: '#1f2937',
+    backgroundColor: 'rgba(255,255,255,0.05)',
     borderWidth: 1,
-    borderColor: '#374151',
+    borderColor: 'rgba(255,255,255,0.10)',
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -641,14 +656,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#1f2937',
+    backgroundColor: 'rgba(255,255,255,0.05)',
     borderWidth: 1,
-    borderColor: '#374151',
+    borderColor: 'rgba(255,255,255,0.10)',
     borderRadius: 8,
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
-  groupBtnSelected: { borderColor: '#60a5fa', backgroundColor: '#1e3a5f' },
+  groupBtnSelected: { borderColor: '#60a5fa', backgroundColor: 'rgba(96,165,250,0.15)' },
   groupBtnText: { color: '#9ca3af', fontSize: 14 },
   groupBtnTextSelected: { color: '#60a5fa', fontWeight: '600' },
   saveBtn: {

@@ -12,6 +12,7 @@ import {
   ScrollView,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { LinearGradient } from 'expo-linear-gradient'
 import { ExpenseCategory } from '../api/expenseCategoriesApi'
 import { ExpenseSuperCategory } from '../api/expenseSuperCategoriesApi'
 import { CategoryIcon } from './CategoryIcon'
@@ -71,6 +72,12 @@ export function CategoryModal({ visible, initial, superCategories, onClose, onSa
       onRequestClose={onClose}
       onShow={handleOpen}
     >
+      <LinearGradient
+        colors={['#000614', '#071734']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.flex}
+      >
       <SafeAreaView style={styles.modalSafe}>
         <KeyboardAvoidingView
           style={styles.flex}
@@ -203,12 +210,13 @@ export function CategoryModal({ visible, initial, superCategories, onClose, onSa
           onClose={() => setShowIconPicker(false)}
         />
       </SafeAreaView>
+      </LinearGradient>
     </Modal>
   )
 }
 
 const styles = StyleSheet.create({
-  modalSafe: { flex: 1, backgroundColor: '#111827' },
+  modalSafe: { flex: 1, backgroundColor: 'transparent' },
   flex: { flex: 1 },
   modalContent: { padding: 20, paddingBottom: 40 },
   modalHeader: {
@@ -228,18 +236,18 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   iconChangeBtn: {
-    backgroundColor: '#1f2937',
+    backgroundColor: 'rgba(255,255,255,0.05)',
     borderWidth: 1,
-    borderColor: '#374151',
+    borderColor: 'rgba(255,255,255,0.10)',
     borderRadius: 8,
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
   iconChangeText: { color: '#9ca3af', fontSize: 14, fontWeight: '500' },
   aiHintBox: {
-    backgroundColor: '#1e293b',
+    backgroundColor: 'rgba(167,139,250,0.08)',
     borderWidth: 1,
-    borderColor: '#334155',
+    borderColor: 'rgba(167,139,250,0.30)',
     borderRadius: 10,
     padding: 14,
     marginTop: 16,
@@ -269,9 +277,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   input: {
-    backgroundColor: '#1f2937',
+    backgroundColor: 'rgba(255,255,255,0.05)',
     borderWidth: 1,
-    borderColor: '#374151',
+    borderColor: 'rgba(255,255,255,0.10)',
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -299,14 +307,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#1f2937',
+    backgroundColor: 'rgba(255,255,255,0.05)',
     borderWidth: 1,
-    borderColor: '#374151',
+    borderColor: 'rgba(255,255,255,0.10)',
     borderRadius: 8,
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
-  groupBtnSelected: { borderColor: '#60a5fa', backgroundColor: '#1e3a5f' },
+  groupBtnSelected: { borderColor: '#60a5fa', backgroundColor: 'rgba(96,165,250,0.15)' },
   groupBtnText: { color: '#9ca3af', fontSize: 14 },
   groupBtnTextSelected: { color: '#60a5fa', fontWeight: '600' },
   saveBtn: {

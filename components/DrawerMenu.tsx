@@ -11,10 +11,12 @@ import {
   View,
 } from 'react-native';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter, usePathname } from 'expo-router';
 import { useAuth } from '@/features/auth/AuthContext';
 import { apiClient } from '@/lib/apiClient';
 import { isReminderEnabled, setReminderEnabled } from '@/features/notifications/dailyReminder';
+import { ConnectGmailRow } from '@/features/gmail/components/ConnectGmailRow';
 
 interface DrawerMenuProps {
   isOpen: boolean;
@@ -130,6 +132,12 @@ export default function DrawerMenu({ isOpen, onClose }: DrawerMenuProps) {
           <Pressable style={{ flex: 1 }} onPress={handleClose} />
         </Animated.View>
         <Animated.View style={[styles.drawer, { transform: [{ translateX }] }]}>
+          <LinearGradient
+            colors={['#000614', '#071734']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={StyleSheet.absoluteFillObject}
+          />
           {/* Header */}
           <View style={styles.drawerHeader}>
             <FontAwesome name="user-circle" size={32} color="#9ca3af" />
@@ -180,6 +188,8 @@ export default function DrawerMenu({ isOpen, onClose }: DrawerMenuProps) {
             />
           </View>
 
+          <ConnectGmailRow />
+
           {/* Footer */}
           <View style={styles.footer}>
             <TouchableOpacity style={styles.signOutButton} onPress={handleSignOut}>
@@ -204,21 +214,22 @@ const styles = StyleSheet.create({
   },
   drawer: {
     width: DRAWER_WIDTH,
-    backgroundColor: '#1f2937',
+    backgroundColor: 'transparent',
     borderLeftWidth: 1,
-    borderLeftColor: '#374151',
+    borderLeftColor: 'rgba(255,255,255,0.10)',
     flexDirection: 'column',
+    overflow: 'hidden',
   },
   drawerHeader: {
     paddingTop: 60,
     paddingBottom: 20,
     paddingHorizontal: 20,
     borderBottomWidth: 1,
-    borderBottomColor: '#374151',
+    borderBottomColor: 'rgba(255,255,255,0.10)',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#111827',
+    backgroundColor: 'rgba(0,0,0,0.15)',
   },
   emailText: {
     color: '#e5e7eb',
@@ -239,7 +250,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   navItemActive: {
-    backgroundColor: '#374151',
+    backgroundColor: 'rgba(255,255,255,0.08)',
   },
   navIcon: {
     width: 24,
@@ -259,7 +270,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 24,
     borderTopWidth: 1,
-    borderTopColor: '#374151',
+    borderTopColor: 'rgba(255,255,255,0.10)',
   },
   reminderTextWrap: {
     flex: 1,
@@ -277,7 +288,7 @@ const styles = StyleSheet.create({
   footer: {
     padding: 16,
     borderTopWidth: 1,
-    borderTopColor: '#374151',
+    borderTopColor: 'rgba(255,255,255,0.10)',
   },
   signOutButton: {
     flexDirection: 'row',

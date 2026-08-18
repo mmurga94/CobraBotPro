@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "801726758232",
+    "project_id": "cerdito-9e7ef",
+    "storage_bucket": "cerdito-9e7ef.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:801726758232:android:d28ea3ea1a2c1173c5f92d",
+        "android_client_info": {
+          "package_name": "com.mmvapps.misgastosdiarios"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD8q2ZGRWDwP8Hw4lC_sQ-MoOCbduUc4z0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

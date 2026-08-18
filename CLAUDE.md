@@ -8,6 +8,8 @@ App mobile de gestión de gastos personales. Es la versión mobile de CobraBotPr
 |---------|--------|
 | Gastos (CRUD, filtros por fecha, agrupado por categoría) | ✅ |
 | Importar gastos desde foto (OCR via API) | ✅ |
+| Consumos automáticos desde el correo del banco (Gmail) | ✅ |
+| Push notifications de consumos detectados | ✅ |
 | Categorías de gastos | ✅ |
 | Super Categorías (agrupan categorías) | ✅ |
 | Tags de gastos | ✅ |
@@ -49,11 +51,13 @@ app/                        # Expo Router pages (file-based routing)
     menu.tsx                # Stub <View/>: el tab "Menú" no navega, abre el DrawerMenu
   _layout.tsx               # Root layout, auth guard, Stack navigator
   categories.tsx            # Pantalla de categorías y super categorías
+  pending.tsx               # Revisión de consumos detectados en el correo (mismo mazo de cards)
   login.tsx                 # Pantalla de login
 features/
   expenses/
     api/                    # Clientes HTTP (expensesApi, categoriesApi, tagsApi...)
     components/             # CreateExpenseModal, EditExpenseModal, ImportFromPhotoModal,
+                            #   ExpenseCardDeck (mazo tipo Tinder, compartido con /pending),
                             #   ExpenseCardFields (card compartido), ConfirmDialog (modal compartido)
     hooks/                  # useExpenses, useCreateExpense, useExpenseCategories, useExpenseTags, etc.
     expensesStore.ts        # Notificador "los gastos cambiaron" (refresco entre pantallas)
@@ -64,6 +68,12 @@ features/
   settings/
     api/settingsApi.ts
     hooks/useUserSettings.ts
+  gmail/                    # Conectar/desconectar la cuenta de Gmail del banco (OAuth vía backend)
+  pending/                  # Cola de consumos detectados + pendingStore (notificador de cambios)
+  notifications/
+    dailyReminder.ts        # Notificación LOCAL diaria de las 22:00
+    pushToken.ts            # Registro del Expo push token en el backend
+    usePushNotifications.ts # Tap en la push → /pending, y catch-up al volver a foreground
 components/                 # Componentes compartidos
   DrawerMenu.tsx            # Menú lateral animado
 lib/
@@ -105,6 +115,9 @@ El refresco de datos ocurre por dos vías:
 > Regla: cualquier mutación de gastos que pueda ejecutarse fuera de la pantalla visible
 > debe llamar a `notifyExpensesChanged()` para que la lista (y Analizar) se actualicen.
 
+`features/pending/pendingStore.ts` es el equivalente para la cola de consumos detectados:
+`notifyPendingChanged()` refresca el badge del tab de Gastos y el banner de la lista.
+
 ## Comandos comunes
 
 ```bash
@@ -144,6 +157,10 @@ antepone `EXPO_PUBLIC_API_BASE_URL` (sin prefijo `/api`). Endpoints usados:
 - Super categorías: `GET/POST/PUT /expense-super-categories`, `DELETE /expense-super-categories/{id}`
 - Tags: `GET /expense-tags`
 - Settings: `GET /usersettings`
+- Gmail: `GET /gmail/status`, `POST /gmail/connect/start`, `DELETE /gmail/connect`, `POST /gmail/sync`
+- Pendientes: `GET /pending-expenses`, `POST /pending-expenses/{id}/confirm`,
+  `POST /pending-expenses/{id}/discard`
+- Dispositivos: `POST /devices` (Expo push token)
 
 ## Tema visual
 

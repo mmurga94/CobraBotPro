@@ -40,3 +40,7 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Clave de cuenta de servicio de Firebase (push FCM). Se sube a EAS, nunca al repo.
+*-firebase-adminsdk-*.json
+service-account*.json

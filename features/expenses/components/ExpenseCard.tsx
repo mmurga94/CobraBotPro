@@ -56,7 +56,7 @@ export function ExpenseCard({ item, localCurrency, position, onPress, isDeleting
         end={{ x: 0.6, y: 0.6 }}
         style={StyleSheet.absoluteFillObject}
       />
-      <CategoryIcon icon={item.categoryIcon} color={color} size={44} />
+      <CategoryIcon icon={item.categoryIcon} color={color} size={38} />
       <View style={styles.middleCol}>
         <Text style={styles.description} numberOfLines={1}>{item.description}</Text>
         {item.detail ? <Text style={styles.detail} numberOfLines={1}>{item.detail}</Text> : null}
@@ -73,7 +73,7 @@ export function ExpenseCard({ item, localCurrency, position, onPress, isDeleting
           ) : (
             <>
               {amountNode}
-              <GradientIcon name="chevron-forward" size={16} />
+              <GradientIcon name="chevron-forward" size={14} />
             </>
           )}
         </TouchableOpacity>
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.10)',
-    padding: 16,
+    padding: 12,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
   },
   middleCol: {
     flex: 1,
-    gap: 4,
+    gap: 2,
   },
   rightCol: {
     flexDirection: 'row',
@@ -107,20 +107,20 @@ const styles = StyleSheet.create({
   },
   description: {
     color: '#f9fafb',
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '500',
   },
   detail: {
     color: '#9ca3af',
-    fontSize: 12,
+    fontSize: 10,
   },
   categoryName: {
-    fontSize: 12,
+    fontSize: 10,
     fontWeight: '500',
   },
   amount: {
     color: '#ffffff',
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '700',
     textAlign: 'right',
   },

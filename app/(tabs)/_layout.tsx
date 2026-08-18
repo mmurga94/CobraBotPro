@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 
 import DrawerMenu from '@/components/DrawerMenu';
 import { GradientIcon } from '@/components/GradientIcon';
 import { ExpenseFormModal } from '@/features/expenses/components/ExpenseFormModal';
 import { ImportFromPhotoModal } from '@/features/expenses/components/ImportFromPhotoModal';
+import { usePendingCount } from '@/features/pending/hooks/usePendingCount';
 import { useUserSettings } from '@/features/settings/hooks/useUserSettings';
 
 const PILL_MARGIN = 28;
@@ -33,6 +34,7 @@ export default function TabLayout() {
   const [importOpen, setImportOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const { localCurrency } = useUserSettings();
+  const { count: pendingCount } = usePendingCount();
 
   return (
     <>
@@ -43,20 +45,24 @@ export default function TabLayout() {
           sceneStyle: { backgroundColor: '#000614' },
           tabBarBackground: TabBarBackground,
           tabBarStyle: { ...styles.tabBar, left: PILL_MARGIN, right: PILL_MARGIN },
-          tabBarLabelStyle: { color: '#9ca3af', fontSize: 11 },
+          tabBarLabelStyle: { color: '#9ca3af', fontSize: 10 },
         }}>
         <Tabs.Screen
           name="index"
           options={{
             title: 'Gastos',
             tabBarIcon: ({ focused }) => <TabIcon name="cash-outline" focused={focused} />,
+            // Consumos detectados en el correo esperando categoría; el acceso está en el banner
+            // de la pantalla de Gastos.
+            tabBarBadge: pendingCount > 0 ? pendingCount : undefined,
+            tabBarBadgeStyle: { backgroundColor: '#a78bfa', fontSize: 10 },
           }}
         />
         <Tabs.Screen
-          name="two"
+          name="budgets"
           options={{
-            title: 'Analizar',
-            tabBarIcon: ({ focused }) => <TabIcon name="pie-chart-outline" focused={focused} />,
+            title: 'Presupuesto',
+            tabBarIcon: ({ focused }) => <TabIcon name="wallet-outline" focused={focused} />,
           }}
         />
         <Tabs.Screen
@@ -76,25 +82,23 @@ export default function TabLayout() {
           }}
         />
         <Tabs.Screen
-          name="budgets"
+          name="two"
           options={{
-            title: 'Presupuestos',
-            tabBarIcon: ({ focused }) => <TabIcon name="wallet-outline" focused={focused} />,
+            title: 'Analizar',
+            tabBarIcon: ({ focused }) => <TabIcon name="pie-chart-outline" focused={focused} />,
           }}
         />
         <Tabs.Screen
           name="menu"
           options={{
-            title: 'Configuración',
-            tabBarButton: () => (
-              <Pressable
-                onPress={() => setDrawerOpen(true)}
-                style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 }}
-              >
-                <Ionicons name="settings-outline" size={20} color="#9ca3af" />
-                <Text style={{ fontSize: 11, color: '#9ca3af' }}>Configuración</Text>
-              </Pressable>
-            ),
+            title: 'Config.',
+            tabBarIcon: ({ focused }) => <TabIcon name="settings-outline" focused={focused} />,
+          }}
+          listeners={{
+            tabPress: (e) => {
+              e.preventDefault();
+              setDrawerOpen(true);
+            },
           }}
         />
       </Tabs>
