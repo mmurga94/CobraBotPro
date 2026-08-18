@@ -59,7 +59,15 @@
       "Bash(grep -n \"byCat\\\\|superOf\\\\|displayTotals\\\\|segmentData\\\\|\\\\.map\\(\" 'app/\\(tabs\\)/two.tsx')",
       "Bash(claude update *)",
       "Bash(curl -s -o /dev/null -w \"%{http_code}\" https://gentle-dune-059a33910.7.azurestaticapps.net/terms.html)",
-      "Bash(curl -s -o /dev/null -w \"%{http_code}\" https://gentle-dune-059a33910.7.azurestaticapps.net/privacy-policy.html)"
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" https://gentle-dune-059a33910.7.azurestaticapps.net/privacy-policy.html)",
+      "Bash(cp /mnt/c/Users/Manuel/Downloads/1.png screenshot-gastos.png)",
+      "Bash(cp /mnt/c/Users/Manuel/Downloads/2.png screenshot-ia.png)",
+      "Bash(cp /mnt/c/Users/Manuel/Downloads/3.png screenshot-categorias.png)",
+      "Bash(find . -path ./bin -prune -o -name \"*.cs\" -path \"*Middleware*\" -print)",
+      "Bash(cat CobraBotPro.API/Middleware/ActiveSubscriptionMiddleware.cs)",
+      "Bash(cat CobraBotPro.API/Middleware/UserContextMiddleware.cs)",
+      "Bash(git -C MisGastosDiarios.Mobile status --short)",
+      "Bash(python3 -c ' *)"
     ],
     "deny": []
   }
