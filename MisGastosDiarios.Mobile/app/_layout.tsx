@@ -1,0 +1,143 @@
+import FontAwesome from '@expo/vector-icons/FontAwesome';
+import { DarkTheme, ThemeProvider } from '@react-navigation/native';
+import { useFonts } from 'expo-font';
+import { Stack, useRouter, useSegments } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { useEffect, useRef } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import 'react-native-reanimated';
+
+import { AuthProvider, useAuth } from '@/features/auth/AuthContext';
+import { SubscriptionProvider, useSubscription } from '@/features/subscriptions/SubscriptionContext';
+import { useFlushOnboardingData } from '@/features/onboarding/useFlushOnboardingData';
+import { syncDailyReminder } from '@/features/notifications/dailyReminder';
+import { usePushNotifications } from '@/features/notifications/usePushNotifications';
+import { initRevenueCat } from '@/lib/revenuecatClient';
+
+initRevenueCat();
+
+const AppTheme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    background: '#111827',
+    card: '#111827',
+  },
+};
+
+export {
+  // Catch any errors thrown by the Layout component.
+  ErrorBoundary
+} from 'expo-router';
+
+export const unstable_settings = {
+  // Ensure that reloading on `/modal` keeps a back button present.
+  initialRouteName: '(tabs)',
+};
+
+// Prevent the splash screen from auto-hiding before asset loading is complete.
+SplashScreen.preventAutoHideAsync();
+
+export default function RootLayout() {
+  const [fontsLoaded, error] = useFonts({
+    SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
+    ...FontAwesome.font,
+  });
+
+  useEffect(() => {
+    if (error) throw error;
+  }, [error]);
+
+  return (
+    <AuthProvider>
+      <SubscriptionProvider>
+        <RootLayoutNav fontsLoaded={fontsLoaded} />
+      </SubscriptionProvider>
+    </AuthProvider>
+  );
+}
+
+function RootLayoutNav({ fontsLoaded }: { fontsLoaded: boolean }) {
+  const { session, initializing } = useAuth();
+  const { isActive, firstSyncDone } = useSubscription();
+  const segments = useSegments();
+  const router = useRouter();
+
+  // Persiste lo del onboarding una vez que hay cuenta + suscripción activa.
+  // `flushing` es true mientras se suben los gastos del onboarding: mostramos el loader hasta
+  // que el backend confirme, para no abrir la app con la lista vacía.
+  const { flushing } = useFlushOnboardingData();
+
+  useEffect(() => {
+    if (fontsLoaded && !initializing) {
+      SplashScreen.hideAsync();
+    }
+  }, [fontsLoaded, initializing]);
+
+  useEffect(() => {
+    if (initializing) return;
+    if (session && !firstSyncDone) return;
+
+    const inProtectedRoute = segments[0] === '(tabs)' || segments[0] === 'categories' || segments[0] === 'pending';
+    const onPaywall = segments[0] === 'paywall';
+    const onLogin = segments[0] === 'login';
+    const onOnboarding = segments[0] === 'onboarding';
+
+    if (!session && inProtectedRoute) {
+      // Usuario sin sesión: el onboarding (welcome) es el hub, con login incluido.
+      router.replace('/onboarding');
+    } else if (session && firstSyncDone && !isActive && !onPaywall && !onOnboarding) {
+      router.replace('/paywall');
+    } else if (session && isActive && (onLogin || onPaywall || onOnboarding)) {
+      router.replace('/(tabs)');
+    }
+  }, [session, initializing, firstSyncDone, isActive, segments]);
+
+  // Recordatorio diario de gastos: una vez que el usuario está dentro y pagado, pedimos permiso
+  // (si hace falta) y agendamos la notificación local de las 22:00. Guard para correrlo una sola vez.
+  const reminderSyncedRef = useRef(false);
+  useEffect(() => {
+    if (session && isActive && firstSyncDone && !reminderSyncedRef.current) {
+      reminderSyncedRef.current = true;
+      syncDailyReminder();
+    }
+  }, [session, isActive, firstSyncDone]);
+
+  // Push de consumos detectados en el correo: solo con sesión activa y suscripción al día.
+  usePushNotifications(Boolean(session && isActive && firstSyncDone));
+
+  if (!fontsLoaded || initializing) {
+    return null;
+  }
+
+  if ((session && !firstSyncDone) || flushing) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator color="#4ade80" size="large" />
+      </View>
+    );
+  }
+
+  return (
+    <ThemeProvider value={AppTheme}>
+      <Stack screenOptions={{ contentStyle: { backgroundColor: '#111827' } }}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+        <Stack.Screen name="login" options={{ headerShown: false }} />
+        <Stack.Screen name="categories" options={{ headerShown: false }} />
+        <Stack.Screen name="pending" options={{ headerShown: false }} />
+        <Stack.Screen name="paywall" options={{ headerShown: false }} />
+        <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
+      </Stack>
+    </ThemeProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  loadingContainer: {
+    flex: 1,
+    backgroundColor: '#111827',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

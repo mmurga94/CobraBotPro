@@ -1,0 +1,390 @@
+import { Ionicons } from '@expo/vector-icons'
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
+import * as ImagePicker from 'expo-image-picker'
+import { useState } from 'react'
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { LinearGradient } from 'expo-linear-gradient'
+import { GradientIcon } from '@/components/GradientIcon'
+import { expensesApi } from '../api/expensesApi'
+import { EditableExpenseRow } from '../types'
+import { notifyExpensesChanged } from '../expensesStore'
+import { ExpenseCardDeck } from './ExpenseCardDeck'
+
+interface Props {
+  visible: boolean
+  onClose: () => void
+  onSuccess: () => void
+  localCurrency: string
+  onAddManual?: () => void
+}
+
+function todayIso(): string {
+  return new Date().toISOString().split('T')[0]
+}
+
+function makeId(): string {
+  return Math.random().toString(36).slice(2)
+}
+
+// Redimensiona/comprime la foto en el dispositivo antes de subirla: menos tokens de
+// visión para OpenAI (procesa la imagen en mosaicos) y subida mucho más liviana.
+const MAX_UPLOAD_WIDTH = 1500
+
+export async function resizeForUpload(uri: string): Promise<string> {
+  try {
+    const ctx = ImageManipulator.manipulate(uri)
+    ctx.resize({ width: MAX_UPLOAD_WIDTH }) // sin height → mantiene aspect ratio
+    const rendered = await ctx.renderAsync()
+    const out = await rendered.saveAsync({ compress: 0.7, format: SaveFormat.JPEG })
+    return out.uri
+  } catch {
+    return uri // fallback: si falla el resize, usamos la original
+  }
+}
+
+export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrency, onAddManual }: Props) {
+  const [step, setStep] = useState<'upload' | 'preview'>('upload')
+  const [images, setImages] = useState<{ uri: string }[]>([])
+  const [rows, setRows] = useState<EditableExpenseRow[]>([])
+  const [isAnalyzing, setIsAnalyzing] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  function handleClose() {
+    setStep('upload')
+    setImages([])
+    setRows([])
+    setError(null)
+    onClose()
+  }
+
+  async function pickFromGallery() {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsMultipleSelection: true,
+      quality: 0.8,
+    })
+    if (!result.canceled) {
+      const uris = await Promise.all(result.assets.map(a => resizeForUpload(a.uri)))
+      setImages(prev => [...prev, ...uris.map(uri => ({ uri }))])
+    }
+  }
+
+  async function pickFromCamera() {
+    const { status } = await ImagePicker.requestCameraPermissionsAsync()
+    if (status !== 'granted') {
+      Alert.alert('Permiso requerido', 'Se necesita acceso a la cámara.')
+      return
+    }
+    const result = await ImagePicker.launchCameraAsync({ quality: 0.8 })
+    if (!result.canceled) {
+      const uri = await resizeForUpload(result.assets[0].uri)
+      setImages(prev => [...prev, { uri }])
+    }
+  }
+
+  function removeImage(idx: number) {
+    setImages(prev => prev.filter((_, i) => i !== idx))
+  }
+
+  async function handleAnalyze() {
+    if (images.length === 0) return
+    setIsAnalyzing(true)
+    setError(null)
+    try {
+      const allRows: EditableExpenseRow[] = []
+      for (const img of images) {
+        const formData = new FormData()
+        formData.append('image', { uri: img.uri, name: 'photo.jpg', type: 'image/jpeg' } as any)
+        const extracted = await expensesApi.extractFromImage(formData)
+        for (const item of extracted) {
+          allRows.push({
+            id: makeId(),
+            description: item.description,
+            amount: String(item.amount),
+            date: item.date ? item.date.slice(0, 10) : todayIso(),
+            currency: item.currency ?? localCurrency,
+            categoryId: item.autoCategoryId ? String(item.autoCategoryId) : '',
+            selected: true,
+            detail: '',
+            tagIds: [],
+            isDuplicate: item.isDuplicate ?? false,
+            isAutoCategory: !!item.autoCategoryId,
+            posibleDuplicateExpense: item.posibleDuplicateExpense
+          })
+        }
+      }
+      setRows(allRows)
+      setStep('preview')
+    } catch {
+      setError('Error al analizar las imágenes. Intenta de nuevo.')
+    } finally {
+      setIsAnalyzing(false)
+    }
+  }
+
+  async function saveRow(row: EditableExpenseRow) {
+    await expensesApi.bulkCreateExpenses([{
+      description: row.description.trim(),
+      amount: parseFloat(row.amount) || 0,
+      date: new Date(row.date + 'T00:00:00').toISOString(),
+      currency: row.currency,
+      categoryId: row.categoryId ? parseInt(row.categoryId) : undefined,
+      detail: row.detail.trim() || undefined,
+    }])
+    notifyExpensesChanged()
+  }
+
+  return (
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={handleClose}>
+      <LinearGradient
+        colors={['#000614', '#071734']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.flex}
+      >
+      <SafeAreaView style={styles.safeArea}>
+        {/* Header solo para upload */}
+        {step === 'upload' && (
+          <View style={styles.header}>
+            <View style={{ width: 60 }} />
+            <Text style={styles.title}>Importar desde foto</Text>
+            <TouchableOpacity onPress={handleClose} style={styles.closeBtn}>
+              <Ionicons name="close" size={22} color="#9ca3af" />
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* Header minimal para preview: solo X arriba a la derecha */}
+        {step === 'preview' && (
+          <View style={styles.previewMinimalHeader}>
+            <TouchableOpacity onPress={() => setStep('upload')} style={styles.minimalIconBtn}>
+              <Ionicons name="chevron-back" size={22} color="#94a3b8" />
+            </TouchableOpacity>
+            <View style={{ flex: 1 }} />
+            <TouchableOpacity onPress={handleClose} style={styles.minimalIconBtn}>
+              <Ionicons name="close" size={22} color="#94a3b8" />
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* ─── STEP: UPLOAD ─── */}
+        {step === 'upload' && (
+          <ScrollView style={styles.flex} contentContainerStyle={styles.scrollContent}>
+            {images.length === 0 ? (
+              <TouchableOpacity style={styles.dropZone} onPress={pickFromGallery}>
+                <View style={styles.dropZoneIcon}>
+                  <GradientIcon name="camera-outline" size={48} />
+                </View>
+                <Text style={styles.dropZoneText}>Toca para seleccionar fotos</Text>
+                <Text style={styles.dropZoneHint}>o usa los botones de abajo</Text>
+              </TouchableOpacity>
+            ) : (
+              <View style={styles.thumbnailGrid}>
+                {images.map((img, idx) => (
+                  <View key={idx} style={styles.thumbnailWrapper}>
+                    <Image source={{ uri: img.uri }} style={styles.thumbnail} />
+                    <TouchableOpacity style={styles.removeBadge} onPress={() => removeImage(idx)}>
+                      <Ionicons name="close" size={13} color="#ffffff" />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+                <TouchableOpacity style={styles.addMoreBtn} onPress={pickFromGallery}>
+                  <GradientIcon name="add" size={32} />
+                </TouchableOpacity>
+              </View>
+            )}
+
+            <View style={styles.sourceRow}>
+              <TouchableOpacity style={styles.sourceBtn} onPress={pickFromCamera}>
+                <GradientIcon name="camera-outline" size={18} />
+                <Text style={styles.sourceBtnText}>Cámara</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.sourceBtn} onPress={pickFromGallery}>
+                <GradientIcon name="images-outline" size={18} />
+                <Text style={styles.sourceBtnText}>Galería</Text>
+              </TouchableOpacity>
+            </View>
+
+            {error && <Text style={styles.errorText}>{error}</Text>}
+
+            <TouchableOpacity
+              style={[styles.analyzeBtn, (images.length === 0 || isAnalyzing) && styles.analyzeBtnDisabled]}
+              onPress={handleAnalyze}
+              disabled={images.length === 0 || isAnalyzing}
+            >
+              {isAnalyzing
+                ? <ActivityIndicator color="#ffffff" />
+                : (
+                  <View style={styles.analyzeBtnContent}>
+                    <Ionicons name="sparkles-outline" size={16} color="#ffffff" />
+                    <Text style={styles.analyzeBtnText}>Analizar ({images.length} foto{images.length !== 1 ? 's' : ''})</Text>
+                  </View>
+                )
+              }
+            </TouchableOpacity>
+
+            {onAddManual && (
+              <>
+                <View style={styles.manualDivider}>
+                  <View style={styles.manualDividerLine} />
+                  <Text style={styles.manualDividerText}>o</Text>
+                  <View style={styles.manualDividerLine} />
+                </View>
+                <TouchableOpacity style={styles.manualBtn} onPress={onAddManual} activeOpacity={0.7}>
+                  <Ionicons name="create-outline" size={18} color="#d1d5db" />
+                  <Text style={styles.manualBtnText}>Agregar manualmente</Text>
+                </TouchableOpacity>
+              </>
+            )}
+          </ScrollView>
+        )}
+
+        {/* ─── STEP: PREVIEW ─── */}
+        {step === 'preview' && (
+          rows.length === 0 ? (
+            <View style={styles.emptyPreview}>
+              <Text style={styles.emptyPreviewText}>No se encontraron gastos en las imágenes.</Text>
+              <TouchableOpacity onPress={() => setStep('upload')} style={styles.sourceBtn}>
+                <Text style={styles.sourceBtnText}>Volver</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <ExpenseCardDeck
+              rows={rows}
+              localCurrency={localCurrency}
+              onSave={saveRow}
+              onFinish={() => {
+                onSuccess()
+                handleClose()
+              }}
+            />
+          )
+        )}
+      </SafeAreaView>
+      </LinearGradient>
+    </Modal>
+  )
+}
+
+const styles = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: 'transparent' },
+  flex: { flex: 1 },
+  scrollContent: { padding: 16, paddingBottom: 40 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#1f2937',
+  },
+  title: { color: '#ffffff', fontSize: 17, fontWeight: '700' },
+  closeBtn: { padding: 4, minWidth: 60, alignItems: 'flex-end' },
+  previewMinimalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  minimalIconBtn: { padding: 6 },
+  dropZone: {
+    borderWidth: 2,
+    borderColor: '#374151',
+    borderStyle: 'dashed',
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 64,
+    marginBottom: 24,
+  },
+  dropZoneIcon: { marginBottom: 12 },
+  dropZoneText: { color: '#d1d5db', fontSize: 16, fontWeight: '600', marginBottom: 4 },
+  dropZoneHint: { color: '#6b7280', fontSize: 13 },
+  thumbnailGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 24,
+  },
+  thumbnailWrapper: { position: 'relative' },
+  thumbnail: { width: 90, height: 90, borderRadius: 8 },
+  removeBadge: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    backgroundColor: '#ef4444',
+    borderRadius: 10,
+    width: 20,
+    height: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addMoreBtn: {
+    width: 90,
+    height: 90,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: '#374151',
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sourceRow: { flexDirection: 'row', gap: 12, marginBottom: 24 },
+  sourceBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 8,
+    paddingVertical: 12,
+    borderRadius: 8,
+    backgroundColor: '#1f2937',
+    borderWidth: 1,
+    borderColor: '#374151',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sourceBtnText: { color: '#d1d5db', fontSize: 14, fontWeight: '600' },
+  errorText: { color: '#f87171', fontSize: 13, marginVertical: 8, textAlign: 'center' },
+  analyzeBtn: {
+    backgroundColor: '#0A84FF',
+    borderRadius: 10,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  analyzeBtnDisabled: { backgroundColor: '#374151' },
+  analyzeBtnContent: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  analyzeBtnText: { color: '#ffffff', fontSize: 16, fontWeight: '600' },
+  manualDivider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginVertical: 16,
+  },
+  manualDividerLine: { flex: 1, height: 1, backgroundColor: '#212835' },
+  manualDividerText: { color: '#6b7280', fontSize: 12, fontWeight: '500' },
+  manualBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 13,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#374151',
+    backgroundColor: 'transparent',
+  },
+  manualBtnText: { color: '#d1d5db', fontSize: 15, fontWeight: '600' },
+  emptyPreview: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 },
+  emptyPreviewText: { color: '#9ca3af', fontSize: 15, textAlign: 'center' },
+})

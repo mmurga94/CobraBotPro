@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm list:*)",
+      "Bash(git:*)",
+      "Bash(find /mnt/c/proyectos/CobraBotPro/MisGastosDiarios.Mobile -name .env* -o -name *.env)",
+      "Bash(npx tsc *)",
+      "Bash(grep -n -E \"\\(gradient|Gradient|backgroundColor|colors=|#[0-9a-fA-F]{3,8}\\)\" /mnt/c/proyectos/CobraBotPro/MisGastosDiarios.Mobile/features/expenses/components/ImportFromPhotoModal.tsx)",
+      "Bash(npx expo *)",
+      "Bash(grep -nE \"API_BASE|baseUrl|/api|\\\\`\\\\\\\\\\\\$\\\\{\" lib/apiClient.ts)"
+    ]
+  }
+}
