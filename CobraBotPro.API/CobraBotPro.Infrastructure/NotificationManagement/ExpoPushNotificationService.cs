@@ -18,6 +18,7 @@ internal class ExpoPushNotificationService(
         string body,
         object? data = null,
         int? badge = null,
+        string? categoryId = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -36,6 +37,7 @@ internal class ExpoPushNotificationService(
                 body,
                 data,
                 badge,
+                categoryId,
                 sound = "default",
                 channelId = "expenses",
             });

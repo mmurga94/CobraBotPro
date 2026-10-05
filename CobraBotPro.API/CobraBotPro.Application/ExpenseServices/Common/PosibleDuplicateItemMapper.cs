@@ -1,8 +1,8 @@
 ﻿using CobraBotPro.Domain.Entities;
 
-namespace CobraBotPro.Application.ExpenseServices.ExtractExpensesFromImage.Models;
+namespace CobraBotPro.Application.ExpenseServices.Common;
 
-internal static class Mapper
+internal static class PosibleDuplicateItemMapper
 {
     internal static PosibleDuplicateItemModel? ToModel(this Expense? expense)
     {

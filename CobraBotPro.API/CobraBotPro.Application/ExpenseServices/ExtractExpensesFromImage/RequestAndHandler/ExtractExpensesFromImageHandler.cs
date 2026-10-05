@@ -24,8 +24,10 @@ public class ExtractExpensesFromImageHandler(
         extractSw.Stop();
 
         var itemsList = items.ToList();
-        var minDate = itemsList.Min(i => i.Date.Date.AddDays(-2));
-        var maxDate = itemsList.Max(i => i.Date.Date.AddDays(2));
+        if (itemsList.Count == 0) return [];
+
+        var minDate = itemsList.Min(i => i.Date.Date.AddDays(-ExpenseDuplicateFinder.WindowDays));
+        var maxDate = itemsList.Max(i => i.Date.Date.AddDays(ExpenseDuplicateFinder.WindowDays));
 
         var dupSw = Stopwatch.StartNew();
         var existingExpenses = await expenseRepository.GetExpensesByUserAsync(minDate, maxDate);
@@ -42,11 +44,7 @@ public class ExtractExpensesFromImageHandler(
         var result = itemsList.Select(i =>
         {
             var matched = categorySuggestions.Find(i.Description);
-
-            var isDuplicate = existingExpenses.Any(e =>
-                    string.Equals(e.Description.Trim(), i.Description.Trim(), StringComparison.OrdinalIgnoreCase) &&
-                    e.Amount == i.Amount &&
-                    e.Date.Date == i.Date.Date);
+            var duplicate = ExpenseDuplicateFinder.Find(existingExpenses, i.Description, i.Amount, i.Date, i.Currency);
 
             return new ExtractedExpenseItemResponse
             {
@@ -54,8 +52,8 @@ public class ExtractExpensesFromImageHandler(
                 Amount = i.Amount,
                 Date = i.Date,
                 Currency = i.Currency,
-                IsDuplicate = isDuplicate,
-                PosibleDuplicateExpense = !isDuplicate ? existingExpenses.FirstOrDefault(e => e.Amount == i.Amount)?.ToModel() : null,
+                IsDuplicate = duplicate.IsDuplicate,
+                PosibleDuplicateExpense = duplicate.PosibleDuplicate.ToModel(),
                 AutoCategoryId = matched?.CategoryId,
                 AutoCategoryName = matched?.Category?.Name,
                 AutoCategoryColor = matched?.Category?.Color,

@@ -1,6 +1,6 @@
 ﻿using CobraBotPro.Domain.Enums;
 
-namespace CobraBotPro.Application.ExpenseServices.ExtractExpensesFromImage.Models;
+namespace CobraBotPro.Application.ExpenseServices.Common;
 
 public class PosibleDuplicateItemModel
 {

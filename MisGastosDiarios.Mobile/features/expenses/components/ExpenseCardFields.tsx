@@ -77,6 +77,8 @@ interface Props {
   categories: ExpenseCategory[]
   localCurrency: string
   catScrollRef?: React.RefObject<ScrollView | null>
+  /** Para enfocar el monto desde afuera (p. ej. al elegir una plantilla, solo falta el monto). */
+  amountInputRef?: React.RefObject<TextInput | null>
   headerRight?: ReactNode
   categoryHint?: ReactNode
   belowAmount?: ReactNode
@@ -94,6 +96,7 @@ export function ExpenseCardFields({
   categories,
   localCurrency,
   catScrollRef,
+  amountInputRef,
   headerRight,
   categoryHint,
   belowAmount,
@@ -152,6 +155,7 @@ export function ExpenseCardFields({
       <View style={cardStyles.amountRow}>
         <Text style={cardStyles.amountSymbol}>{currencySymbol(value.currency)}</Text>
         <TextInput
+          ref={amountInputRef}
           style={[cardStyles.cardLargeInput, cardStyles.amountInput, cardStyles.amountInputField]}
           value={value.amount}
           onChangeText={v => onChange('amount', v)}

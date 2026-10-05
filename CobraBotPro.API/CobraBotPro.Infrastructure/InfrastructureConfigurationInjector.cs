@@ -1,4 +1,5 @@
 ﻿using CobraBotPro.Application.AgentServices;
+using CobraBotPro.Application.ExpenseServices.AskExpenseAnalyst;
 using CobraBotPro.Application.Services;
 using CobraBotPro.Domain.RepositoryInterfaces;
 using CobraBotPro.Infrastructure.AccountsReceivableManagement;
@@ -47,6 +48,7 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<IExpenseRepository, ExpenseRepository>();
         services.AddScoped<IExpenseCategoryRepository, ExpenseCategoryRepository>();
         services.AddScoped<IExpenseTagRepository, ExpenseTagRepository>();
+        services.AddScoped<IExpenseTemplateRepository, ExpenseTemplateRepository>();
         services.AddScoped<IExpenseSuperCategoryRepository, ExpenseSuperCategoryRepository>();
         services.AddScoped<IOnboardingExperimentRepository, OnboardingExperimentRepository>();
         services.AddScoped<IBudgetRepository, BudgetRepository>();
@@ -70,6 +72,9 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<IInterpreterService, InterpreterService>();
         services.AddScoped<IAudioValidationService, AudioValidationService>();
         services.AddScoped<IExpenseImageExtractorService, ExpenseImageExtractorService>();
+        services.AddScoped<IExpenseAnalystService, ExpenseAnalystService>();
+        services.AddScoped<ExpenseAnalystData>();
+        services.AddScoped<ExpenseAnalystTools>();
         services.AddScoped<ICategoryAiAssignmentService, CategoryAiAssignmentService>();
         services.AddScoped<ITokenProtector, TokenProtector>();
         services.AddScoped<IOAuthStateService, OAuthStateService>();

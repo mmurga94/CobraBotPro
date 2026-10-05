@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback } from 'react'
-import { useFocusEffect } from 'expo-router'
+import { useFocusEffect, useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import {
   ActivityIndicator,
@@ -14,6 +14,7 @@ import Svg, { Circle, Line, Text as SvgText } from 'react-native-svg'
 import { Calendar } from 'react-native-calendars'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { LinearGradient } from 'expo-linear-gradient'
+import { GradientIcon } from '@/components/GradientIcon'
 import { useExpenses } from '@/features/expenses/hooks/useExpenses'
 import { useExpenseCategories } from '@/features/expenses/hooks/useExpenseCategories'
 import { useExpenseSuperCategories } from '@/features/expenses/hooks/useExpenseSuperCategories'
@@ -185,6 +186,7 @@ function DonutChart({ data, grandTotal, localCurrency }: {
 
 export default function AnalyzeScreen() {
   const insets = useSafeAreaInsets()
+  const router = useRouter()
   const [period, setPeriod] = useState<Period>('month')
   const [periodOffset, setPeriodOffset] = useState(0)
   const [useSuperCategories, setUseSuperCategories] = useState(true)
@@ -345,6 +347,26 @@ export default function AnalyzeScreen() {
     >
       <View style={[styles.safeArea, { paddingTop: insets.top, paddingBottom: 84 }]}>
         <ScrollView contentContainerStyle={styles.scrollContent}>
+
+          {/* Analista IA */}
+          <TouchableOpacity onPress={() => router.push('/analyst')} activeOpacity={0.85}>
+            <LinearGradient
+              colors={['#20458a', 'rgba(16,25,64,0.5)', 'rgba(13,20,44,0)', 'rgba(13,20,44,0)', 'rgba(41,24,67,0.5)', '#3a184c']}
+              locations={[0, 0.15, 0.30, 0.70, 0.95, 1]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.analystCard}
+            >
+              <View style={styles.analystIconCircle}>
+                <GradientIcon name="sparkles-outline" size={22} />
+              </View>
+              <View style={styles.analystTextWrap}>
+                <Text style={styles.analystTitle}>Analista IA</Text>
+                <Text style={styles.analystSubtitle}>Pregúntale cómo mejorar tus gastos o ahorrar para una meta</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color="#a78bfa" />
+            </LinearGradient>
+          </TouchableOpacity>
 
           {/* Period filter */}
           <View style={styles.filterRow}>
@@ -576,6 +598,29 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   safeArea: { flex: 1 },
   scrollContent: { padding: 12, paddingBottom: 32 },
+  analystCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#3730a366',
+    overflow: 'hidden',
+  },
+  analystIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: '#a78bfa55',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  analystTextWrap: { flex: 1 },
+  analystTitle: { color: '#ffffff', fontSize: 15, fontWeight: '700' },
+  analystSubtitle: { color: '#9ca3af', fontSize: 12, marginTop: 2 },
   filterRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
   filterBtn: { flex: 1, paddingVertical: 8, borderRadius: 8, backgroundColor: '#1f2937', alignItems: 'center' },
   filterBtnActive: { backgroundColor: '#16a34a' },

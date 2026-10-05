@@ -1,3 +1,5 @@
+import { PosibleDuplicateExpense } from '@/features/expenses/types'
+
 export type PendingExpense = {
   id: number
   description: string
@@ -6,6 +8,7 @@ export type PendingExpense = {
   currency: string
   detail?: string
   isDuplicate: boolean
+  posibleDuplicateExpense?: PosibleDuplicateExpense
   source: string
   suggestedCategoryId?: number
   suggestedCategoryName?: string

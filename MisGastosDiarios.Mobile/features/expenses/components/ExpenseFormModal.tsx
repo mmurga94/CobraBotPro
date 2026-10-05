@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { Ionicons } from '@expo/vector-icons'
+import { useRef, useState } from 'react'
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -18,11 +19,13 @@ import { useUpdateExpense } from '../hooks/useUpdateExpense'
 import { useExpenseCategories } from '../hooks/useExpenseCategories'
 import { useExpenseSuperCategories } from '../hooks/useExpenseSuperCategories'
 import { useCreateCategory } from '../hooks/useCreateCategory'
+import { ExpenseTemplate } from '../api/expenseTemplatesApi'
 import { BulkCreateExpenseItem, CreateExpenseDto, Expense, UpdateExpenseDto } from '../types'
 import { ALL_IONICONS } from '../utils/allIonicons'
 import { CategoryModal } from './CategoryModal'
 import { ConfirmDialog } from './ConfirmDialog'
 import { ExpenseCardFields, ExpenseCardValue, cardStyles } from './ExpenseCardFields'
+import { ExpenseTemplatesBar } from './ExpenseTemplatesBar'
 
 interface Props {
   visible: boolean
@@ -31,6 +34,8 @@ interface Props {
   localCurrency: string
   /** Si se pasa, el modal funciona en modo edición sobre este gasto. */
   expense?: Expense
+  /** Alta: muestra un acceso a importar desde foto (el alta manual es lo primero que se abre). */
+  onImportFromPhoto?: () => void
 }
 
 function todayIso(): string {
@@ -58,7 +63,7 @@ function makeValueFromExpense(e: Expense): ExpenseCardValue {
   }
 }
 
-export function ExpenseFormModal({ visible, onClose, onSuccess, localCurrency, expense }: Props) {
+export function ExpenseFormModal({ visible, onClose, onSuccess, localCurrency, expense, onImportFromPhoto }: Props) {
   const isEdit = !!expense
   const { categories } = useExpenseCategories()
   const { superCategories } = useExpenseSuperCategories()
@@ -76,6 +81,19 @@ export function ExpenseFormModal({ visible, onClose, onSuccess, localCurrency, e
   )
   const [confirmNoCategoryVisible, setConfirmNoCategoryVisible] = useState(false)
   const [showCreateCat, setShowCreateCat] = useState(false)
+  const amountInputRef = useRef<TextInput | null>(null)
+
+  function applyTemplate(template: ExpenseTemplate) {
+    // La categoría pudo haberse borrado: en ese caso la plantilla solo completa la descripción.
+    const categoryExists = categories.some(c => c.id === template.categoryId)
+    setValue(prev => ({
+      ...prev,
+      description: template.description,
+      categoryId: categoryExists ? String(template.categoryId) : '',
+    }))
+    // Solo falta el monto.
+    amountInputRef.current?.focus()
+  }
 
   async function handleCreateCategory(
     name: string,
@@ -165,9 +183,17 @@ export function ExpenseFormModal({ visible, onClose, onSuccess, localCurrency, e
           {/* Header */}
           <View style={styles.header}>
             <Text style={styles.title}>{isEdit ? 'Editar Gasto' : 'Nuevo Gasto'}</Text>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <Text style={styles.closeBtnText}>✕</Text>
-            </TouchableOpacity>
+            <View style={styles.headerActions}>
+              {!isEdit && onImportFromPhoto && (
+                <TouchableOpacity onPress={onImportFromPhoto} style={styles.photoBtn} activeOpacity={0.7}>
+                  <Ionicons name="camera-outline" size={16} color="#a78bfa" />
+                  <Text style={styles.photoBtnText}>Desde foto</Text>
+                </TouchableOpacity>
+              )}
+              <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
+                <Text style={styles.closeBtnText}>✕</Text>
+              </TouchableOpacity>
+            </View>
           </View>
 
           <ScrollView
@@ -175,6 +201,15 @@ export function ExpenseFormModal({ visible, onClose, onSuccess, localCurrency, e
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
           >
+            {!isEdit && (
+              <ExpenseTemplatesBar
+                description={value.description}
+                categoryId={value.categoryId}
+                categories={categories}
+                onApply={applyTemplate}
+              />
+            )}
+
             <View style={cardStyles.cardCurrent}>
               <ExpenseCardFields
                 value={value}
@@ -183,6 +218,7 @@ export function ExpenseFormModal({ visible, onClose, onSuccess, localCurrency, e
                 onCreateCategory={() => setShowCreateCat(true)}
                 categories={categories}
                 localCurrency={localCurrency}
+                amountInputRef={amountInputRef}
                 fill={false}
                 belowAmount={
                   isEdit ? undefined : (
@@ -265,6 +301,19 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   title: { color: '#ffffff', fontSize: 20, fontWeight: '700' },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  photoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#a78bfa66',
+    backgroundColor: '#a78bfa1a',
+  },
+  photoBtnText: { color: '#a78bfa', fontSize: 12, fontWeight: '600' },
   closeBtn: { padding: 4 },
   closeBtnText: { color: '#9ca3af', fontSize: 18 },
   scrollContent: { paddingHorizontal: 16, paddingBottom: 40 },

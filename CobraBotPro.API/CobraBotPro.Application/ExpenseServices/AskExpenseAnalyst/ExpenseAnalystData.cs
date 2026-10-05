@@ -1,0 +1,105 @@
+using System.Runtime.InteropServices;
+using CobraBotPro.Domain.Entities;
+using CobraBotPro.Domain.RepositoryInterfaces;
+
+namespace CobraBotPro.Application.ExpenseServices.AskExpenseAnalyst;
+
+/// <summary>
+/// Datos que consulta el analista con sus herramientas (ExpenseAnalystTools): el modelo decide qué
+/// mirar y de cuántos meses. Devuelve texto ya agregado (ver <see cref="ExpenseAnalysisSummary"/>).
+/// Scoped: los settings y las categorías se cargan una vez por pregunta aunque haya varias consultas.
+/// </summary>
+public class ExpenseAnalystData(
+    IExpenseRepository expenseRepository,
+    IExpenseCategoryRepository categoryRepository,
+    IBudgetRepository budgetRepository,
+    IUserSettingsRepository userSettingsRepository)
+{
+    /// <summary>Tope de meses por consulta: el modelo pide el período, pero no puede traer todo el historial.</summary>
+    public const int MaxMonths = 24;
+    private const int MaxListedExpenses = 30;
+
+    private readonly DateOnly today = DateOnly.FromDateTime(PeruNow());
+    private UserSettings? settings;
+    private Dictionary<int, ExpenseCategory>? categories;
+
+    public async Task<string> GetContextAsync()
+    {
+        var (userSettings, userCategories) = await LoadUserDataAsync();
+        return ExpenseAnalysisSummary.Context(
+            userSettings.LocalCurrency.ToString(),
+            today,
+            userCategories.Values.Select(c => (c.Name, c.SuperCategory?.Name)));
+    }
+
+    public async Task<string> GetMonthlySpendingAsync(int months)
+    {
+        months = Math.Clamp(months, 1, MaxMonths);
+        var expenses = await LoadExpensesAsync(MonthStart(months), today);
+        return ExpenseAnalysisSummary.MonthlySpending(expenses, today, months);
+    }
+
+    public async Task<string> GetFrequentExpensesAsync(int months)
+    {
+        months = Math.Clamp(months, 1, MaxMonths);
+        return ExpenseAnalysisSummary.FrequentExpenses(await LoadExpensesAsync(MonthStart(months), today));
+    }
+
+    public async Task<string> GetExpensesAsync(DateOnly from, DateOnly to, string? category, string? search)
+    {
+        if (from < to.AddMonths(-MaxMonths)) from = to.AddMonths(-MaxMonths);
+
+        var expenses = (await LoadExpensesAsync(from, to))
+            .Where(e => string.IsNullOrWhiteSpace(category) ||
+                        string.Equals(e.Category ?? ExpenseAnalysisSummary.NoCategory, category.Trim(), StringComparison.OrdinalIgnoreCase))
+            .Where(e => string.IsNullOrWhiteSpace(search) ||
+                        e.Description.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        return ExpenseAnalysisSummary.ExpenseList(expenses, MaxListedExpenses);
+    }
+
+    public async Task<string> GetBudgetsAsync()
+    {
+        var budgets = (await budgetRepository.GetByUserAsync())
+            .Select(b => new AnalystBudget(b.Category?.Name ?? b.SuperCategory!.Name, b.SuperCategoryId.HasValue, b.Amount))
+            .ToList();
+
+        return ExpenseAnalysisSummary.Budgets(budgets, await LoadExpensesAsync(MonthStart(1), today));
+    }
+
+    private DateOnly MonthStart(int months) => new DateOnly(today.Year, today.Month, 1).AddMonths(-(months - 1));
+
+    private async Task<List<AnalystExpense>> LoadExpensesAsync(DateOnly from, DateOnly to)
+    {
+        var (userSettings, userCategories) = await LoadUserDataAsync();
+        var expenses = await expenseRepository.GetExpensesByUserAsync(from.ToDateTime(TimeOnly.MinValue), to.ToDateTime(TimeOnly.MinValue));
+
+        return expenses.Select(e =>
+        {
+            var category = e.CategoryId is { } id ? userCategories.GetValueOrDefault(id) : null;
+            return new AnalystExpense(
+                // Misma fecha que muestra la app (la parte de fecha guardada), no convertida de zona.
+                DateOnly.FromDateTime(e.Date),
+                e.Description,
+                category?.Name,
+                category?.SuperCategory?.Name,
+                e.Currency == userSettings.LocalCurrency ? e.Amount : e.LocalCurrencyAmount);
+        }).ToList();
+    }
+
+    private async Task<(UserSettings Settings, Dictionary<int, ExpenseCategory> Categories)> LoadUserDataAsync()
+    {
+        settings ??= await userSettingsRepository.GetByUserIdAsync() ?? UserSettings.CreateDefault();
+        categories ??= (await categoryRepository.GetByUserAsync()).ToDictionary(c => c.Id);
+        return (settings, categories);
+    }
+
+    private static DateTime PeruNow()
+    {
+        string timeZoneId = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
+            ? "SA Pacific Standard Time"
+            : "America/Lima";
+        return TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById(timeZoneId));
+    }
+}

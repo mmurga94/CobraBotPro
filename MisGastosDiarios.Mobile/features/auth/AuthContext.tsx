@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { router } from 'expo-router'
 import { supabase } from '@/lib/supabase'
+import { clearPersistedCaches } from '@/lib/persistedCache'
 import { AuthContextType, AuthState, LoginCredentials } from './types'
 
 const PASSWORD_RESET_URL = 'https://gentle-dune-059a33910.7.azurestaticapps.net/reset-password.html'
@@ -22,6 +23,7 @@ function translateAuthError(message: string): string {
 const initialState: AuthState = {
   user: null,
   session: null,
+  sessionRestored: false,
   initializing: true,
   loading: true,
   error: null,
@@ -35,6 +37,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setState(prev => ({
         ...prev,
         session,
+        sessionRestored: !!session,
         user: session?.user ?? null,
         initializing: false,
         loading: false,
@@ -75,6 +78,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   async function signOut() {
     setState(prev => ({ ...prev, loading: true }))
     await supabase.auth.signOut()
+    clearPersistedCaches()
     setState({ ...initialState, loading: false })
     router.replace('/onboarding')
   }

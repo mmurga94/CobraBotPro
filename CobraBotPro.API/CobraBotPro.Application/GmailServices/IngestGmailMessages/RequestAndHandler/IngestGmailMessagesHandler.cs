@@ -22,6 +22,15 @@ public class IngestGmailMessagesHandler(
     ILogger<IngestGmailMessagesHandler> logger)
     : IRequestHandler<IngestGmailMessagesRequest, int>
 {
+    // Más consumos que esto en una sola ingesta (p. ej. el primer sync de varios días) se resumen en
+    // una sola push, para no llenar la bandeja de notificaciones.
+    private const int MaxIndividualNotifications = 3;
+
+    // Categorías de notificación que registra la app (features/notifications/pendingActions.ts):
+    // definen los botones de la push.
+    private const string ReviewCategory = "pending-review";               // Descartar · Guardar · Editar
+    private const string UncategorizedCategory = "pending-uncategorized"; // Descartar · Asignar categoría
+
     public async Task<int> Handle(IngestGmailMessagesRequest request, CancellationToken cancellationToken)
     {
         var connection = await connectionRepository.GetForCurrentUserAsync();
@@ -66,13 +75,19 @@ public class IngestGmailMessagesHandler(
         var settings = await userSettingsRepository.GetByUserIdAsync() ?? UserSettings.CreateDefault();
         var localCurrency = settings.LocalCurrency;
 
-        var created = await CreatePendingExpensesAsync(accessToken, toProcess, localCurrency, cancellationToken);
+        // Un solo viaje a la base para todos los mensajes: sugiere la categoría y arma el aviso de
+        // duplicado de la push.
+        List<Expense> recentExpenses = toProcess.Count == 0
+            ? []
+            : (await expenseRepository.GetExpensesByUserAsync(DateTime.UtcNow.AddMonths(-2), DateTime.UtcNow)).ToList();
+
+        var created = await CreatePendingExpensesAsync(accessToken, toProcess, localCurrency, recentExpenses, cancellationToken);
 
         if (latestHistoryId.HasValue) connection.UpdateHistoryId(latestHistoryId.Value);
         await unitOfWork.SaveChangesAsync();
 
         if (created.Count > 0)
-            await NotifyAsync(created, cancellationToken);
+            await NotifyAsync(created, recentExpenses, cancellationToken);
 
         logger.LogInformation("Ingesta de Gmail: {Total} mensaje(s) revisados, {Created} gasto(s) pendiente(s) creados.",
             toProcess.Count, created.Count);
@@ -98,13 +113,13 @@ public class IngestGmailMessagesHandler(
     }
 
     private async Task<List<PendingExpense>> CreatePendingExpensesAsync(
-        string accessToken, IReadOnlyList<string> messageIds, Currency localCurrency, CancellationToken cancellationToken)
+        string accessToken,
+        IReadOnlyList<string> messageIds,
+        Currency localCurrency,
+        List<Expense> recentExpenses,
+        CancellationToken cancellationToken)
     {
         var created = new List<PendingExpense>();
-        if (messageIds.Count == 0) return created;
-
-        // Un solo viaje a la base para sugerir categoría y detectar duplicados de todos los mensajes.
-        var recentExpenses = (await expenseRepository.GetExpensesByUserAsync(DateTime.UtcNow.AddMonths(-2), DateTime.UtcNow)).ToList();
         var categorySuggestions = CategorySuggestionIndex.Build(recentExpenses);
 
         foreach (var messageId in messageIds)
@@ -120,9 +135,6 @@ public class IngestGmailMessagesHandler(
             var currency = Enum.TryParse<Currency>(parsed.Currency, true, out var parsedCurrency) ? parsedCurrency : localCurrency;
             var suggested = categorySuggestions.Find(parsed.Description);
 
-            var isDuplicate = recentExpenses.Any(e =>
-                e.Amount == parsed.Amount && Math.Abs((e.Date.Date - parsed.Date.Date).TotalDays) <= 1);
-
             var pending = PendingExpense.Create(
                 externalId: messageId,
                 description: parsed.Description,
@@ -130,8 +142,7 @@ public class IngestGmailMessagesHandler(
                 date: DateTime.SpecifyKind(parsed.Date, DateTimeKind.Utc),
                 currency: currency,
                 suggestedCategoryId: suggested?.CategoryId,
-                detail: BuildDetail(parsed.Bank, message.Subject),
-                isDuplicate: isDuplicate);
+                detail: BuildDetail(parsed.Bank, message.Subject));
 
             await pendingExpenseRepository.CreateAsync(pending);
             created.Add(pending);
@@ -140,22 +151,64 @@ public class IngestGmailMessagesHandler(
         return created;
     }
 
-    private async Task NotifyAsync(List<PendingExpense> created, CancellationToken cancellationToken)
+    private async Task NotifyAsync(List<PendingExpense> created, List<Expense> recentExpenses, CancellationToken cancellationToken)
     {
         // Los recién creados ya están persistidos, así que el conteo los incluye.
         var pendingCount = await pendingExpenseRepository.CountPendingAsync();
 
-        var (title, body) = created.Count == 1
-            ? ("Nuevo consumo", $"{CurrencySymbol(created[0].Currency)} {created[0].Amount:N2} en {created[0].Description}. Toca para categorizarlo.")
-            : ($"{created.Count} consumos nuevos", "Toca para categorizarlos.");
+        if (created.Count > MaxIndividualNotifications)
+        {
+            await pushNotificationService.SendToCurrentUserAsync(
+                $"{created.Count} consumos nuevos",
+                "Toca para revisarlos.",
+                new { action = "review-pending" },
+                pendingCount,
+                cancellationToken: cancellationToken);
+            return;
+        }
 
-        await pushNotificationService.SendToCurrentUserAsync(
-            title,
-            body,
-            new { action = "review-pending", pendingExpenseId = created.Count == 1 ? created[0].Id : (int?)null },
-            pendingCount,
-            cancellationToken);
+        foreach (var pending in created)
+        {
+            var (title, body, categoryId) = BuildNotification(pending, recentExpenses);
+            await pushNotificationService.SendToCurrentUserAsync(
+                title,
+                body,
+                new { action = "review-pending", pendingExpenseId = pending.Id },
+                pendingCount,
+                categoryId,
+                cancellationToken);
+        }
     }
+
+    /// <summary>
+    /// Texto y botones de la push de un consumo. El duplicado usa el mismo criterio que la pantalla de
+    /// revisión (<see cref="ExpenseDuplicateFinder"/>), para que la push y la card digan lo mismo.
+    /// </summary>
+    private static (string Title, string Body, string CategoryId) BuildNotification(
+        PendingExpense pending, List<Expense> recentExpenses)
+    {
+        var amount = FormatAmount(pending.Currency, pending.Amount);
+        var duplicate = ExpenseDuplicateFinder.Find(
+            recentExpenses, pending.Description, pending.Amount, pending.Date, pending.Currency.ToString());
+
+        if (duplicate.IsDuplicate)
+            return ("Consumo duplicado", $"{amount} en {pending.Description} ya está registrado. ¿Lo guardas igual?", ReviewCategory);
+
+        if (duplicate.PosibleDuplicate is { } similar)
+            return ("Posible duplicado",
+                $"{amount} en {pending.Description}. Ya tienes {FormatAmount(similar.Currency, similar.Amount)} en {similar.Description} el {similar.Date:dd/MM}.",
+                ReviewCategory);
+
+        var categoryName = pending.SuggestedCategoryId is { } categoryId
+            ? recentExpenses.FirstOrDefault(e => e.CategoryId == categoryId)?.Category?.Name
+            : null;
+
+        return categoryName is null
+            ? ("Nuevo consumo", $"{amount} en {pending.Description}. Asígnale una categoría.", UncategorizedCategory)
+            : ("Nuevo consumo", $"{amount} en {pending.Description}. Categoría automática: {categoryName}.", ReviewCategory);
+    }
+
+    private static string FormatAmount(Currency currency, decimal amount) => $"{CurrencySymbol(currency)} {amount:N2}";
 
     private static string BuildDetail(string? bank, string subject)
         => string.IsNullOrWhiteSpace(bank) ? subject : $"{bank} · {subject}";

@@ -1,69 +1,15 @@
-import { useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Ionicons } from '@expo/vector-icons'
-import { useRouter } from 'expo-router'
-import { ExpenseCardDeck } from '@/features/expenses/components/ExpenseCardDeck'
-import { notifyExpensesChanged } from '@/features/expenses/expensesStore'
-import { EditableExpenseRow } from '@/features/expenses/types'
-import { usePendingExpenses } from '@/features/pending/hooks/usePendingExpenses'
-import { pendingExpensesApi } from '@/features/pending/api/pendingExpensesApi'
-import { notifyPendingChanged } from '@/features/pending/pendingStore'
-import { useUserSettings } from '@/features/settings/hooks/useUserSettings'
+import { useLocalSearchParams, useRouter } from 'expo-router'
+import { PendingReview } from '@/features/pending/components/PendingReview'
 
-/**
- * Revisión de los consumos detectados en el correo del banco. Reutiliza el mismo mazo de cards
- * que la importación por foto: acá el usuario solo elige categoría y guarda.
- */
+/** Revisión de los consumos detectados en el correo, dentro de la app (p. ej. desde el banner de Gastos). */
 export default function PendingScreen() {
   const router = useRouter()
-  const { localCurrency } = useUserSettings()
-  const { data, isLoading, error, refetch } = usePendingExpenses()
-
-  const rows = useMemo<EditableExpenseRow[]>(
-    () => data.map(p => ({
-      id: String(p.id),
-      description: p.description,
-      amount: String(p.amount),
-      date: p.date.slice(0, 10),
-      currency: p.currency,
-      categoryId: p.suggestedCategoryId ? String(p.suggestedCategoryId) : '',
-      selected: true,
-      detail: p.detail ?? '',
-      tagIds: [],
-      isDuplicate: p.isDuplicate,
-      isAutoCategory: !!p.suggestedCategoryId,
-    })),
-    [data],
-  )
-
-  // La cola se congela al primer load: si llega una push mientras el usuario está revisando,
-  // no queremos reiniciar el mazo y hacerle perder su lugar.
-  const [deckRows, setDeckRows] = useState<EditableExpenseRow[] | null>(null)
-  useEffect(() => {
-    if (deckRows === null && !isLoading && !error) setDeckRows(rows)
-  }, [deckRows, isLoading, error, rows])
-
-  async function handleSave(row: EditableExpenseRow) {
-    await pendingExpensesApi.confirm(Number(row.id), {
-      categoryId: row.categoryId ? parseInt(row.categoryId) : undefined,
-      amount: parseFloat(row.amount) || 0,
-      description: row.description.trim(),
-      date: new Date(row.date + 'T00:00:00').toISOString(),
-      detail: row.detail.trim() || undefined,
-    })
-    notifyExpensesChanged()
-  }
-
-  async function handleDiscard(row: EditableExpenseRow) {
-    await pendingExpensesApi.discard(Number(row.id))
-  }
-
-  function handleFinish() {
-    notifyPendingChanged()
-    router.back()
-  }
+  // Id del consumo de la push que abrió la pantalla: su card va primero.
+  const { id: focusId } = useLocalSearchParams<{ id?: string }>()
 
   return (
     <LinearGradient
@@ -81,31 +27,7 @@ export default function PendingScreen() {
           <View style={{ width: 34 }} />
         </View>
 
-        {isLoading || (deckRows === null && !error) ? (
-          <View style={styles.centered}>
-            <ActivityIndicator color="#a78bfa" />
-          </View>
-        ) : error ? (
-          <View style={styles.centered}>
-            <Text style={styles.emptyText}>No se pudieron cargar los consumos.</Text>
-            <TouchableOpacity onPress={refetch} style={styles.retryBtn} activeOpacity={0.7}>
-              <Text style={styles.retryBtnText}>Reintentar</Text>
-            </TouchableOpacity>
-          </View>
-        ) : (deckRows?.length ?? 0) === 0 ? (
-          <View style={styles.centered}>
-            <Ionicons name="checkmark-done-outline" size={44} color="#10b981" />
-            <Text style={styles.emptyText}>No tienes consumos por revisar.</Text>
-          </View>
-        ) : (
-          <ExpenseCardDeck
-            rows={deckRows!}
-            localCurrency={localCurrency}
-            onSave={handleSave}
-            onDiscard={handleDiscard}
-            onFinish={handleFinish}
-          />
-        )}
+        <PendingReview focusId={focusId} onFinish={() => router.back()} />
       </SafeAreaView>
     </LinearGradient>
   )
@@ -123,15 +45,4 @@ const styles = StyleSheet.create({
   },
   iconBtn: { padding: 6 },
   title: { color: '#e5e7eb', fontSize: 16, fontWeight: '700' },
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 },
-  emptyText: { color: '#9ca3af', fontSize: 15, textAlign: 'center' },
-  retryBtn: {
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    borderRadius: 8,
-    backgroundColor: '#1f2937',
-    borderWidth: 1,
-    borderColor: '#374151',
-  },
-  retryBtnText: { color: '#d1d5db', fontSize: 14, fontWeight: '600' },
 })

@@ -1,0 +1,103 @@
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { GradientIcon } from '@/components/GradientIcon'
+import { AnalystMessage } from '../api/analystApi'
+
+function AnalystAvatar() {
+  return (
+    <View style={styles.avatar}>
+      <GradientIcon name="sparkles" size={14} />
+    </View>
+  )
+}
+
+export function ChatBubble({ message }: { message: AnalystMessage }) {
+  if (message.role === 'user') {
+    return (
+      <View style={[styles.bubble, styles.userBubble]}>
+        <Text style={styles.userText} selectable>{message.content}</Text>
+      </View>
+    )
+  }
+
+  return (
+    <View style={styles.analystRow}>
+      <AnalystAvatar />
+      <View style={[styles.bubble, styles.analystBubble]}>
+        <Text style={styles.analystText} selectable>{message.content}</Text>
+      </View>
+    </View>
+  )
+}
+
+export function ThinkingBubble() {
+  return (
+    <View style={styles.analystRow}>
+      <AnalystAvatar />
+      <View style={[styles.bubble, styles.analystBubble, styles.thinking]}>
+        <ActivityIndicator size="small" color="#a78bfa" />
+        <Text style={styles.thinkingText}>Analizando tus gastos…</Text>
+      </View>
+    </View>
+  )
+}
+
+export function ErrorBubble({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <View style={styles.analystRow}>
+      <AnalystAvatar />
+      <View style={[styles.bubble, styles.analystBubble, styles.errorBubble]}>
+        <Text style={styles.errorText}>{message}</Text>
+        <TouchableOpacity onPress={onRetry} style={styles.retryBtn} activeOpacity={0.7}>
+          <Text style={styles.retryText}>Reintentar</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  bubble: {
+    maxWidth: '85%',
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 16,
+  },
+  userBubble: {
+    alignSelf: 'flex-end',
+    backgroundColor: '#0A84FF',
+    borderBottomRightRadius: 4,
+  },
+  userText: { color: '#ffffff', fontSize: 14, lineHeight: 20 },
+  analystRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  avatar: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#a78bfa55',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  analystBubble: {
+    flexShrink: 1,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.10)',
+    borderBottomLeftRadius: 4,
+  },
+  analystText: { color: '#e5e7eb', fontSize: 14, lineHeight: 21 },
+  thinking: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  thinkingText: { color: '#9ca3af', fontSize: 13 },
+  errorBubble: { borderColor: '#f8717155', gap: 10 },
+  errorText: { color: '#f87171', fontSize: 13, lineHeight: 19 },
+  retryBtn: {
+    alignSelf: 'flex-start',
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#a78bfa66',
+    backgroundColor: '#a78bfa1a',
+  },
+  retryText: { color: '#a78bfa', fontSize: 12, fontWeight: '600' },
+})

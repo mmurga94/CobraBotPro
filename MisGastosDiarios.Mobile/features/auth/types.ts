@@ -8,6 +8,8 @@ export interface LoginCredentials {
 export interface AuthState {
   user: User | null
   session: Session | null
+  /** true si la app arrancó con una sesión guardada (no se acaba de loguear en esta ejecución). */
+  sessionRestored: boolean
   initializing: boolean
   loading: boolean
   error: string | null

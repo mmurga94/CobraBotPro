@@ -10,6 +10,8 @@ App mobile de gestión de gastos personales. Es la versión mobile de CobraBotPr
 | Importar gastos desde foto (OCR via API) | ✅ |
 | Consumos automáticos desde el correo del banco (Gmail) | ✅ |
 | Push notifications de consumos detectados | ✅ |
+| Analista IA de gastos (chat: cómo mejorar, dónde recortar, metas de ahorro) | ✅ |
+| Plantillas de gastos frecuentes | ✅ |
 | Categorías de gastos | ✅ |
 | Super Categorías (agrupan categorías) | ✅ |
 | Tags de gastos | ✅ |
@@ -21,7 +23,7 @@ App mobile de gestión de gastos personales. Es la versión mobile de CobraBotPr
 - Deudores
 - Cuentas por Cobrar
 - Pagos (cascade / direct)
-- AI Agent / Bot
+- AI Agent / Bot de cobranzas (el Analista IA de gastos sí es de la app mobile)
 - Suscripciones
 
 No agregar estos features a la app mobile.
@@ -51,6 +53,7 @@ app/                        # Expo Router pages (file-based routing)
     menu.tsx                # Stub <View/>: el tab "Menú" no navega, abre el DrawerMenu
   _layout.tsx               # Root layout, auth guard, Stack navigator
   categories.tsx            # Pantalla de categorías y super categorías
+  analyst.tsx               # Analista IA: chat sobre los gastos del usuario
   pending.tsx               # Revisión de consumos detectados en el correo (mismo mazo de cards)
   login.tsx                 # Pantalla de login
 features/
@@ -69,11 +72,18 @@ features/
     api/settingsApi.ts
     hooks/useUserSettings.ts
   gmail/                    # Conectar/desconectar la cuenta de Gmail del banco (OAuth vía backend)
+  analyst/                  # Analista IA: api, useAnalystChat (la conversación vive en la app), burbujas
   pending/                  # Cola de consumos detectados + pendingStore (notificador de cambios)
+    components/PendingReview.tsx  # Revisión con el mazo de cards (la usan /pending y QuickReviewApp)
+    quickReview/QuickReviewApp.tsx # Revisión rápida flotante que abre el tap en la push (Android)
   notifications/
     dailyReminder.ts        # Notificación LOCAL diaria de las 22:00
     pushToken.ts            # Registro del Expo push token en el backend
-    usePushNotifications.ts # Tap en la push → /pending, y catch-up al volver a foreground
+    pendingActions.ts       # Botones de la push (Guardar/Descartar/Editar...) y su task de background
+    usePushNotifications.ts # Tap en la push → /pending (solo iOS), y catch-up al volver a foreground
+index.ts                    # Entry: expo-router + botones de push + componente "quickReview"
+plugins/
+  withQuickReviewActivity.js # Config plugin: Activity transparente de Android para QuickReviewApp
 components/                 # Componentes compartidos
   DrawerMenu.tsx            # Menú lateral animado
 lib/
@@ -84,6 +94,11 @@ constants/
 ```
 
 ## Navegación
+
+- **Al abrir la app ya logueado** (sesión restaurada, no recién logueado) se abre primero el alta
+  manual (`ExpenseFormModal`), porque el uso diario es registrar gastos. Una vez por ejecución;
+  lo dispara `(tabs)/_layout.tsx`. El alta tiene **plantillas** (`ExpenseTemplatesBar`): gastos
+  frecuentes que completan descripción y categoría, y solo falta el monto.
 
 - **Tabs** (sin animación de transición): Gastos, Analizar, Agregar, Menú
 - **Stack** (con animación push/pop): categories, login
@@ -99,7 +114,9 @@ constants/
 
 A pesar de menciones previas, la app **no usa React Query** ni hay `QueryClientProvider`.
 Cada feature tiene hooks caseros con `useState`/`useEffect` y un `refetch` local
-(`useExpenses`, `useExpenseCategories`, etc.). No hay caché global que invalidar.
+(`useExpenses`, `useExpenseCategories`, etc.). La única caché global es `lib/persistedCache.ts`,
+que usan categorías y plantillas: comparte los datos entre pantallas y los persiste en
+AsyncStorage (se muestran al instante y se revalidan en segundo plano; se borra en `signOut`).
 
 El refresco de datos ocurre por dos vías:
 
@@ -117,6 +134,25 @@ El refresco de datos ocurre por dos vías:
 
 `features/pending/pendingStore.ts` es el equivalente para la cola de consumos detectados:
 `notifyPendingChanged()` refresca el badge del tab de Gastos y el banner de la lista.
+
+## Push de consumos detectados (Android)
+
+El backend manda una push por consumo con texto y botones según el caso (`categoryId` de la push):
+duplicado, posible duplicado o con categoría automática → **Descartar · Guardar · Editar**
+(`pending-review`); consumo nuevo sin categoría → **Descartar · Asignar categoría**
+(`pending-uncategorized`). Más de 3 consumos juntos se resumen en una sola push sin botones.
+
+- **Guardar / Descartar** no abren nada: los resuelve `pendingActions.ts`, con la app cerrada vía
+  la task de `expo-task-manager` y con la app abierta vía listener.
+- **Tap / Editar / Asignar categoría** abren `QuickReviewApp`: una Activity transparente aparte
+  (`QuickReviewActivity`, generada por `plugins/withQuickReviewActivity.js`) que flota encima de lo
+  que el usuario esté usando y, al terminar, lo devuelve ahí sin abrir la app. Funciona porque
+  expo-notifications abre la Activity que declare `expo.modules.notifications.OPEN_APP_ACTION`;
+  por eso le llegan **todos** los taps y reenvía a la app los que no son de consumos.
+- iOS no soporta nada de esto (no corre JS en background para respuestas ni permite ventanas sobre
+  otras apps): allá la push no tiene botones y el tap abre `/pending` dentro de la app.
+
+> Cambios en `index.ts`, en el plugin o en las categorías de la push requieren un build nuevo.
 
 ## Comandos comunes
 
@@ -156,6 +192,9 @@ antepone `EXPO_PUBLIC_API_BASE_URL` (sin prefijo `/api`). Endpoints usados:
 - Categorías: `GET/POST/PUT /expense-categories`, `DELETE /expense-categories/{id}`
 - Super categorías: `GET/POST/PUT /expense-super-categories`, `DELETE /expense-super-categories/{id}`
 - Tags: `GET /expense-tags`
+- Plantillas: `GET/POST /expense-templates`, `DELETE /expense-templates/{id}`
+- Analista IA: `POST /expense-analyst/chat` (se manda la conversación completa; `gpt-6.1-sol` por la
+  Responses API consulta gastos y presupuestos con herramientas y elige el período, hasta 24 meses)
 - Settings: `GET /usersettings`
 - Gmail: `GET /gmail/status`, `POST /gmail/connect/start`, `DELETE /gmail/connect`, `POST /gmail/sync`
 - Pendientes: `GET /pending-expenses`, `POST /pending-expenses/{id}/confirm`,
@@ -164,4 +203,19 @@ antepone `EXPO_PUBLIC_API_BASE_URL` (sin prefijo `/api`). Endpoints usados:
 
 ## Tema visual
 
-App dark-first. Color base: `#111827` (gray-900). Todos los componentes usan StyleSheet inline con colores oscuros. No usar Tailwind ni clases CSS.
+App dark-first. No usar Tailwind ni clases CSS: StyleSheet inline. El estilo actual (Gastos, Presupuesto,
+Analista IA) es:
+
+- Fondo de pantalla: `LinearGradient` `['#000614', '#071734']` en diagonal.
+- Pantallas del Stack: header con flecha `FontAwesome arrow-left` `#9ca3af`, título blanco 18 bold y
+  borde inferior `rgba(255,255,255,0.10)` (ver `categories.tsx`).
+- Acento azul→violeta: `GradientIcon` (`#60a5fa` → `#a78bfa`) y la tarjeta destacada con el
+  degradado `#20458a` → `#3a184c` y borde `#3730a366`.
+- "Pills" violetas para acciones secundarias y avisos: fondo `#a78bfa1a`, borde `#a78bfa66`,
+  texto `#a78bfa` / `#c4b5fd`.
+- Acción principal: `#0A84FF`. Inputs: fondo `#161D29`, borde `#212835`.
+- Texto: `#e5e7eb` principal, `#9ca3af` secundario, `#6b7280` terciario.
+- Hojas (bottom sheets): radio 20 con manija `#4b5563` de 36×4.
+
+Algunas pantallas viejas (p. ej. el cuerpo de Analizar) todavía usan el estilo anterior gris
+(`#1f2937`, botones verdes `#16a34a`).

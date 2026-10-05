@@ -1,3 +1,5 @@
+using CobraBotPro.Application.ExpenseServices.Common;
+
 namespace CobraBotPro.Application.ExpenseServices.ExtractExpensesFromImage.Models;
 
 public class ExtractedExpenseItemResponse

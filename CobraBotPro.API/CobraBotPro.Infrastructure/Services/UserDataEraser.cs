@@ -20,6 +20,7 @@ internal class UserDataEraser(CobraBotProDbContext dbContext) : IUserDataEraser
         // Gastos: al borrar Expenses/ExpenseTags el join ExpenseTagAssignments cae por cascade.
         await dbContext.Expenses.ExecuteDeleteAsync(cancellationToken);
         await dbContext.ExpenseTags.ExecuteDeleteAsync(cancellationToken);
+        await dbContext.ExpenseTemplates.ExecuteDeleteAsync(cancellationToken);
         await dbContext.ExpenseCategories.ExecuteDeleteAsync(cancellationToken);
         await dbContext.ExpenseSuperCategories.ExecuteDeleteAsync(cancellationToken);
 

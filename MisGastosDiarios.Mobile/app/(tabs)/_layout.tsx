@@ -1,17 +1,30 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { BlurView } from 'expo-blur';
+import * as Notifications from 'expo-notifications';
 
 import DrawerMenu from '@/components/DrawerMenu';
 import { GradientIcon } from '@/components/GradientIcon';
 import { ExpenseFormModal } from '@/features/expenses/components/ExpenseFormModal';
 import { ImportFromPhotoModal } from '@/features/expenses/components/ImportFromPhotoModal';
+import { useAuth } from '@/features/auth/AuthContext';
+import { readPendingPushData } from '@/features/notifications/pendingActions';
 import { usePendingCount } from '@/features/pending/hooks/usePendingCount';
 import { useUserSettings } from '@/features/settings/hooks/useUserSettings';
 
 const PILL_MARGIN = 28;
+
+// El alta del arranque se muestra una sola vez por ejecución de la app, aunque el tab layout se remonte.
+let quickAddShownAtLaunch = false;
+
+/** En iOS el tap en una push de consumo abre /pending: el alta no debe taparla. */
+function launchedFromPendingPush(): boolean {
+  if (Platform.OS !== 'ios') return false;
+  const content = Notifications.getLastNotificationResponse()?.notification.request.content;
+  return !!content && readPendingPushData(content)?.action === 'review-pending';
+}
 
 function TabBarBackground() {
   return (
@@ -35,6 +48,20 @@ export default function TabLayout() {
   const [createOpen, setCreateOpen] = useState(false);
   const { localCurrency } = useUserSettings();
   const { count: pendingCount } = usePendingCount();
+  const { sessionRestored } = useAuth();
+
+  // Al abrir la app ya logueado, lo primero es registrar un gasto: es el uso del día a día (el
+  // análisis se mira de vez en cuando). Tras un login u onboarding recién hechos no se abre.
+  useEffect(() => {
+    if (!sessionRestored || quickAddShownAtLaunch) return;
+    quickAddShownAtLaunch = true;
+    if (!launchedFromPendingPush()) setCreateOpen(true);
+  }, [sessionRestored]);
+
+  function switchModal(close: () => void, open: () => void) {
+    close();
+    setTimeout(open, 300);
+  }
 
   return (
     <>
@@ -108,16 +135,14 @@ export default function TabLayout() {
         onClose={() => setImportOpen(false)}
         onSuccess={() => {}}
         localCurrency={localCurrency}
-        onAddManual={() => {
-          setImportOpen(false);
-          setTimeout(() => setCreateOpen(true), 300);
-        }}
+        onAddManual={() => switchModal(() => setImportOpen(false), () => setCreateOpen(true))}
       />
       <ExpenseFormModal
         visible={createOpen}
         onClose={() => setCreateOpen(false)}
         onSuccess={() => {}}
         localCurrency={localCurrency}
+        onImportFromPhoto={() => switchModal(() => setCreateOpen(false), () => setImportOpen(true))}
       />
     </>
   );

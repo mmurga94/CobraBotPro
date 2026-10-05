@@ -40,12 +40,6 @@ public class PendingExpense : IHasUserId
     /// </summary>
     public string? Detail { get; private set; }
 
-    /// <summary>
-    /// True si ya existe un Expense con el mismo monto y fecha cercana (p. ej. porque el usuario
-    /// además subió la foto del estado de cuenta).
-    /// </summary>
-    public bool IsDuplicate { get; private set; }
-
     public PendingExpenseStatus Status { get; private set; } = PendingExpenseStatus.Pending;
 
     public DateTime CreatedAt { get; private set; }
@@ -60,7 +54,6 @@ public class PendingExpense : IHasUserId
         Currency currency,
         int? suggestedCategoryId = null,
         string? detail = null,
-        bool isDuplicate = false,
         PendingExpenseSource source = PendingExpenseSource.Email)
         => new()
         {
@@ -71,7 +64,6 @@ public class PendingExpense : IHasUserId
             Currency = currency,
             SuggestedCategoryId = suggestedCategoryId,
             Detail = detail,
-            IsDuplicate = isDuplicate,
             Source = source,
             Status = PendingExpenseStatus.Pending,
             CreatedAt = DateTime.UtcNow,
