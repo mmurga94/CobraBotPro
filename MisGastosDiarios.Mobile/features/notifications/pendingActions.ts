@@ -85,12 +85,18 @@ async function handleBackgroundAction(response: Notifications.NotificationRespon
   const { actionIdentifier, notification } = response
   if (actionIdentifier !== ACTION_SAVE && actionIdentifier !== ACTION_DISCARD) return
 
-  const data = readPendingPushData(notification.request.content as { data?: unknown; dataString?: unknown })
+  const { content, identifier } = notification.request
+  const data = readPendingPushData(content as { data?: unknown; dataString?: unknown })
   if (data?.action !== 'review-pending' || !data.pendingExpenseId) return
 
-  const key = `${notification.request.identifier}:${actionIdentifier}`
+  const key = `${identifier}:${actionIdentifier}`
   if (handledResponses.has(key)) return
   handledResponses.add(key)
+
+  // Se quita de la bandeja antes de llamar al servidor: con la app cerrada, Android puede congelar el
+  // proceso apenas termina el toque, y si se esperaba la respuesta el consumo quedaba resuelto pero la
+  // notificación seguía ahí.
+  await Notifications.dismissNotificationAsync(identifier).catch(() => {})
 
   try {
     if (actionIdentifier === ACTION_SAVE) {
@@ -100,11 +106,16 @@ async function handleBackgroundAction(response: Notifications.NotificationRespon
     } else {
       await pendingExpensesApi.discard(data.pendingExpenseId)
     }
-    await Notifications.dismissNotificationAsync(notification.request.identifier)
     notifyPendingChanged()
   } catch {
-    // La notificación queda en la bandeja: el usuario puede tocarla y resolverlo en la revisión.
+    // Falló: vuelve a mostrarla para reintentar o tocarla y resolverlo en la revisión.
     handledResponses.delete(key)
+    await presentPendingNotification({
+      ...data,
+      title: content.title ?? undefined,
+      body: content.body ?? undefined,
+      categoryId: content.categoryIdentifier,
+    }).catch(() => {})
   }
 }
 
@@ -117,6 +128,25 @@ export async function dismissPendingNotifications(pendingExpenseId: number) {
       .map(n => Notifications.dismissNotificationAsync(n.request.identifier)))
   } catch {
     // Best-effort: si queda la notificación, tocarla abre una revisión sin ese consumo.
+  }
+}
+
+/**
+ * Quita de la bandeja las notificaciones de consumos que ya no están pendientes (resueltos desde otro
+ * lado, o desde un botón cuya respuesta no alcanzó a limpiarla).
+ */
+export async function dismissResolvedPendingNotifications(pendingExpenseIds: number[]) {
+  try {
+    const pending = new Set(pendingExpenseIds)
+    const presented = await Notifications.getPresentedNotificationsAsync()
+    await Promise.all(presented
+      .filter(n => {
+        const data = readPendingPushData(n.request.content)
+        return data?.action === 'review-pending' && !!data.pendingExpenseId && !pending.has(data.pendingExpenseId)
+      })
+      .map(n => Notifications.dismissNotificationAsync(n.request.identifier)))
+  } catch {
+    // Best-effort, igual que dismissPendingNotifications.
   }
 }
 
