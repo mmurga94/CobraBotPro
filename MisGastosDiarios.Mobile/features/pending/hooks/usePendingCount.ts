@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { dismissResolvedPendingNotifications } from '@/features/notifications/pendingActions'
 import { pendingExpensesApi } from '../api/pendingExpensesApi'
 import { subscribePendingChanged } from '../pendingStore'
 
@@ -8,7 +9,11 @@ export function usePendingCount() {
 
   const refetch = useCallback(() => {
     pendingExpensesApi.getPending()
-      .then(d => setCount(d.length))
+      .then(d => {
+        setCount(d.length)
+        // Al abrir la app (y en cada cambio) se limpian las notificaciones de consumos ya resueltos.
+        void dismissResolvedPendingNotifications(d.map(p => p.id))
+      })
       .catch(() => {})
   }, [])
 
