@@ -33,7 +33,7 @@ export function AnalystEmptyState({ onAsk }: { onAsk: (question: string) => void
         ))}
       </View>
 
-      <Text style={styles.footnote}>Solo conoce los gastos que registras en Cerdito, no tus ingresos.</Text>
+      <Text style={styles.footnote}>Solo conoce los gastos, ingresos y metas que registras en Cerdito.</Text>
     </ScrollView>
   )
 }

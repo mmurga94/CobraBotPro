@@ -1,5 +1,6 @@
 ﻿using CobraBotPro.Application.AgentServices;
 using CobraBotPro.Application.ExpenseServices.AskExpenseAnalyst;
+using CobraBotPro.Application.SavingsServices.Common;
 using CobraBotPro.Application.Services;
 using CobraBotPro.Domain.RepositoryInterfaces;
 using CobraBotPro.Infrastructure.AccountsReceivableManagement;
@@ -11,6 +12,7 @@ using CobraBotPro.Infrastructure.DebtorManagement;
 using CobraBotPro.Infrastructure.ExperimentManagement;
 using CobraBotPro.Infrastructure.IncomeManagement;
 using CobraBotPro.Infrastructure.PaymentManagement;
+using CobraBotPro.Infrastructure.SavingsGoalManagement;
 using CobraBotPro.Infrastructure.Services;
 using CobraBotPro.Infrastructure.SubscriptionManagement;
 using CobraBotPro.Infrastructure.UnitOfWorkManagement;
@@ -51,6 +53,7 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<IExpenseTagRepository, ExpenseTagRepository>();
         services.AddScoped<IExpenseTemplateRepository, ExpenseTemplateRepository>();
         services.AddScoped<IIncomeRepository, IncomeRepository>();
+        services.AddScoped<ISavingsGoalRepository, SavingsGoalRepository>();
         services.AddScoped<IExpenseSuperCategoryRepository, ExpenseSuperCategoryRepository>();
         services.AddScoped<IOnboardingExperimentRepository, OnboardingExperimentRepository>();
         services.AddScoped<IBudgetRepository, BudgetRepository>();
@@ -77,6 +80,7 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<IExpenseAnalystService, ExpenseAnalystService>();
         services.AddSingleton<IExpenseAnalystJobs, ExpenseAnalystJobs>();
         services.AddScoped<ExpenseAnalystData>();
+        services.AddScoped<SavingsBalanceService>();
         services.AddScoped<ExpenseAnalystTools>();
         services.AddScoped<ICategoryAiAssignmentService, CategoryAiAssignmentService>();
         services.AddScoped<ITokenProtector, TokenProtector>();
