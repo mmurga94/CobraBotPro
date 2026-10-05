@@ -21,13 +21,15 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: MisGastosDiarios.Mobile/package-lock.json
 
       - uses: expo/expo-github-action@v8
         with:
           eas-version: latest
+          # npm y no yarn (el default): yarn falla si alguna dependencia de eas-cli pide otra versión de Node.
+          packager: npm
           token: ${{ secrets.EXPO_TOKEN }}
 
       - name: Install dependencies
