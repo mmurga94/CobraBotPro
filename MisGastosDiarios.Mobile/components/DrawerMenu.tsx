@@ -27,6 +27,7 @@ const DRAWER_WIDTH = 280;
 
 const navItems = [
   { label: 'Gastos', icon: 'money' as const, route: '/(tabs)/' },
+  { label: 'Ingresos', icon: 'line-chart' as const, route: '/incomes' },
   { label: 'Analizar', icon: 'pie-chart' as const, route: '/(tabs)/two' },
   { label: 'Analista IA', icon: 'magic' as const, route: '/analyst' },
   { label: 'Categorías', icon: 'list' as const, route: '/categories' },

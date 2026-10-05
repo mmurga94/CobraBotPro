@@ -17,6 +17,7 @@ import { ExpenseCardFields, cardStyles } from '@/features/expenses/components/Ex
 import { CategoryModal, PALETTE } from '@/features/expenses/components/CategoryModal'
 import { resizeForUpload } from '@/features/expenses/components/ImportFromPhotoModal'
 import { DEFAULT_CATEGORY_ICON } from '@/features/expenses/constants/categoryIcons'
+import { toLocalIsoDate } from '@/features/expenses/utils/periodRange'
 import { MockStatement, MOCK_GUIDED_CATEGORIES, MOCK_STATEMENT_ITEMS } from './MockStatement'
 import { OnboardingExpense } from './onboardingStorage'
 
@@ -39,7 +40,7 @@ function makeRowId(): string {
 }
 
 function todayIso(): string {
-  return new Date().toISOString().split('T')[0]
+  return toLocalIsoDate(new Date())
 }
 
 // Demo real de "importar gasto desde foto" para el onboarding (sin sesión).

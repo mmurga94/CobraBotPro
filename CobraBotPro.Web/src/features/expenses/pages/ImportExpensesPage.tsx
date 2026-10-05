@@ -8,7 +8,7 @@ import { useExtractExpensesFromImage } from '../hooks/useExtractExpensesFromImag
 import { useBulkCreateExpenses } from '../hooks/useBulkCreateExpenses'
 import { useCategories } from '../hooks/useCategories'
 import { useTags } from '../hooks/useTags'
-import { AlertContext } from '../../../app/providers/AlertProvider'
+import { AlertContext } from '../../../app/providers/AlertContext'
 import { CreateCategoryDialog } from '../components/CreateCategoryDialog'
 import { TagSelector } from '../components/TagSelector'
 import { localCurrencyAtom } from '../../settings/atoms/settingsAtom'
@@ -174,7 +174,8 @@ export function ImportExpensesPage() {
   const allSelected = activeRows.length > 0 && activeRows.every((r) => r.selected)
 
   useEffect(() => {
-    if (isCategoryMode && activeRows.length > 0 && activeRows.every((r) => r.categoryId)) {
+    const remaining = rows.filter((r) => !deletedIds.includes(r.id))
+    if (isCategoryMode && remaining.length > 0 && remaining.every((r) => r.categoryId)) {
       exitCategoryMode()
     }
   }, [isCategoryMode, rows, deletedIds])

@@ -8,6 +8,7 @@ import * as Notifications from 'expo-notifications'
 import { readPendingPushData } from '@/features/notifications/pendingActions'
 import { supabase } from '@/lib/supabase'
 import { PendingReview } from '../components/PendingReview'
+import { setQuickReviewOpen } from './quickReviewState'
 
 // Con la app cerrada, la respuesta de la push puede llegar un instante después de montar: se espera
 // antes de concluir que el tap no era de un consumo.
@@ -22,6 +23,8 @@ const RESPONSE_GRACE_MS = 1500
  * (recordatorio diario, reconectar Gmail) o sin sesión se reenvían a la app.
  */
 export function QuickReviewApp() {
+  useEffect(() => () => setQuickReviewOpen(false), [])
+
   return (
     <SafeAreaProvider>
       <QuickReview />

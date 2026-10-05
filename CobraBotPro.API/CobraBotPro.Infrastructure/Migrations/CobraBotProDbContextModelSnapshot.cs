@@ -396,6 +396,36 @@ namespace CobraBotPro.Infrastructure.Migrations
                     b.ToTable("GmailConnections", (string)null);
                 });
 
+            modelBuilder.Entity("CobraBotPro.Domain.Entities.Income", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Date");
+
+                    b.ToTable("Incomes", (string)null);
+                });
+
             modelBuilder.Entity("CobraBotPro.Domain.Entities.OnboardingExperimentStat", b =>
                 {
                     b.Property<int>("Id")

@@ -22,6 +22,7 @@ import { useCreateCategory } from '../hooks/useCreateCategory'
 import { ExpenseTemplate } from '../api/expenseTemplatesApi'
 import { BulkCreateExpenseItem, CreateExpenseDto, Expense, UpdateExpenseDto } from '../types'
 import { ALL_IONICONS } from '../utils/allIonicons'
+import { toLocalIsoDate } from '../utils/periodRange'
 import { CategoryModal } from './CategoryModal'
 import { ConfirmDialog } from './ConfirmDialog'
 import { ExpenseCardFields, ExpenseCardValue, cardStyles } from './ExpenseCardFields'
@@ -39,13 +40,13 @@ interface Props {
 }
 
 function todayIso(): string {
-  return new Date().toISOString().split('T')[0]
+  return toLocalIsoDate(new Date())
 }
 
 function addMonths(dateStr: string, months: number): string {
   const d = new Date(dateStr + 'T00:00:00')
   d.setMonth(d.getMonth() + months)
-  return d.toISOString().split('T')[0]
+  return toLocalIsoDate(d)
 }
 
 function makeEmptyValue(localCurrency: string): ExpenseCardValue {

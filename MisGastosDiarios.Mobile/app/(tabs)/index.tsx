@@ -7,7 +7,7 @@ import { useExpenseCategories } from '@/features/expenses/hooks/useExpenseCatego
 import { useExpenses } from '@/features/expenses/hooks/useExpenses'
 import { useExpenseSuperCategories } from '@/features/expenses/hooks/useExpenseSuperCategories'
 import { Expense } from '@/features/expenses/types'
-import { Period, getDateRange } from '@/features/expenses/utils/periodRange'
+import { Period, getDateRange, toLocalIsoDate } from '@/features/expenses/utils/periodRange'
 import { useUserSettings } from '@/features/settings/hooks/useUserSettings'
 import { Ionicons } from '@expo/vector-icons'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -38,7 +38,7 @@ function buildMarkedDates(start: string, end: string): Record<string, object> {
   const cur = new Date(start + 'T00:00:00')
   const last = new Date(end + 'T00:00:00')
   while (cur <= last) {
-    const iso = cur.toISOString().split('T')[0]
+    const iso = toLocalIsoDate(cur)
     marks[iso] = {
       startingDay: iso === start,
       endingDay: iso === end,

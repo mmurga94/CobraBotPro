@@ -12,6 +12,7 @@ App mobile de gestión de gastos personales. Es la versión mobile de CobraBotPr
 | Push notifications de consumos detectados | ✅ |
 | Analista IA de gastos (chat: cómo mejorar, dónde recortar, metas de ahorro) | ✅ |
 | Plantillas de gastos frecuentes | ✅ |
+| Ingresos (sin categorías: se sugieren los que se repiten, como el sueldo) | ✅ |
 | Categorías de gastos | ✅ |
 | Super Categorías (agrupan categorías) | ✅ |
 | Tags de gastos | ✅ |
@@ -54,6 +55,7 @@ app/                        # Expo Router pages (file-based routing)
   _layout.tsx               # Root layout, auth guard, Stack navigator
   categories.tsx            # Pantalla de categorías y super categorías
   analyst.tsx               # Analista IA: chat sobre los gastos del usuario
+  incomes.tsx               # Ingresos del mes, con gastos y "te queda"
   pending.tsx               # Revisión de consumos detectados en el correo (mismo mazo de cards)
   login.tsx                 # Pantalla de login
 features/
@@ -73,6 +75,7 @@ features/
     hooks/useUserSettings.ts
   gmail/                    # Conectar/desconectar la cuenta de Gmail del banco (OAuth vía backend)
   analyst/                  # Analista IA: api, useAnalystChat (la conversación vive en la app), burbujas
+  incomes/                  # Ingresos: api, useIncomes, incomesStore, sugerencias desde el historial
   pending/                  # Cola de consumos detectados + pendingStore (notificador de cambios)
     components/PendingReview.tsx  # Revisión con el mazo de cards (la usan /pending y QuickReviewApp)
     quickReview/QuickReviewApp.tsx # Revisión rápida flotante que abre el tap en la push (Android)
@@ -96,8 +99,9 @@ constants/
 ## Navegación
 
 - **Al abrir la app ya logueado** (sesión restaurada, no recién logueado) se abre primero el alta
-  manual (`ExpenseFormModal`), porque el uso diario es registrar gastos. Una vez por ejecución;
-  lo dispara `(tabs)/_layout.tsx`. El alta tiene **plantillas** (`ExpenseTemplatesBar`): gastos
+  manual (`ExpenseFormModal`), porque el uso diario es registrar gastos. También al volver a la app
+  después de 10 min en segundo plano (en Android abrirla desde el ícono casi siempre la reanuda), salvo
+  que esté abierta la revisión rápida de una push. Lo dispara `(tabs)/_layout.tsx`. El alta tiene **plantillas** (`ExpenseTemplatesBar`): gastos
   frecuentes que completan descripción y categoría, y solo falta el monto.
 
 - **Tabs** (sin animación de transición): Gastos, Analizar, Agregar, Menú
@@ -193,8 +197,10 @@ antepone `EXPO_PUBLIC_API_BASE_URL` (sin prefijo `/api`). Endpoints usados:
 - Super categorías: `GET/POST/PUT /expense-super-categories`, `DELETE /expense-super-categories/{id}`
 - Tags: `GET /expense-tags`
 - Plantillas: `GET/POST /expense-templates`, `DELETE /expense-templates/{id}`
+- Ingresos: `GET /incomes` (con `?startDate&endDate`), `POST /incomes`, `PUT /incomes/{id}`,
+  `DELETE /incomes/{id}` (siempre en moneda local)
 - Analista IA: `POST /expense-analyst/chat` (se manda la conversación completa; `gpt-6.1-sol` por la
-  Responses API consulta gastos y presupuestos con herramientas y elige el período, hasta 24 meses)
+  Responses API consulta gastos, presupuestos e ingresos con herramientas y elige el período, hasta 24 meses)
 - Settings: `GET /usersettings`
 - Gmail: `GET /gmail/status`, `POST /gmail/connect/start`, `DELETE /gmail/connect`, `POST /gmail/sync`
 - Pendientes: `GET /pending-expenses`, `POST /pending-expenses/{id}/confirm`,

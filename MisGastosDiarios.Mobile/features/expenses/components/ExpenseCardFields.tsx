@@ -3,6 +3,7 @@ import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/dat
 import React, { ReactNode, useState } from 'react'
 import { Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import { ExpenseCategory } from '../api/expenseCategoriesApi'
+import { toLocalIsoDate } from '../utils/periodRange'
 import { CategoryIcon } from './CategoryIcon'
 
 const MONTHS_ES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre']
@@ -127,7 +128,7 @@ export function ExpenseCardFields({
           textColor="#ffffff"
           onChange={(_: DateTimePickerEvent, selected?: Date) => {
             if (Platform.OS === 'android') setPickerVisible(false)
-            if (selected) onChange('date', selected.toISOString().split('T')[0])
+            if (selected) onChange('date', toLocalIsoDate(selected))
           }}
         />
       )}

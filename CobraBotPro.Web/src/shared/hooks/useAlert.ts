@@ -1,5 +1,5 @@
 import { useContext } from "react"
-import { AlertContext } from "../../app/providers/AlertProvider"
+import { AlertContext } from "../../app/providers/AlertContext"
 
 export interface AlertOptions {
   title: string

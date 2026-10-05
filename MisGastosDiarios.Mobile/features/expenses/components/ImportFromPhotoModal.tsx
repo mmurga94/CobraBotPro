@@ -19,6 +19,7 @@ import { GradientIcon } from '@/components/GradientIcon'
 import { expensesApi } from '../api/expensesApi'
 import { EditableExpenseRow } from '../types'
 import { notifyExpensesChanged } from '../expensesStore'
+import { toLocalIsoDate } from '../utils/periodRange'
 import { ExpenseCardDeck } from './ExpenseCardDeck'
 
 interface Props {
@@ -30,7 +31,7 @@ interface Props {
 }
 
 function todayIso(): string {
-  return new Date().toISOString().split('T')[0]
+  return toLocalIsoDate(new Date())
 }
 
 function makeId(): string {

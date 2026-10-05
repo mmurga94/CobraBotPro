@@ -21,7 +21,7 @@ import { useExpenseSuperCategories } from '@/features/expenses/hooks/useExpenseS
 import { useUserSettings } from '@/features/settings/hooks/useUserSettings'
 import { PeriodNavigator } from '@/features/expenses/components/PeriodNavigator'
 import { CategoryIcon } from '@/features/expenses/components/CategoryIcon'
-import { Period, getDateRange } from '@/features/expenses/utils/periodRange'
+import { Period, getDateRange, toLocalIsoDate } from '@/features/expenses/utils/periodRange'
 
 function buildMarkedDates(start: string, end: string): Record<string, object> {
   if (!start) return {}
@@ -30,7 +30,7 @@ function buildMarkedDates(start: string, end: string): Record<string, object> {
   const cur = new Date(start + 'T00:00:00')
   const last = new Date(end + 'T00:00:00')
   while (cur <= last) {
-    const iso = cur.toISOString().split('T')[0]
+    const iso = toLocalIsoDate(cur)
     marks[iso] = { startingDay: iso === start, endingDay: iso === end, color: '#16a34a', textColor: '#fff' }
     cur.setDate(cur.getDate() + 1)
   }
@@ -139,7 +139,7 @@ function DonutChart({ data, grandTotal, localCurrency }: {
     const ly2 = CY + r2 * Math.sin(midRad)
     const dir = Math.cos(midRad) >= 0 ? 1 : -1
     const lx3 = lx2 + dir * 16
-    const anchor = dir > 0 ? 'start' : 'end'
+    const anchor: 'start' | 'end' = dir > 0 ? 'start' : 'end'
     const label = cat.name.length > 13 ? cat.name.slice(0, 12) + '…' : cat.name
 
     return { name: cat.name, color: cat.color, dash, gap, rot, lx1, ly1, lx2, ly2, lx3, dir, anchor, label }

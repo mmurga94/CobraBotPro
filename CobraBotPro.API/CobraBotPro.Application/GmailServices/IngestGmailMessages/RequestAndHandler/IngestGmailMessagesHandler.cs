@@ -34,7 +34,8 @@ public class IngestGmailMessagesHandler(
     public async Task<int> Handle(IngestGmailMessagesRequest request, CancellationToken cancellationToken)
     {
         var connection = await connectionRepository.GetForCurrentUserAsync();
-        if (connection is null || !connection.IsActive)
+        // Si ya se pidió reconectar, no se reintenta: cada correo nuevo volvería a mandar la push.
+        if (connection is null || !connection.IsActive || connection.NeedsReconnect)
         {
             logger.LogInformation("No hay conexión de Gmail activa; nada que ingerir.");
             return 0;
@@ -46,8 +47,10 @@ public class IngestGmailMessagesHandler(
             accessToken = await googleOAuthService.GetAccessTokenAsync(
                 tokenProtector.Unprotect(connection.EncryptedRefreshToken), cancellationToken);
         }
-        catch (GoogleRefreshTokenRevokedException ex)
+        catch (Exception ex) when (ex is GoogleRefreshTokenRevokedException or TokenUnreadableException)
         {
+            // Revocado en Google o ilegible aquí (se perdieron las claves de cifrado): en ambos casos
+            // el token no sirve más y solo lo arregla volver a conectar.
             logger.LogWarning(ex, "El refresh token de Gmail dejó de ser válido; hay que reconectar.");
             connection.MarkNeedsReconnect();
             await unitOfWork.SaveChangesAsync();

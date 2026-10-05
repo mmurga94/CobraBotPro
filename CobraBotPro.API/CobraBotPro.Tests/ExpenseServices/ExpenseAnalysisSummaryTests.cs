@@ -81,6 +81,30 @@ public class ExpenseAnalysisSummaryTests
     }
 
     [Fact]
+    public void Incomes_WithoutIncomes_ShouldSayThereAreNone()
+    {
+        var summary = ExpenseAnalysisSummary.Incomes([], Today, months: 6);
+
+        summary.Should().Be("No hay ingresos registrados en los últimos 6 meses.");
+    }
+
+    [Fact]
+    public void Incomes_ShouldTotalEachMonthAndListEachIncome()
+    {
+        var summary = ExpenseAnalysisSummary.Incomes(
+        [
+            new(new DateOnly(2026, 9, 30), "Sueldo", 3500m),
+            new(new DateOnly(2026, 9, 12), "Venta bicicleta", 400m),
+            new(new DateOnly(2026, 8, 31), "Sueldo", 3500m),
+        ], Today, months: 3);
+
+        summary.Should().Contain("2026-10 (en curso): 0.00");
+        summary.Should().Contain("2026-09: 3,900.00");
+        summary.Should().Contain("2026-08: 3,500.00");
+        summary.Should().Contain("2026-09-12 Venta bicicleta: 400.00");
+    }
+
+    [Fact]
     public void Budgets_ShouldCompareWithCurrentMonthSpending()
     {
         var summary = ExpenseAnalysisSummary.Budgets(

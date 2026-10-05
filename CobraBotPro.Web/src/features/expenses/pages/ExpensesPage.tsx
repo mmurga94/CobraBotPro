@@ -134,7 +134,8 @@ export function ExpensesPage() {
   function toggleCategory(name: string) {
     setSelectedCategories(prev => {
       const next = new Set(prev)
-      next.has(name) ? next.delete(name) : next.add(name)
+      if (next.has(name)) next.delete(name)
+      else next.add(name)
       return next
     })
   }
@@ -756,7 +757,8 @@ export function ExpensesPage() {
                               className={`flex items-center justify-between bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 ${cat.isSuperCategory ? 'cursor-pointer hover:bg-gray-750' : ''}`}
                               onClick={cat.isSuperCategory ? () => setExpandedSuperCats(prev => {
                                 const next = new Set(prev)
-                                next.has(cat.name) ? next.delete(cat.name) : next.add(cat.name)
+                                if (next.has(cat.name)) next.delete(cat.name)
+                                else next.add(cat.name)
                                 return next
                               }) : undefined}
                             >

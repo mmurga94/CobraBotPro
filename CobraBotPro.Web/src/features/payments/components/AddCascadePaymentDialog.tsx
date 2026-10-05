@@ -2,7 +2,7 @@ import { useContext } from 'react'
 import { Dialog } from '../../../shared/components/ui/dialog'
 import { CascadePaymentForm } from './CascadePaymentForm'
 import { useAddCascadePayment } from '../hooks/useAddCascadePayment'
-import { AlertContext } from '../../../app/providers/AlertProvider'
+import { AlertContext } from '../../../app/providers/AlertContext'
 import type { AddCascadePaymentDto } from '../types'
 
 interface AddCascadePaymentDialogProps {

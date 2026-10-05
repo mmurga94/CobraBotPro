@@ -78,7 +78,7 @@ function RootLayoutNav({ fontsLoaded }: { fontsLoaded: boolean }) {
     if (initializing) return;
     if (session && !firstSyncDone) return;
 
-    const inProtectedRoute = segments[0] === '(tabs)' || segments[0] === 'categories' || segments[0] === 'pending' || segments[0] === 'analyst';
+    const inProtectedRoute = segments[0] === '(tabs)' || segments[0] === 'categories' || segments[0] === 'pending' || segments[0] === 'analyst' || segments[0] === 'incomes';
     const onPaywall = segments[0] === 'paywall';
     const onLogin = segments[0] === 'login';
     const onOnboarding = segments[0] === 'onboarding';
@@ -128,6 +128,7 @@ function RootLayoutNav({ fontsLoaded }: { fontsLoaded: boolean }) {
         <Stack.Screen name="categories" options={{ headerShown: false }} />
         <Stack.Screen name="pending" options={{ headerShown: false }} />
         <Stack.Screen name="analyst" options={{ headerShown: false }} />
+        <Stack.Screen name="incomes" options={{ headerShown: false }} />
         <Stack.Screen name="paywall" options={{ headerShown: false }} />
         <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
       </Stack>

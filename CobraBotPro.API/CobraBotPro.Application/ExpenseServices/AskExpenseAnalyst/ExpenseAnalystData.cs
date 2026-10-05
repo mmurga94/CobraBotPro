@@ -13,6 +13,7 @@ public class ExpenseAnalystData(
     IExpenseRepository expenseRepository,
     IExpenseCategoryRepository categoryRepository,
     IBudgetRepository budgetRepository,
+    IIncomeRepository incomeRepository,
     IUserSettingsRepository userSettingsRepository)
 {
     /// <summary>Tope de meses por consulta: el modelo pide el período, pero no puede traer todo el historial.</summary>
@@ -66,6 +67,17 @@ public class ExpenseAnalystData(
             .ToList();
 
         return ExpenseAnalysisSummary.Budgets(budgets, await LoadExpensesAsync(MonthStart(1), today));
+    }
+
+    public async Task<string> GetIncomesAsync(int months)
+    {
+        months = Math.Clamp(months, 1, MaxMonths);
+        var incomes = await incomeRepository.GetByUserAsync(MonthStart(months).ToDateTime(TimeOnly.MinValue), today.ToDateTime(TimeOnly.MinValue));
+
+        return ExpenseAnalysisSummary.Incomes(
+            incomes.Select(i => new AnalystIncome(DateOnly.FromDateTime(i.Date), i.Description, i.Amount)).ToList(),
+            today,
+            months);
     }
 
     private DateOnly MonthStart(int months) => new DateOnly(today.Year, today.Month, 1).AddMonths(-(months - 1));

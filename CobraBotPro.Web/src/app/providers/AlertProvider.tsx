@@ -1,12 +1,7 @@
-import { createContext, useState } from "react"
+import { useState } from "react"
 import type { ReactNode } from "react"
 import { AlertDialog, type AlertDialogProps } from "../../shared/components/ui/alert-dialog"
-
-interface AlertContextType {
-  showAlert: (options: Omit<AlertDialogProps, "open" | "onOpenChange">) => void
-}
-
-export const AlertContext = createContext<AlertContextType | null>(null)
+import { AlertContext } from "./AlertContext"
 
 interface AlertProviderProps {
   children: ReactNode

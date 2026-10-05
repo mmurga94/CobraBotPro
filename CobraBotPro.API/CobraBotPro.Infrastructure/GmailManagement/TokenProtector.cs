@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using CobraBotPro.Application.Services;
 using Microsoft.AspNetCore.DataProtection;
 
@@ -13,5 +14,15 @@ internal class TokenProtector(IDataProtectionProvider provider) : ITokenProtecto
 
     public string Protect(string plaintext) => protector.Protect(plaintext);
 
-    public string Unprotect(string ciphertext) => protector.Unprotect(ciphertext);
+    public string Unprotect(string ciphertext)
+    {
+        try
+        {
+            return protector.Unprotect(ciphertext);
+        }
+        catch (CryptographicException ex)
+        {
+            throw new TokenUnreadableException("No se pudo descifrar el token: la clave de Data Protection ya no existe.", ex);
+        }
+    }
 }

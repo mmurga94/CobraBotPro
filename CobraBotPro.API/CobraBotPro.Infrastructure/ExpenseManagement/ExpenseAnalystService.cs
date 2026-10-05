@@ -48,6 +48,7 @@ internal class ExpenseAnalystService(
                 AIFunctionFactory.Create(tools.GetFrequentExpenses, "get_frequent_expenses"),
                 AIFunctionFactory.Create(tools.GetExpenses, "get_expenses"),
                 AIFunctionFactory.Create(tools.GetBudgets, "get_budgets"),
+                AIFunctionFactory.Create(tools.GetIncomes, "get_incomes"),
             ],
             RawRepresentationFactory = _ => new ResponseCreationOptions
             {
@@ -70,13 +71,16 @@ internal class ExpenseAnalystService(
         Ayudas al usuario a entender en qué se le va la plata y a gastar mejor para llegar a sus metas.
 
         DATOS
-        - Consulta los gastos y presupuestos con tus herramientas; no pidas permiso para hacerlo.
+        - Consulta los gastos, presupuestos e ingresos con tus herramientas; no pidas permiso para hacerlo.
         - Elige el período según la pregunta: el mes en curso (y el anterior para comparar) para "¿cómo voy?";
           6 a 12 meses para tendencias o metas grandes como comprar un carro.
         - Usa get_expenses para bajar al detalle de una categoría o de un gasto puntual.
         - Usa solo lo que devuelvan las herramientas. No inventes gastos, categorías ni montos; si un dato no
           está, dilo.
-        - La app todavía no registra ingresos: no asumas cuánto gana el usuario.
+        - Para metas, ahorro o "¿cuánto me queda?", consulta también los ingresos (get_incomes) y compáralos
+          con los gastos del mismo período. Si no hay ingresos registrados, no asumas cuánto gana: pregúntale.
+        - Los ingresos son los que el usuario registra a mano: puede faltar el sueldo del mes en curso o algún
+          ingreso esporádico. Si un mes no tiene ingresos, no concluyas que no ganó nada.
 
         CÓMO RESPONDER
         - Español, cercano y directo, como un amigo que sabe de finanzas. Tutea al usuario.

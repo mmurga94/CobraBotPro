@@ -2,7 +2,7 @@ import { useContext } from 'react'
 import { Dialog } from '../../../shared/components/ui/dialog'
 import { CreateDebtorForm } from './CreateDebtorForm'
 import { useCreateDebtor } from '../hooks/useCreateDebtor'
-import { AlertContext } from '../../../app/providers/AlertProvider'
+import { AlertContext } from '../../../app/providers/AlertContext'
 import type { CreateDebtorDto } from '../types'
 
 interface CreateDebtorDialogProps {

@@ -13,7 +13,7 @@ import type { EnhancedChatResponse } from "../types"
 
 export function VoiceButton() {
   const [isListening, setIsListening] = useAtom(isListeningAtom)
-  const [_, setCurrentTranscript] = useAtom(currentTranscriptAtom)
+  const setCurrentTranscript = useSetAtom(currentTranscriptAtom)
   const setMessageView = useSetAtom(messageViewAtom);
   const setDashboardState = useSetAtom(dashboardStateAtom)
   const setSubscriptionStatus = useSetAtom(subscriptionStatusAtom)
@@ -69,7 +69,7 @@ export function VoiceButton() {
           try {
             const currentStatus = await subscriptionApi.getStatus()
             setSubscriptionStatus({ ...currentStatus, remainingFreeMessages: 0 })
-          } catch (statusError) {
+          } catch {
             // Si falla, forzar un estado que active el paywall
             setSubscriptionStatus({
               isActive: false,
@@ -97,7 +97,7 @@ export function VoiceButton() {
 
       try {
         await startRecording()
-      } catch (err) {
+      } catch {
         setIsListening(false)
         setDashboardState({ view: "welcome" })
       }

@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import * as Notifications from 'expo-notifications';
 
@@ -11,6 +11,7 @@ import { ExpenseFormModal } from '@/features/expenses/components/ExpenseFormModa
 import { ImportFromPhotoModal } from '@/features/expenses/components/ImportFromPhotoModal';
 import { useAuth } from '@/features/auth/AuthContext';
 import { readPendingPushData } from '@/features/notifications/pendingActions';
+import { isQuickReviewOpen } from '@/features/pending/quickReview/quickReviewState';
 import { usePendingCount } from '@/features/pending/hooks/usePendingCount';
 import { useUserSettings } from '@/features/settings/hooks/useUserSettings';
 
@@ -18,6 +19,11 @@ const PILL_MARGIN = 28;
 
 // El alta del arranque se muestra una sola vez por ejecución de la app, aunque el tab layout se remonte.
 let quickAddShownAtLaunch = false;
+
+// En Android abrir la app desde el ícono casi siempre la reanuda (el sistema no la cierra): volver
+// después de este tiempo cuenta como abrirla. Menos que esto es ir y volver de otra app (el banco,
+// la cámara) y no debe interrumpir.
+const QUICK_ADD_AFTER_BACKGROUND_MS = 10 * 60 * 1000;
 
 /** En iOS el tap en una push de consumo abre /pending: el alta no debe taparla. */
 function launchedFromPendingPush(): boolean {
@@ -57,6 +63,27 @@ export default function TabLayout() {
     quickAddShownAtLaunch = true;
     if (!launchedFromPendingPush()) setCreateOpen(true);
   }, [sessionRestored]);
+
+  // Lo mismo al volver a la app después de un rato.
+  const importOpenRef = useRef(importOpen);
+  importOpenRef.current = importOpen;
+  useEffect(() => {
+    let backgroundAt: number | null = null;
+    const sub = AppState.addEventListener('change', state => {
+      if (state === 'background') {
+        backgroundAt = Date.now();
+        return;
+      }
+      if (state !== 'active' || backgroundAt === null) return;
+      const away = Date.now() - backgroundAt;
+      backgroundAt = null;
+      // No tapar la revisión rápida de una push ni una importación por foto a medias.
+      if (away >= QUICK_ADD_AFTER_BACKGROUND_MS && !isQuickReviewOpen() && !importOpenRef.current) {
+        setCreateOpen(true);
+      }
+    });
+    return () => sub.remove();
+  }, []);
 
   function switchModal(close: () => void, open: () => void) {
     close();

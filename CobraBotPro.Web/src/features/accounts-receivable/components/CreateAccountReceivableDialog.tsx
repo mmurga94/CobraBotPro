@@ -2,7 +2,7 @@ import { useContext } from 'react'
 import { Dialog } from '../../../shared/components/ui/dialog'
 import { CreateAccountReceivableForm } from './CreateAccountReceivableForm'
 import { useCreateAccountsReceivable } from '../hooks/useCreateAccountsReceivable'
-import { AlertContext } from '../../../app/providers/AlertProvider'
+import { AlertContext } from '../../../app/providers/AlertContext'
 import type { CreateAccountsReceivableDto } from '../types'
 
 interface CreateAccountReceivableDialogProps {

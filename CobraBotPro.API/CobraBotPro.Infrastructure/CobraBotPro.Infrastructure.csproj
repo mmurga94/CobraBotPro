@@ -17,6 +17,9 @@
     <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="9.0.7" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="9.0.7" />
     <PackageReference Include="Microsoft.SemanticKernel" Version="1.59.0" />
+    <!-- Npgsql trae EF Core 9.0.1, pero Tools/Design suben el proyecto a 9.0.6: sin esta referencia, quien
+         use Infrastructure sin Tools (los tests) queda con 9.0.1 y aparecen conflictos de versión (MSB3277). -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="9.0.6" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="9.0.4" />
     <PackageReference Include="TagLibSharp" Version="2.3.0" />
   </ItemGroup>

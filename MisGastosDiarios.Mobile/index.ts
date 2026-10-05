@@ -6,6 +6,12 @@ import 'expo-router/entry'
 import { AppRegistry } from 'react-native'
 import { setupPendingNotificationActions } from '@/features/notifications/pendingActions'
 import { QuickReviewApp } from '@/features/pending/quickReview/QuickReviewApp'
+import { setQuickReviewOpen } from '@/features/pending/quickReview/quickReviewState'
 
 setupPendingNotificationActions()
-AppRegistry.registerComponent('quickReview', () => QuickReviewApp)
+// Se marca al arrancar la Activity (antes del primer render), para que la app no reaccione a que
+// "volvió a primer plano" por esta Activity; QuickReviewApp lo desmarca al cerrarse.
+AppRegistry.registerComponent('quickReview', () => {
+  setQuickReviewOpen(true)
+  return QuickReviewApp
+})

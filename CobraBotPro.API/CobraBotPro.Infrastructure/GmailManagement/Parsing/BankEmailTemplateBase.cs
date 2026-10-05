@@ -99,7 +99,9 @@ internal abstract partial class BankEmailTemplateBase : IBankEmailTemplate
 
     public virtual ParsedBankTransaction? TryParse(string subject, string body, string localCurrency, DateTime receivedAt)
     {
-        var text = StripFooter($"{subject}\n{body}");
+        // La lectura recorre el texto por '\n'. EmailBodyExtractor ya normaliza los saltos de línea, pero la
+        // plantilla no depende de eso (p. ej. los tests en un checkout de Windows traen CRLF).
+        var text = StripFooter($"{subject}\n{body}".ReplaceLineEndings("\n"));
         var search = ToSearchable(text);
 
         if (ContainsAny(search, NonExpenseMarkers))

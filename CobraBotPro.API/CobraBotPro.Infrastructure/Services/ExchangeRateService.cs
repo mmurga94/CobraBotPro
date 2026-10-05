@@ -18,7 +18,7 @@ public class ExchangeRateService(HttpClient httpClient, IMemoryCache cache, ICon
         var dateStr = date.Date.ToString("yyyy-MM-dd");
         var cacheKey = $"oxr_rates_{dateStr}";
 
-        if (!cache.TryGetValue(cacheKey, out Dictionary<string, decimal> rates))
+        if (!cache.TryGetValue(cacheKey, out Dictionary<string, decimal>? rates) || rates is null)
         {
             bool isToday = date.Date == DateTime.UtcNow.Date;
             string url = isToday

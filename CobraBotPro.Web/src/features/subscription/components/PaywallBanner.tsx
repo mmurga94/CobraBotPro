@@ -28,7 +28,7 @@ export function PaywallBanner() {
         setIsChecking(false)
         return
       }
-    } catch (error) {
+    } catch {
       // Continuar con el checkout incluso si falla la verificación
     }
 

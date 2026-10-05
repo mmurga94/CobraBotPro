@@ -2,7 +2,7 @@ import { useContext } from 'react'
 import { Dialog } from '../../../shared/components/ui/dialog'
 import { DirectPaymentForm } from './DirectPaymentForm'
 import { useAddDirectPayment } from '../hooks/useAddDirectPayment'
-import { AlertContext } from '../../../app/providers/AlertProvider'
+import { AlertContext } from '../../../app/providers/AlertContext'
 import type { AddDirectPaymentDto } from '../types'
 import type { AccountReceivable } from '../../accounts-receivable/types'
 

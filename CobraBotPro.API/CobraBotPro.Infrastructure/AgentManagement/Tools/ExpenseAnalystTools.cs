@@ -6,8 +6,7 @@ namespace CobraBotPro.Infrastructure.AgentManagement.Tools;
 
 /// <summary>
 /// Herramientas de solo lectura del analista de gastos: el modelo elige qué consultar y de qué período.
-/// Las descripciones son lo que ve el modelo (ExpenseAnalystService las registra por nombre). Para
-/// sumar ingresos más adelante, se agrega acá una herramienta nueva.
+/// Las descripciones son lo que ve el modelo (ExpenseAnalystService las registra por nombre).
 /// </summary>
 public class ExpenseAnalystTools(ExpenseAnalystData data)
 {
@@ -36,6 +35,11 @@ public class ExpenseAnalystTools(ExpenseAnalystData data)
 
     [Description("Presupuestos mensuales del usuario y cuánto lleva gastado de cada uno en el mes en curso.")]
     public Task<string> GetBudgets() => data.GetBudgetsAsync();
+
+    [Description("Ingresos registrados por el usuario (sueldo, pagos esporádicos): total por mes y detalle. Úsala para saber cuánto le queda después de sus gastos, su capacidad de ahorro o si una meta es alcanzable.")]
+    public Task<string> GetIncomes(
+        [Description("Cuántos meses revisar contando el mes en curso (1 a 24). El sueldo del mes en curso puede no estar registrado todavía.")] int months)
+        => data.GetIncomesAsync(months);
 
     private static bool TryParseDay(string value, out DateOnly date)
         => DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date);

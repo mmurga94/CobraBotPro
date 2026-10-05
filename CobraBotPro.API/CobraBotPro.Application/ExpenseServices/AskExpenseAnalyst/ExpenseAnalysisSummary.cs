@@ -8,6 +8,9 @@ public record AnalystExpense(DateOnly Date, string Description, string? Category
 
 public record AnalystBudget(string Name, bool IsSuperCategory, decimal Amount);
 
+/// <param name="Amount">Siempre en moneda local: los ingresos se registran así.</param>
+public record AnalystIncome(DateOnly Date, string Description, decimal Amount);
+
 /// <summary>
 /// Texto que reciben el analista (contexto base) y sus herramientas (cada sección). Va agregado (por
 /// mes, categoría y descripción) en vez de gasto por gasto: entra en pocas líneas aunque haya cientos
@@ -17,6 +20,7 @@ public static class ExpenseAnalysisSummary
 {
     public const string NoCategory = "Sin categoría";
     private const int TopFrequent = 15;
+    private const int MaxListedIncomes = 40;
 
     public static string Context(string localCurrency, DateOnly today, IEnumerable<(string Name, string? SuperCategory)> categories)
     {
@@ -126,6 +130,28 @@ public static class ExpenseAnalysisSummary
             var kind = budget.IsSuperCategory ? "super categoría" : "categoría";
             sb.AppendLine($"{budget.Name} ({kind}): {Money(spent)} / {Money(budget.Amount)}");
         }
+        return sb.ToString();
+    }
+
+    /// <summary>Ingresos por mes y el detalle de cada uno. <paramref name="months"/> cuenta el mes en curso.</summary>
+    public static string Incomes(IReadOnlyList<AnalystIncome> incomes, DateOnly today, int months)
+    {
+        if (incomes.Count == 0) return $"No hay ingresos registrados en los últimos {months} meses.";
+
+        var currentMonth = new DateOnly(today.Year, today.Month, 1);
+        var sb = new StringBuilder();
+        sb.AppendLine("TOTAL POR MES");
+        for (var i = 0; i < months; i++)
+        {
+            var month = currentMonth.AddMonths(-i);
+            var total = incomes.Where(e => e.Date.Year == month.Year && e.Date.Month == month.Month).Sum(e => e.Amount);
+            sb.AppendLine($"{(month == currentMonth ? $"{Month(month)} (en curso)" : Month(month))}: {Money(total)}");
+        }
+
+        sb.AppendLine();
+        sb.AppendLine(incomes.Count > MaxListedIncomes ? $"DETALLE (los {MaxListedIncomes} más recientes)" : "DETALLE");
+        foreach (var income in incomes.OrderByDescending(e => e.Date).Take(MaxListedIncomes))
+            sb.AppendLine($"{Day(income.Date)} {income.Description.Trim()}: {Money(income.Amount)}");
         return sb.ToString();
     }
 

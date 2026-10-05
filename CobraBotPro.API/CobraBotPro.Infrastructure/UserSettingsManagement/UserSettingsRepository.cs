@@ -1,11 +1,10 @@
-using CobraBotPro.Application.Services;
 using CobraBotPro.Domain.Entities;
 using CobraBotPro.Domain.RepositoryInterfaces;
 using Microsoft.EntityFrameworkCore;
 
 namespace CobraBotPro.Infrastructure.UserSettingsManagement;
 
-internal class UserSettingsRepository(CobraBotProDbContext context, ICurrentUserService currentUserService)
+internal class UserSettingsRepository(CobraBotProDbContext context)
     : IUserSettingsRepository
 {
     public async Task<UserSettings?> GetByUserIdAsync()
