@@ -26,6 +26,9 @@ public class ExpenseAnalystJobsTests
             Interlocked.Increment(ref Calls);
             return Answer();
         }
+
+        public Task<SpendCheck> CheckSpendAsync(string context, string data, string question, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
     }
 
     private static ExpenseAnalystJobs CreateJobs(FakeAnalyst analyst, TimeSpan maxWait)
@@ -42,6 +45,7 @@ public class ExpenseAnalystJobsTests
         services.AddSingleton(Mock.Of<IExpenseRepository>());
         services.AddSingleton(Mock.Of<IBudgetRepository>());
         services.AddSingleton(Mock.Of<IIncomeRepository>());
+        services.AddSingleton(Mock.Of<ISavingsGoalRepository>());
         services.AddSingleton(Mock.Of<IUserSettingsRepository>());
         services.AddScoped<ExpenseAnalystData>();
 

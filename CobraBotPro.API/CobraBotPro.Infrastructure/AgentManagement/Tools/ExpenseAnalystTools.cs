@@ -53,6 +53,9 @@ public class ExpenseAnalystTools(ExpenseAnalystData data)
         [Description("Cuántos meses revisar contando el mes en curso (1 a 24). El sueldo del mes en curso puede no estar registrado todavía.")] int months)
         => data.GetIncomesAsync(months);
 
+    [Description("Metas de ahorro del usuario (un carro, un depa, un viaje): cuánto lleva ahorrado, cuánto le falta y, si tiene fecha objetivo, cuánto necesita ahorrar por mes para llegar.")]
+    public Task<string> GetSavingsGoals() => data.GetSavingsGoalsAsync();
+
     private static bool TryParseDay(string value, out DateOnly date)
         => DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
 }

@@ -11,6 +11,9 @@ public record AnalystBudget(string Name, bool IsSuperCategory, decimal Amount);
 /// <param name="Amount">Siempre en moneda local: los ingresos se registran así.</param>
 public record AnalystIncome(DateOnly Date, string Description, decimal Amount);
 
+/// <param name="TargetAmount">En moneda local, igual que <paramref name="SavedAmount"/>.</param>
+public record AnalystSavingsGoal(string Name, decimal TargetAmount, decimal SavedAmount, DateOnly? TargetDate);
+
 /// <summary>
 /// Texto que reciben el analista (contexto base) y sus herramientas (cada sección). Va agregado (por
 /// mes, categoría y descripción) en vez de gasto por gasto: entra en pocas líneas aunque haya cientos
@@ -162,6 +165,39 @@ public static class ExpenseAnalysisSummary
         sb.AppendLine(incomes.Count > MaxListedIncomes ? $"DETALLE (los {MaxListedIncomes} más recientes)" : "DETALLE");
         foreach (var income in incomes.OrderByDescending(e => e.Date).Take(MaxListedIncomes))
             sb.AppendLine($"{Day(income.Date)} {income.Description.Trim()}: {Money(income.Amount)}");
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// Cada meta con lo ahorrado, lo que falta y, si tiene fecha, cuánto tendría que ahorrar por mes para
+    /// llegar: el modelo no tiene que hacer la cuenta (donde suele equivocarse).
+    /// </summary>
+    public static string SavingsGoals(IReadOnlyList<AnalystSavingsGoal> goals, DateOnly today)
+    {
+        if (goals.Count == 0) return "El usuario no tiene metas de ahorro registradas.";
+
+        var sb = new StringBuilder();
+        sb.AppendLine("Metas de ahorro: ahorrado / meta. Lo ahorrado lo actualiza el usuario a mano.");
+        foreach (var goal in goals)
+        {
+            var remaining = goal.TargetAmount - goal.SavedAmount;
+            var progress = goal.TargetAmount == 0 ? 100 : Math.Round(goal.SavedAmount / goal.TargetAmount * 100);
+            var line = $"{goal.Name.Trim()}: {Money(goal.SavedAmount)} / {Money(goal.TargetAmount)} ({progress} %)";
+
+            if (remaining <= 0)
+                line += ", meta cumplida";
+            else if (goal.TargetDate is not { } targetDate)
+                line += $", faltan {Money(remaining)}, sin fecha objetivo";
+            else
+            {
+                // Meses que quedan para ahorrar contando el mes en curso; si la fecha ya pasó, todo va este mes.
+                var months = Math.Max((targetDate.Year - today.Year) * 12 + targetDate.Month - today.Month + 1, 1);
+                var timing = targetDate < today ? "ya pasó" : $"{months} {(months == 1 ? "mes" : "meses")} contando este";
+                line += $", faltan {Money(remaining)}, para el {Day(targetDate)} ({timing}): necesita ahorrar {Money(remaining / months)} por mes";
+            }
+
+            sb.AppendLine(line);
+        }
         return sb.ToString();
     }
 
