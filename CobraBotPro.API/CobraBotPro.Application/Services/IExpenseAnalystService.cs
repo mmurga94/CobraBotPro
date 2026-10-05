@@ -8,7 +8,19 @@ public interface IExpenseAnalystService
     /// categorías). El último mensaje es la pregunta del usuario.
     /// </summary>
     Task<string> AnswerAsync(string context, IReadOnlyList<AnalystMessage> messages, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Consulta rápida: si el usuario puede hacer el gasto de <paramref name="question"/> ("¿puedo ir a
+    /// comer afuera hoy?") y hasta cuánto. <paramref name="data"/> trae todo lo necesario (gastos,
+    /// hábitos, presupuestos, ingresos y metas) para responder en una sola llamada, sin herramientas.
+    /// </summary>
+    Task<SpendCheck> CheckSpendAsync(string context, string data, string question, CancellationToken cancellationToken);
 }
 
 /// <param name="Role">"user" o "assistant".</param>
 public record AnalystMessage(string Role, string Content);
+
+/// <param name="Verdict">"yes" (le alcanza), "limited" (sí, pero hasta <paramref name="MaxAmount"/>) o "no".</param>
+/// <param name="MaxAmount">Hasta cuánto puede gastar en eso, en moneda local.</param>
+/// <param name="Reason">Una o dos frases con el dato que decide.</param>
+public record SpendCheck(string Verdict, decimal? MaxAmount, string Reason);

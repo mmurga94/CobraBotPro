@@ -28,8 +28,10 @@ const DRAWER_WIDTH = 280;
 const navItems = [
   { label: 'Gastos', icon: 'money' as const, route: '/(tabs)/' },
   { label: 'Ingresos', icon: 'line-chart' as const, route: '/incomes' },
+  { label: 'Ahorro y metas', icon: 'flag' as const, route: '/goals' },
   { label: 'Analizar', icon: 'pie-chart' as const, route: '/(tabs)/two' },
   { label: 'Analista IA', icon: 'magic' as const, route: '/analyst' },
+  { label: '¿Puedo gastar?', icon: 'question-circle' as const, route: '/can-i-spend' },
   { label: 'Categorías', icon: 'list' as const, route: '/categories' },
   { label: 'Medios de pago', icon: 'credit-card' as const, route: '/payment-methods' },
 ];

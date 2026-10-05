@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using CobraBotPro.Application.Services;
 using CobraBotPro.Infrastructure.AgentManagement;
@@ -26,6 +27,10 @@ internal class ExpenseAnalystService(
     // más que "low", pero la app conserva la conversación aunque el usuario salga mientras espera.
     private static readonly ResponseReasoningEffortLevel ReasoningEffort = ResponseReasoningEffortLevel.Medium;
 
+    // La consulta rápida "¿puedo gastar?" lleva los datos en el prompt y responde en una sola llamada:
+    // con razonamiento bajo tarda segundos, no el minuto que puede tardar el chat.
+    private static readonly ResponseReasoningEffortLevel SpendCheckReasoningEffort = ResponseReasoningEffortLevel.Low;
+
     // Suficiente para seguir el hilo de la conversación sin que el contexto crezca sin límite.
     private const int MaxHistoryMessages = 12;
 
@@ -52,6 +57,7 @@ internal class ExpenseAnalystService(
                 AIFunctionFactory.Create(tools.GetSpendingPatterns, "get_spending_patterns"),
                 AIFunctionFactory.Create(tools.GetBudgets, "get_budgets"),
                 AIFunctionFactory.Create(tools.GetIncomes, "get_incomes"),
+                AIFunctionFactory.Create(tools.GetSavings, "get_savings"),
             ],
             RawRepresentationFactory = _ => new ResponseCreationOptions
             {
@@ -68,6 +74,43 @@ internal class ExpenseAnalystService(
 
         return response.Text;
     }
+
+    public async Task<SpendCheck> CheckSpendAsync(string context, string data, string question, CancellationToken cancellationToken)
+    {
+        IChatClient chatClient = client.GetOpenAIResponseClient(Model).AsIChatClient();
+
+        List<ChatMessage> chatMessages =
+        [
+            new(ChatRole.System, SpendCheckPrompt(context, data)),
+            new(ChatRole.User, question),
+        ];
+
+        var options = new ChatOptions
+        {
+            RawRepresentationFactory = _ => new ResponseCreationOptions
+            {
+                ReasoningOptions = new ResponseReasoningOptions { ReasoningEffortLevel = SpendCheckReasoningEffort },
+            },
+        };
+
+        var sw = Stopwatch.StartNew();
+        ChatResponse<SpendCheckOutput> response = await chatClient.GetResponseAsync<SpendCheckOutput>(chatMessages, options, cancellationToken: cancellationToken);
+        sw.Stop();
+
+        var output = response.Result;
+        logger.LogInformation("Spend check ({Model}) answered {Verdict} in {ElapsedMs}ms", Model, output.Verdict, sw.ElapsedMilliseconds);
+
+        return new SpendCheck(output.Verdict.Trim().ToLowerInvariant(), output.MaxAmount, output.Reason);
+    }
+
+    /// <summary>Lo que devuelve el modelo en la consulta rápida (JSON schema): las descripciones las ve el modelo.</summary>
+    private sealed record SpendCheckOutput(
+        [property: Description("\"yes\" si le alcanza sin comprometer presupuestos ni metas, \"limited\" si puede pero con un tope, \"no\" si no le conviene.")]
+        string Verdict,
+        [property: Description("Hasta cuánto puede gastar en eso, en moneda local. Obligatorio con \"limited\"; con \"yes\", su tope razonable; con \"no\", null.")]
+        decimal? MaxAmount,
+        [property: Description("Una o dos frases cortas con el dato que decide, tuteando y sin markdown.")]
+        string Reason);
 
     private static string SystemPrompt(string context) => $"""
         Eres el analista de gastos personal de Cerdito, una app para registrar los gastos del día a día.
@@ -104,7 +147,9 @@ internal class ExpenseAnalystService(
         - No alargas la respuesta para parecer completo: una pregunta simple merece una respuesta corta.
 
         CUANDO APLIQUE
-        - Ahorro y metas: usa los ingresos para calcular la tasa de ahorro real ((ingresos - gastos) /
+        - Ahorro y metas: cuánto tiene ahorrado en total y las metas que registró (carro, depa, viaje…)
+          están en get_savings; consúltalo siempre que hable de ahorro, metas o de si le conviene un gasto
+          grande. Usa los ingresos para calcular la tasa de ahorro real ((ingresos - gastos) /
           ingresos) y propone un monto mensual realista según lo que gana (como referencia, entre el 10 % y
           el 20 % de los ingresos), diciendo de dónde sale ese dinero. Para una meta, si no sabes el monto o
           el plazo, pregúntalo en una línea o asume un valor razonable diciéndolo, y calcula en cuántos meses
@@ -132,5 +177,43 @@ internal class ExpenseAnalystService(
 
         CONTEXTO
         {context}
+        """;
+
+    private static string SpendCheckPrompt(string context, string data) => $"""
+        Eres el analista de gastos personal de Cerdito y respondes una consulta rápida: el usuario quiere
+        saber si puede hacer un gasto (por ejemplo "¿puedo ir a comer afuera hoy?") y hasta cuánto. Decide
+        con sus datos, que están abajo, sin rodeos.
+
+        CÓMO DECIDES
+        1. Estima cuánto cuesta lo que pregunta. Si no dice el monto, usa su historial: el ticket promedio
+           de esa categoría o lo que gastó en cosas parecidas. Si no hay historial, un monto razonable.
+        2. Calcula el margen que le queda este mes: ingresos del mes (si el del mes no está registrado,
+           el ingreso habitual de los meses anteriores) menos lo ya gastado, menos lo que suele gastar en
+           los días que faltan (proyecta con su gasto habitual), menos lo que necesita ahorrar este mes para
+           sus metas. Si no hay ningún ingreso registrado, decide con su gasto habitual y sus presupuestos.
+        3. Si el gasto cae en una categoría o super categoría con presupuesto, lo que le queda de ese
+           presupuesto para el resto del mes manda: repártelo entre los días que faltan.
+        4. Mira lo que ya gastó hoy y la frecuencia: si ya comió afuera hoy o lo hace casi todos los días,
+           tenlo en cuenta.
+        5. Un gasto grande que no entra en el margen del mes puede salir de su ahorro total: dilo solo si le
+           alcanza sin tocar lo que tiene destinado a sus metas, y di cuánto lo retrasa.
+
+        VEREDICTO
+        - "yes": le alcanza sin comprometer presupuestos ni metas. En maxAmount, el tope razonable para eso.
+        - "limited": puede, pero con un tope más bajo de lo que suele gastar o justo al límite. maxAmount
+          obligatorio.
+        - "no": no le conviene (se pasa del presupuesto, no le queda margen o compromete sus metas).
+          maxAmount null.
+        - reason: una o dos frases cortas con el dato que decide, por ejemplo "Te quedan S/ 120.00 de
+          Comida para 10 días: hoy hasta S/ 25.00." Tutea, sin markdown, montos con el símbolo de la moneda
+          local y dos decimales. Si faltan datos para decidir bien (no registra ingresos, el gasto no
+          encaja en ninguna categoría), dilo en pocas palabras.
+        - Si lo que escribe no es un gasto, responde "no" y en reason pídele que diga qué quiere gastar.
+
+        CONTEXTO
+        {context}
+
+        DATOS DEL USUARIO
+        {data}
         """;
 }

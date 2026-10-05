@@ -20,6 +20,9 @@ internal class UserSettingsConfiguration : IEntityTypeConfiguration<UserSettings
             .HasMaxLength(5)
             .HasDefaultValue(Currency.PEN);
 
+        builder.Property(u => u.InitialSavings)
+            .HasPrecision(18, 2);
+
         builder.HasIndex(u => u.UserId).IsUnique();
     }
 }

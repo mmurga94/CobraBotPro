@@ -2,6 +2,7 @@ using CobraBotPro.API.Middleware;
 using CobraBotPro.Application.AccountsReceivableServices.CreateAccountsReceivable.RequestAndHandler;
 using CobraBotPro.Infrastructure;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using System.Threading.RateLimiting;
@@ -59,6 +60,14 @@ builder.Services.AddRateLimiter(options =>
 });
 
 var app = builder.Build();
+
+// Aplica las migraciones pendientes al arrancar: cada deploy deja la base al día sin correr nada a mano.
+// Si una falla, la API no arranca (mejor que atender con un esquema viejo). EF Core 9 bloquea la base
+// mientras migra, así que varias instancias arrancando a la vez no chocan.
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    await scope.ServiceProvider.GetRequiredService<CobraBotProDbContext>().Database.MigrateAsync();
+}
 
 if (app.Environment.IsDevelopment())
 {

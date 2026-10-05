@@ -5,6 +5,9 @@ export type AnalystMessage = { role: 'user' | 'assistant'; content: string }
 /** "pending": el analista sigue pensando y hay que volver a preguntar con el mismo requestId. */
 export type AnalystReply = { status: 'pending' | 'done' | 'failed'; answer?: string | null }
 
+/** "limited": puede, pero hasta maxAmount. maxAmount va en moneda local. */
+export type SpendCheck = { verdict: 'yes' | 'limited' | 'no'; maxAmount: number | null; reason: string }
+
 export const analystApi = {
   /**
    * La conversación vive en la app: se manda completa y el backend responde la última pregunta. El
@@ -13,4 +16,8 @@ export const analystApi = {
    */
   chat: (requestId: string, messages: AnalystMessage[]): Promise<AnalystReply> =>
     apiClient.post('/expense-analyst/chat', { requestId, messages }),
+
+  /** Consulta rápida "¿puedo gastar en esto?": una sola llamada al modelo, responde en segundos. */
+  canISpend: (question: string): Promise<SpendCheck> =>
+    apiClient.post('/expense-analyst/can-i-spend', { question }),
 }

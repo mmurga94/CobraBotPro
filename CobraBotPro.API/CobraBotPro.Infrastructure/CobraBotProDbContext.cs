@@ -35,6 +35,8 @@ public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options
 
     public DbSet<Income> Incomes { get; set; }
 
+    public DbSet<SavingsGoal> SavingsGoals { get; set; }
+
     public DbSet<ExpenseSuperCategory> ExpenseSuperCategories { get; set; }
 
     public DbSet<OnboardingExperimentStat> OnboardingExperimentStats { get; set; }
@@ -67,6 +69,7 @@ public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options
         modelBuilder.Entity<ExpenseTag>().HasQueryFilter(t => t.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<ExpenseTemplate>().HasQueryFilter(t => t.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<Income>().HasQueryFilter(i => i.UserId == currentUserService.GetCurrentUserId());
+        modelBuilder.Entity<SavingsGoal>().HasQueryFilter(g => g.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<ExpenseSuperCategory>().HasQueryFilter(c => c.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<Budget>().HasQueryFilter(b => b.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<GmailConnection>().HasQueryFilter(c => c.UserId == currentUserService.GetCurrentUserId());

@@ -11,6 +11,8 @@ App mobile de gestión de gastos personales. Es la versión mobile de CobraBotPr
 | Consumos automáticos desde el correo del banco (Gmail) | ✅ |
 | Push notifications de consumos detectados | ✅ |
 | Analista IA de gastos (chat: cómo mejorar, dónde recortar, metas de ahorro) | ✅ |
+| "¿Puedo gastar?": consulta rápida, responde sí / con tope / no y hasta cuánto | ✅ |
+| Ahorro total (ahorro inicial + ingresos − gastos de cada mes) y metas de ahorro; el analista los ve | ✅ |
 | Plantillas de gastos frecuentes | ✅ |
 | Ingresos (sin categorías: se sugieren los que se repiten, como el sueldo) | ✅ |
 | Categorías de gastos | ✅ |
@@ -58,6 +60,8 @@ app/                        # Expo Router pages (file-based routing)
   analyst.tsx               # Analista IA: chat sobre los gastos del usuario
   incomes.tsx               # Ingresos del mes, con gastos y "te queda"
   payment-methods.tsx       # Medios de pago: renombrar o corregir el tipo de los detectados, agregar otros
+  goals.tsx                 # "Ahorro y metas": ahorro total arriba y las metas con su progreso
+  can-i-spend.tsx           # "¿Puedo gastar?": consulta rápida al analista
   pending.tsx               # Revisión de consumos detectados en el correo (mismo mazo de cards)
   login.tsx                 # Pantalla de login
 features/
@@ -78,6 +82,9 @@ features/
   gmail/                    # Conectar/desconectar la cuenta de Gmail del banco (OAuth vía backend)
   analyst/                  # Analista IA: api, useAnalystChat (conversación fuera de la pantalla y guardada en el teléfono), burbujas
   incomes/                  # Ingresos: api, useIncomes, incomesStore, sugerencias desde el historial
+  goals/                    # Metas de ahorro: api, useSavingsGoals, goalsStore, GoalCard, GoalFormModal
+  savings/                  # Ahorro total: api, useSavings (se recalcula al cambiar gastos/ingresos),
+                            #   SavingsCard, InitialSavingsModal
   pending/                  # Cola de consumos detectados + pendingStore (notificador de cambios)
     components/PendingReview.tsx  # Revisión con el mazo de cards (pantalla /pending)
   notifications/
@@ -214,12 +221,24 @@ antepone `EXPO_PUBLIC_API_BASE_URL` (sin prefijo `/api`). Endpoints usados:
 - Ingresos: `GET /incomes` (con `?startDate&endDate`), `POST /incomes`, `PUT /incomes/{id}`,
   `DELETE /incomes/{id}` (siempre en moneda local)
 - Analista IA: `POST /expense-analyst/chat` (se manda la conversación completa; `gpt-6.1-sol` por la
-  Responses API consulta gastos, hábitos, presupuestos, ingresos y medios de pago con herramientas y elige el período,
+  Responses API consulta gastos, hábitos, presupuestos, ingresos, ahorro, metas y medios de pago con herramientas y elige el período,
   hasta 24 meses). Cada pregunta lleva un `requestId`: el backend la analiza fuera del request
   (`ExpenseAnalystJobs`) y guarda la respuesta 1 hora; cada llamada espera hasta ~25 s y si no terminó
   responde `pending`, y la app vuelve a preguntar con el mismo id. Así, si el usuario sale de la app y
   Android corta la conexión, al volver la respuesta está ahí. La conversación y la pregunta pendiente se
   guardan en AsyncStorage.
+- "¿Puedo gastar?": `POST /expense-analyst/can-i-spend` con `{ question }` → `{ verdict: 'yes' | 'limited' |
+  'no', maxAmount, reason }`. Una sola llamada al modelo con razonamiento bajo y sin herramientas: el
+  backend le pasa en el prompt el mes en curso, los hábitos, presupuestos, ingresos y metas. Responde
+  dentro del request (sin `requestId` ni `pending`).
+- Metas de ahorro: `GET/POST /savings-goals`, `PUT /savings-goals/{id}`, `DELETE /savings-goals/{id}`
+  (`name`, `targetAmount`, `savedAmount`, `targetDate` opcional; siempre en moneda local). Lo ahorrado lo
+  actualiza el usuario a mano. El analista las consulta con la herramienta `get_savings`.
+- Ahorro total: `GET /savings` (`isConfigured`, `initialAmount`, `startDate`, `incomes`, `expenses`, `total`
+  y el neto de cada mes) y `PUT /savings/initial` con `{ amount, startDate }`. El usuario pone una vez su
+  **ahorro inicial**; desde `startDate` (incluida) hasta hoy se suman sus ingresos y se restan sus gastos
+  (las cuotas con fecha futura todavía no). Se guarda en `UserSettings`. El analista lo ve en `get_savings`
+  junto con las metas.
 - Settings: `GET /usersettings`
 - Gmail: `GET /gmail/status`, `POST /gmail/connect/start`, `DELETE /gmail/connect`, `POST /gmail/sync`
 - Pendientes: `GET /pending-expenses`, `POST /pending-expenses/{id}/confirm`,

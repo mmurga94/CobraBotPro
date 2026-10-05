@@ -231,4 +231,42 @@ public class ExpenseAnalysisSummaryTests
         summary.Should().Contain("Supermercado (categoría): 120.00 / 600.00");
         summary.Should().Contain("Hogar (super categoría): 200.00 / 1,000.00");
     }
+
+    [Fact]
+    public void SavingsGoals_WithoutGoals_ShouldSayThereAreNone()
+    {
+        ExpenseAnalysisSummary.SavingsGoals([], Today).Should().Contain("no tiene metas de ahorro");
+    }
+
+    [Fact]
+    public void SavingsGoals_WithTargetDate_ShouldSayHowMuchToSavePerMonthCountingTheCurrentMonth()
+    {
+        var summary = ExpenseAnalysisSummary.SavingsGoals(
+            [new("Carro", 40000m, 10000m, new DateOnly(2027, 3, 1))], Today);
+
+        // De octubre 2026 a marzo 2027 son 6 meses: faltan 30,000 → 5,000 por mes.
+        summary.Should().Contain("Carro: 10,000.00 / 40,000.00 (25 %), faltan 30,000.00, para el 2027-03-01 (6 meses contando este): necesita ahorrar 5,000.00 por mes");
+    }
+
+    [Fact]
+    public void SavingsGoals_ShouldFlagGoalsWithoutDateAndReachedGoals()
+    {
+        var summary = ExpenseAnalysisSummary.SavingsGoals(
+        [
+            new("Depa", 100000m, 5000m, null),
+            new("Viaje", 3000m, 3200m, new DateOnly(2026, 12, 1)),
+        ], Today);
+
+        summary.Should().Contain("Depa: 5,000.00 / 100,000.00 (5 %), faltan 95,000.00, sin fecha objetivo");
+        summary.Should().Contain("Viaje: 3,200.00 / 3,000.00 (107 %), meta cumplida");
+    }
+
+    [Fact]
+    public void SavingsGoals_WithPastTargetDate_ShouldAskForEverythingThisMonth()
+    {
+        var summary = ExpenseAnalysisSummary.SavingsGoals(
+            [new("Laptop", 4000m, 1000m, new DateOnly(2026, 8, 1))], Today);
+
+        summary.Should().Contain("para el 2026-08-01 (ya pasó): necesita ahorrar 3,000.00 por mes");
+    }
 }
