@@ -85,7 +85,7 @@ function RootLayoutNav({ fontsLoaded }: { fontsLoaded: boolean }) {
     if (initializing) return;
     if (session && !firstSyncDone) return;
 
-    const inProtectedRoute = segments[0] === '(tabs)' || segments[0] === 'categories' || segments[0] === 'pending' || segments[0] === 'analyst' || segments[0] === 'incomes' || segments[0] === 'goals' || segments[0] === 'can-i-spend';
+    const inProtectedRoute = segments[0] === '(tabs)' || segments[0] === 'categories' || segments[0] === 'pending' || segments[0] === 'analyst' || segments[0] === 'incomes' || segments[0] === 'goals' || segments[0] === 'can-i-spend' || segments[0] === 'payment-methods';
     const onPaywall = segments[0] === 'paywall';
     const onLogin = segments[0] === 'login';
     const onOnboarding = segments[0] === 'onboarding';

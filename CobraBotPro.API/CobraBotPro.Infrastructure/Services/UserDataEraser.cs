@@ -21,6 +21,7 @@ internal class UserDataEraser(CobraBotProDbContext dbContext) : IUserDataEraser
         await dbContext.Expenses.ExecuteDeleteAsync(cancellationToken);
         await dbContext.ExpenseTags.ExecuteDeleteAsync(cancellationToken);
         await dbContext.ExpenseTemplates.ExecuteDeleteAsync(cancellationToken);
+        await dbContext.PaymentMethods.ExecuteDeleteAsync(cancellationToken);
         await dbContext.ExpenseCategories.ExecuteDeleteAsync(cancellationToken);
         await dbContext.ExpenseSuperCategories.ExecuteDeleteAsync(cancellationToken);
         await dbContext.Incomes.ExecuteDeleteAsync(cancellationToken);
