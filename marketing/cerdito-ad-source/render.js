@@ -1,6 +1,6 @@
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const path = require('path');
-const FPS = 30, DUR = 30;
+const FPS = 30, DUR = 37;
 const only = process.argv[2] ? process.argv[2].split(',').map(Number) : null;
 (async () => {
   const b = await chromium.launch();

@@ -3,118 +3,248 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:1080px;height:1920px;overflow:hidden;background:#000614;font-family:-apple-system,"Inter","Segoe UI",Roboto,Arial,sans-serif;color:#e5e7eb}
-#stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:#000614}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:linear-gradient(135deg,#000614,#071734)}
 .blob{position:absolute;border-radius:50%;pointer-events:none;filter:blur(40px)}
-.scene{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0}
+.scene{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;opacity:0}
+.center{justify-content:center}
+.top{justify-content:flex-start;padding-top:120px;gap:56px}
 .grad{background:linear-gradient(120deg,#60a5fa,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent!important}
 .h1{font-size:100px;font-weight:800;line-height:1.05;text-align:center;letter-spacing:-3px;color:#fff}
-.h2{font-size:76px;font-weight:800;line-height:1.08;text-align:center;letter-spacing:-2px;color:#fff}
+.h2{font-size:74px;font-weight:800;line-height:1.08;text-align:center;letter-spacing:-2px;color:#fff;padding:0 50px}
 .sub{font-size:42px;color:#d1d5db;text-align:center;line-height:1.35}
 .icon{width:260px;height:260px;border-radius:62px;overflow:hidden;position:relative;box-shadow:0 30px 80px rgba(0,0,0,.6)}
 .icon img{width:100%;height:100%;display:block}
 .iconwrap{position:relative}
 .iconwrap::before{content:'';position:absolute;inset:-30px;border-radius:90px;background:linear-gradient(135deg,#60a5fa,#a78bfa);filter:blur(40px);opacity:.6}
-.phone{position:relative;width:700px;height:1440px;border-radius:84px;padding:18px;background:#0a111d;border:6px solid #a78bfa;box-shadow:0 0 60px rgba(167,139,250,.45),0 40px 120px rgba(0,0,0,.7)}
-.phone .scr{width:100%;height:100%;border-radius:66px;overflow:hidden;background:#0a111d}
-.phone .scr img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+
+/* phone (app UI drawn at 2.4x of RN sizes) */
+.phone{position:relative;width:820px;height:1400px;border-radius:96px;padding:16px;background:#0a0f1a;border:4px solid #2a3344;box-shadow:0 0 70px rgba(167,139,250,.30),0 40px 120px rgba(0,0,0,.7)}
+.scr{position:relative;width:100%;height:100%;border-radius:80px;overflow:hidden;background:linear-gradient(135deg,#000614,#071734)}
+.status{height:110px;display:flex;justify-content:space-between;align-items:center;padding:20px 64px 0;font-size:30px;font-weight:600;color:#fff}
+.hdr{display:flex;align-items:center;gap:26px;padding:20px 40px 26px;border-bottom:2px solid rgba(255,255,255,.10);font-size:42px;font-weight:700;color:#fff}
+.hdr .back{color:#9ca3af;font-size:40px}
+.pad{padding:36px 40px}
+.summary{border-radius:30px;padding:36px;border:2px solid #3730a366;background:linear-gradient(135deg,#20458a 0%,rgba(16,25,64,.5) 30%,rgba(13,20,44,0) 50%,rgba(41,24,67,.5) 80%,#3a184c 100%)}
+.lbl{color:#9ca3af;font-size:29px}
+.big{font-size:80px;font-weight:700}
+.pill{display:inline-flex;align-items:center;gap:12px;padding:16px 26px;border-radius:30px;border:2px solid #a78bfa66;background:#a78bfa1a;color:#c4b5fd;font-size:30px;font-weight:600}
+.row{display:flex;align-items:center;gap:26px;padding:26px 0;border-bottom:2px solid rgba(255,255,255,.06)}
+.cat{width:84px;height:84px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:42px;flex:none}
+.row .d{flex:1}.row .d b{display:block;font-size:34px;color:#f3f4f6;font-weight:600}.row .d span{font-size:28px}
+.row .a{font-size:34px;font-weight:700;color:#fff}
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:170px;background:rgba(10,15,26,.92);border-top:2px solid rgba(255,255,255,.08);display:flex;justify-content:space-around;align-items:flex-start;padding-top:24px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:24px;color:#6b7280;width:140px}
+.tab svg{width:52px;height:52px}
+.tab.on{color:#60a5fa}
+.plus{width:110px;height:110px;border-radius:50%;background:linear-gradient(135deg,#60a5fa,#a78bfa);display:flex;align-items:center;justify-content:center;margin-top:-30px;color:#fff;font-size:76px;font-weight:300;box-shadow:0 10px 30px rgba(96,165,250,.5)}
+
+/* tinder card */
+.deckcard{position:absolute;left:40px;right:40px;border-radius:40px;background:#111827;border:3px solid #a78bfa;padding:40px;box-shadow:0 30px 70px rgba(0,0,0,.5)}
+.field .lbl{margin-bottom:8px}
+.field{border-bottom:2px solid rgba(255,255,255,.10);padding:20px 0}
+.field .v{font-size:46px;font-weight:700;color:#fff}
+.chip{display:inline-flex;align-items:center;gap:14px;padding:16px 26px;border-radius:24px;font-size:32px;font-weight:600}
+.actbtn{width:150px;height:150px;border-radius:50%;border:5px solid;display:flex;align-items:center;justify-content:center;font-size:70px}
+
+/* statement */
+.stmt{width:560px;background:#fff;color:#111827;border-radius:30px;padding:34px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.stmt h4{font-size:34px;margin-bottom:16px;display:flex;align-items:center;gap:12px}
+.stmt .r{display:flex;justify-content:space-between;font-size:32px;padding:14px 0;border-top:2px solid #e5e7eb}
+.scan{position:absolute;left:-20px;right:-20px;height:10px;border-radius:5px;background:linear-gradient(90deg,transparent,#60a5fa,#a78bfa,transparent);box-shadow:0 0 40px #60a5fa}
+
+/* notification */
+.lock{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding-top:200px;background:radial-gradient(circle at 30% 20%,#1e3a8a 0%,#071734 50%,#000614 100%)}
+.clock{font-size:190px;font-weight:300;color:#fff;letter-spacing:-4px;line-height:1}
+.date{font-size:38px;color:#d1d5db;margin-bottom:80px}
+.notif{width:720px;border-radius:44px;background:rgba(40,48,66,.78);backdrop-filter:blur(20px);border:2px solid rgba(255,255,255,.12);padding:30px 34px;display:flex;gap:26px;margin-bottom:24px}
+.notif img{width:84px;height:84px;border-radius:20px;flex:none}
+.notif b{font-size:32px;color:#fff}.notif p{font-size:31px;color:#e5e7eb;line-height:1.3;margin-top:4px}
+.notif .app{display:flex;justify-content:space-between;font-size:26px;color:#9ca3af;margin-bottom:4px}
+
+/* chat */
+.ub{align-self:flex-end;max-width:85%;background:#0A84FF;color:#fff;font-size:34px;line-height:1.45;padding:24px 32px;border-radius:38px 38px 10px 38px}
+.ab{flex-shrink:1;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.10);color:#e5e7eb;font-size:34px;line-height:1.5;padding:24px 32px;border-radius:38px 38px 38px 10px}
+.avatar{width:68px;height:68px;border-radius:50%;border:2px solid #a78bfa55;display:flex;align-items:center;justify-content:center;flex:none}
+.input{flex:1;color:#e5e7eb;font-size:34px;padding:28px 34px;border-radius:52px;border:2px solid #212835;background:#161D29;min-height:100px}
+.send{width:104px;height:104px;border-radius:50%;background:#0A84FF;display:flex;align-items:center;justify-content:center;flex:none}
+
+.goal{border-radius:34px;border:2px solid rgba(255,255,255,.10);background:rgba(167,139,250,.05);padding:34px;display:flex;flex-direction:column;gap:20px}
+.track{height:20px;border-radius:10px;background:#161D29;overflow:hidden}.track div{height:100%;border-radius:10px;background:linear-gradient(90deg,#60a5fa,#a78bfa)}
+
+.store{display:inline-flex;align-items:center;gap:26px;background:#000;border:3px solid #4b5563;border-radius:34px;padding:30px 60px;color:#fff;box-shadow:0 20px 70px rgba(96,165,250,.35)}
+.store small{display:block;font-size:30px;color:#d1d5db}.store strong{display:block;font-size:60px;font-weight:700;line-height:1}
 .receipt{position:absolute;width:300px;background:#f9fafb;color:#111827;border-radius:14px;padding:26px 28px;font-family:"Courier New",monospace;font-size:24px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
 .receipt b{display:block;font-size:28px;margin-bottom:10px;font-family:inherit}
 .receipt .r{display:flex;justify-content:space-between}
 .receipt .t{border-top:2px dashed #9ca3af;margin-top:10px;padding-top:8px;font-weight:700;display:flex;justify-content:space-between}
-.qm{position:absolute;font-size:120px;font-weight:900;color:#a78bfa;opacity:.0}
-.cam{position:relative;width:560px;height:760px;border-radius:40px;border:4px solid rgba(255,255,255,.15);background:#0a111d;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.corner{position:absolute;width:90px;height:90px;border:8px solid #60a5fa}
-.scan{position:absolute;left:30px;right:30px;height:8px;border-radius:4px;background:linear-gradient(90deg,transparent,#60a5fa,#a78bfa,transparent);box-shadow:0 0 30px #60a5fa}
-.flash{position:absolute;inset:0;background:#fff;opacity:0}
-.badge{display:inline-flex;align-items:center;gap:18px;padding:22px 36px;border-radius:999px;background:#161d29;border:2px solid #374151;font-size:38px;font-weight:700;color:#fff}
-.dot{width:26px;height:26px;border-radius:50%;background:#4ade80;box-shadow:0 0 20px #4ade80}
-.feat{width:900px;display:flex;align-items:center;gap:36px;background:#161d29;border:2px solid #374151;border-radius:40px;padding:36px 44px}
-.feat .ic{width:120px;height:120px;border-radius:32px;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(96,165,250,.22),rgba(167,139,250,.22));border:2px solid rgba(255,255,255,.1)}
-.feat strong{display:block;font-size:46px;color:#f3f4f6}.feat span{font-size:32px;color:#9ca3af}
-.bar{height:22px;border-radius:11px;background:#374151;overflow:hidden;margin-top:14px;width:520px}.bar div{height:100%;border-radius:11px}
-.store{display:inline-flex;align-items:center;gap:26px;background:#000;border:3px solid #4b5563;border-radius:34px;padding:30px 60px;color:#fff;box-shadow:0 20px 70px rgba(96,165,250,.35)}
-.store small{display:block;font-size:30px;color:#d1d5db}.store strong{display:block;font-size:60px;font-weight:700;line-height:1}
 .cap{position:absolute;left:60px;right:60px;text-align:center}
 </style></head>
 <body><div id="stage">
-<div class="blob" id="bA" style="width:900px;height:700px;background:radial-gradient(circle,rgba(96,165,250,.35),transparent 65%)"></div>
-<div class="blob" id="bB" style="width:800px;height:800px;background:radial-gradient(circle,rgba(167,139,250,.30),transparent 65%)"></div>
+<div class="blob" id="bA" style="width:900px;height:700px;background:radial-gradient(circle,rgba(96,165,250,.30),transparent 65%)"></div>
+<div class="blob" id="bB" style="width:800px;height:800px;background:radial-gradient(circle,rgba(167,139,250,.26),transparent 65%)"></div>
 
 <!-- S1 hook -->
-<div class="scene" id="s1">
-  <div class="receipt" id="r1" style="left:80px;top:220px"><b>CAFÉ 24H</b><div class="r"><span>Latte</span><span>12.00</span></div><div class="r"><span>Croissant</span><span>8.50</span></div><div class="t"><span>TOTAL</span><span>S/20.50</span></div></div>
-  <div class="receipt" id="r2" style="right:90px;top:330px"><b>DELIVERY</b><div class="r"><span>Pizza</span><span>45.90</span></div><div class="t"><span>TOTAL</span><span>S/45.90</span></div></div>
-  <div class="receipt" id="r3" style="left:170px;top:640px"><b>TAXI APP</b><div class="r"><span>Viaje</span><span>18.40</span></div><div class="t"><span>TOTAL</span><span>S/18.40</span></div></div>
-  <div class="receipt" id="r4" style="right:140px;top:780px"><b>SUPERMERCADO</b><div class="r"><span>Varios</span><span>132.70</span></div><div class="t"><span>TOTAL</span><span>S/132.70</span></div></div>
-  <div class="qm" id="q1" style="left:470px;top:560px">?</div>
-  <div class="cap" style="top:1200px"><div class="h1" id="hook">¿A dónde se fue<br>tu plata <span class="grad">este mes?</span></div></div>
+<div class="scene center" id="s1">
+  <div class="receipt" id="r1" style="left:80px;top:200px"><b>CAFÉ 24H</b><div class="r"><span>Latte</span><span>12.00</span></div><div class="r"><span>Croissant</span><span>8.50</span></div><div class="t"><span>TOTAL</span><span>S/20.50</span></div></div>
+  <div class="receipt" id="r2" style="right:90px;top:310px"><b>DELIVERY</b><div class="r"><span>Pizza</span><span>45.90</span></div><div class="t"><span>TOTAL</span><span>S/45.90</span></div></div>
+  <div class="receipt" id="r3" style="left:170px;top:620px"><b>TAXI APP</b><div class="r"><span>Viaje</span><span>18.40</span></div><div class="t"><span>TOTAL</span><span>S/18.40</span></div></div>
+  <div class="receipt" id="r4" style="right:140px;top:760px"><b>SUPERMERCADO</b><div class="r"><span>Varios</span><span>132.70</span></div><div class="t"><span>TOTAL</span><span>S/132.70</span></div></div>
+  <div class="cap" style="top:1180px"><div class="h1" id="hook">Anotar gastos<br>es un fastidio.</div></div>
 </div>
 
 <!-- S2 brand -->
-<div class="scene" id="s2" style="gap:60px">
+<div class="scene center" id="s2" style="gap:56px">
   <div class="iconwrap" id="icon2"><div class="icon"><img src="logo.png"></div></div>
   <div class="h1 grad" id="name2" style="font-size:150px;letter-spacing:-5px;padding-bottom:10px">Cerdito</div>
-  <div class="sub" id="tag2" style="font-size:50px;padding:0 80px">Llevá el control de tus gastos diarios.<br><span style="color:#9ca3af">Sin planillas. Sin complicaciones.</span></div>
+  <div class="sub" id="tag2" style="font-size:50px;padding:0 80px">lo hace por ti.</div>
 </div>
 
-<!-- S3 photo scan -->
-<div class="scene" id="s3" style="justify-content:flex-start;padding-top:170px;gap:70px">
-  <div class="h2" id="t3">Sacale una <span class="grad">foto</span><br>al recibo 📸</div>
-  <div class="cam" id="cam">
-    <div class="corner" style="left:30px;top:30px;border-right:none;border-bottom:none;border-radius:30px 0 0 0"></div>
-    <div class="corner" style="right:30px;top:30px;border-left:none;border-bottom:none;border-radius:0 30px 0 0"></div>
-    <div class="corner" style="left:30px;bottom:30px;border-right:none;border-top:none;border-radius:0 0 0 30px"></div>
-    <div class="corner" style="right:30px;bottom:30px;border-left:none;border-top:none;border-radius:0 0 30px 0"></div>
-    <div class="receipt" style="position:relative;width:360px;transform:rotate(-3deg);font-size:28px"><b style="font-size:30px;white-space:nowrap">CLÍNICA SÁNCHEZ</b><div class="r"><span>Consulta</span><span>30.00</span></div><div class="r"><span>Insumos</span><span>7.27</span></div><div class="t"><span>TOTAL</span><span>S/37.27</span></div></div>
-    <div class="scan" id="scan"></div>
-    <div class="flash" id="flash"></div>
+<!-- S3 photo -> deck -->
+<div class="scene top" id="s3">
+  <div class="h2" id="t3">Tómale <span class="grad">foto</span> a tus movimientos</div>
+  <div style="position:relative;width:820px;height:1400px">
+    <div id="stmtWrap" style="position:absolute;left:130px;top:160px">
+      <div class="stmt" style="position:relative">
+        <h4>💳 Movimientos</h4>
+        <div class="r"><span>Uber</span><span>-12.90</span></div>
+        <div class="r"><span>Starbucks</span><span>-18.50</span></div>
+        <div class="r"><span>Metro</span><span>-64.30</span></div>
+        <div class="r"><span>Netflix</span><span>-44.90</span></div>
+        <div class="scan" id="scan3"></div>
+      </div>
+      <div class="pill" id="reading" style="margin-top:50px;font-size:32px">✨ El cerdito está leyendo tus movimientos…</div>
+    </div>
+    <div class="phone" id="p3" style="position:absolute;inset:0"><div class="scr">
+      <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 40px 30px">
+        <span class="pill">⇅ Orden</span><span id="prog3" style="color:#6b7280;font-size:30px">1 de 4</span></div>
+      <div style="margin:0 40px 0;height:8px;border-radius:4px;background:#1f2937"><div id="bar3" style="height:100%;width:25%;border-radius:4px;background:#a78bfa"></div></div>
+      <div id="deckArea" style="position:relative;height:1000px;margin-top:40px">
+        <div class="deckcard" id="dc2" style="top:40px;opacity:.5;transform:scale(.94)">
+          <div class="lbl" style="display:inline-block;padding:10px 20px;border:2px solid #374151;border-radius:16px">📅 3 oct 2026</div>
+          <div class="field"><div class="lbl">Descripción</div><div class="v">Starbucks</div></div>
+          <div class="field"><div class="lbl">Monto</div><div class="v" style="color:#60a5fa;font-size:72px">S/ 18.50</div></div>
+          <div style="padding-top:26px"><div class="lbl" style="margin-bottom:20px">Categoría</div>
+            <span class="chip" style="background:#fb923c22;border:3px solid #fb923c;color:#fdba74">🍽️ Restaurantes</span>
+            <div style="margin-top:22px;font-size:28px;color:#a78bfa">✨ Asignada automáticamente</div></div>
+        </div>
+        <div class="deckcard" id="dc1" style="top:20px">
+          <div class="lbl" style="display:inline-block;padding:10px 20px;border:2px solid #374151;border-radius:16px">📅 4 oct 2026</div>
+          <div class="field"><div class="lbl">Descripción</div><div class="v">Uber</div></div>
+          <div class="field"><div class="lbl">Monto</div><div class="v" style="color:#60a5fa;font-size:72px">S/ 12.90</div></div>
+          <div style="padding-top:26px"><div class="lbl" style="margin-bottom:20px">Categoría</div>
+            <span class="chip" style="background:#60a5fa22;border:3px solid #60a5fa;color:#93c5fd">🚗 Transporte</span>
+            <div style="margin-top:22px;font-size:28px;color:#a78bfa">✨ Asignada automáticamente</div></div>
+        </div>
+      </div>
+      <div style="position:absolute;bottom:80px;left:0;right:0;display:flex;justify-content:space-around">
+        <div style="text-align:center;font-size:28px;color:#9ca3af"><div class="actbtn" style="border-color:#f87171;color:#f87171">✕</div>Descartar</div>
+        <div style="text-align:center;font-size:28px;color:#9ca3af"><div class="actbtn" id="saveBtn" style="border-color:#4ade80;color:#4ade80">✓</div>Guardar</div>
+      </div>
+    </div></div>
   </div>
-  <div class="badge" id="b3"><div class="dot"></div>La IA lo registra por vos</div>
 </div>
 
-<!-- S4 IA screen -->
-<div class="scene" id="s4" style="justify-content:flex-start;padding-top:130px;gap:60px">
-  <div class="h2" id="t4">Monto, fecha y categoría.<br><span class="grad">Automático.</span></div>
-  <div class="phone" id="p4"><div class="scr"><img src="scr-ia.png" id="i4"></div></div>
+<!-- S4 gmail push -->
+<div class="scene top" id="s4">
+  <div class="h2" id="t4">Tus consumos del banco <span class="grad">llegan solos</span></div>
+  <div class="phone" id="p4"><div class="scr"><div class="lock">
+    <div class="clock">13:24</div><div class="date">lunes, 5 de octubre</div>
+    <div class="notif" id="n1"><img src="logo.png"><div style="flex:1"><div class="app"><span>CERDITO</span><span>ahora</span></div><b>Nuevo consumo</b><p>S/ 23.40 en Uber. Categoría automática: Transporte.</p></div></div>
+    <div class="notif" id="n2"><img src="logo.png"><div style="flex:1"><div class="app"><span>CERDITO</span><span>ahora</span></div><b>Nuevo consumo</b><p>S/ 89.90 en Tottus. Categoría automática: Supermercado.</p></div></div>
+    <div class="pill" id="gm" style="margin-top:40px;font-size:30px">✉️ Conectado al correo de tu banco</div>
+  </div></div></div>
 </div>
 
-<!-- S5 gastos -->
-<div class="scene" id="s5" style="justify-content:flex-start;padding-top:130px;gap:60px">
-  <div class="h2" id="t5">Todos tus gastos,<br><span class="grad">en segundos</span></div>
-  <div class="phone" id="p5"><div class="scr"><img src="scr-gastos.png" id="i5"></div></div>
+<!-- S5 can I spend -->
+<div class="scene top" id="s5">
+  <div class="h2" id="t5">¿Te alcanza? <span class="grad">Pregúntale.</span></div>
+  <div class="phone" id="p5"><div class="scr">
+    <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+    <div class="hdr"><span class="back">←</span>¿Puedo gastar?</div>
+    <div class="pad" style="display:flex;flex-direction:column;align-items:center">
+      <div style="width:140px;height:140px;border-radius:50%;border:2px solid #a78bfa55;display:flex;align-items:center;justify-content:center;margin:0 0 26px;font-size:66px">👛</div>
+      <div style="font-size:48px;font-weight:700;color:#fff">¿En qué quieres gastar?</div>
+      <div style="font-size:33px;color:#9ca3af;text-align:center;line-height:1.45;margin:16px 0 36px">Reviso tu mes, tus presupuestos, tus ingresos y tus metas, y te digo si te alcanza y hasta cuánto.</div>
+      <div style="display:flex;gap:20px;align-items:center;width:100%">
+        <div class="input" id="q5"></div>
+        <div class="send"><svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      </div>
+      <div id="checking5" style="display:flex;gap:22px;align-items:center;margin-top:70px;font-size:34px;color:#9ca3af"><span id="spin5" style="display:inline-block;width:46px;height:46px;border-radius:50%;border:6px solid #a78bfa;border-right-color:transparent"></span>Revisando tu mes…</div>
+      <div id="res5" style="margin-top:40px;width:100%;border-radius:34px;border:2px solid #fbbf2466;background:#fbbf2414;padding:40px;display:flex;flex-direction:column;gap:20px">
+        <div style="color:#6b7280;font-size:29px">Unas zapatillas de 300</div>
+        <div style="display:flex;align-items:center;gap:22px"><span style="width:72px;height:72px;border-radius:50%;background:#fbbf24;color:#000614;display:flex;align-items:center;justify-content:center;font-size:50px;font-weight:900">!</span><span style="color:#fbbf24;font-size:54px;font-weight:700">Sí, pero con tope</span></div>
+        <div style="color:#fff;font-size:64px;font-weight:700">Hasta S/ 220.00</div>
+        <div style="color:#e5e7eb;font-size:33px;line-height:1.5">Ya usaste el 80% de tu presupuesto de Ropa. Con S/ 220 sigues en camino a tu meta de ahorro.</div>
+      </div>
+    </div>
+  </div></div>
 </div>
 
-<!-- S6 categorias -->
-<div class="scene" id="s6" style="justify-content:flex-start;padding-top:130px;gap:60px">
-  <div class="h2" id="t6">Entendé en qué<br>se te va <span class="grad">el dinero</span></div>
-  <div class="phone" id="p6"><div class="scr"><img src="scr-categorias.png" id="i6"></div></div>
+<!-- S6 analyst -->
+<div class="scene top" id="s6">
+  <div class="h2" id="t6">Tu <span class="grad">Analista IA</span> de gastos</div>
+  <div class="phone" id="p6"><div class="scr">
+    <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+    <div class="hdr"><span class="back">←</span>Analista IA</div>
+    <div class="pad" style="display:flex;flex-direction:column;gap:34px">
+      <div class="ub" id="u6">¿Qué hábitos me están costando más?</div>
+      <div style="display:flex;gap:18px;align-items:flex-end" id="a6row">
+        <div class="avatar"><svg width="36" height="36" viewBox="0 0 24 24" fill="#a78bfa"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9z"/></svg></div>
+        <div class="ab" id="a6"></div>
+      </div>
+    </div>
+    <div style="position:absolute;bottom:60px;left:40px;right:40px;display:flex;gap:20px"><div class="input" style="color:#6b7280">Pregúntale a tu analista…</div><div class="send" style="background:#374151"><svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div></div>
+  </div></div>
 </div>
 
-<!-- S7 features -->
-<div class="scene" id="s7" style="gap:36px">
-  <div class="h2" id="t7" style="margin-bottom:30px">Y mucho <span class="grad">más</span></div>
-  <div class="feat" id="f1"><div class="ic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
-    <div><strong>Presupuestos</strong><span>Topes por categoría</span>
-      <div class="bar"><div id="fb1" style="background:linear-gradient(90deg,#60a5fa,#a78bfa)"></div></div></div></div>
-  <div class="feat" id="f2"><div class="ic">
-    <svg width="80" height="80" viewBox="0 0 42 42"><circle cx="21" cy="21" r="15.9" fill="none" stroke="#374151" stroke-width="6"/>
-      <circle id="dn1" cx="21" cy="21" r="15.9" fill="none" stroke="#60a5fa" stroke-width="6" stroke-dasharray="0 100" transform="rotate(-90 21 21)"/>
-      <circle id="dn2" cx="21" cy="21" r="15.9" fill="none" stroke="#a78bfa" stroke-width="6" stroke-dasharray="0 100" transform="rotate(54 21 21)"/>
-      <circle id="dn3" cx="21" cy="21" r="15.9" fill="none" stroke="#4ade80" stroke-width="6" stroke-dasharray="0 100" transform="rotate(162 21 21)"/></svg></div>
-    <div><strong>Análisis</strong><span>Gráficos por categoría y período</span></div></div>
-  <div class="feat" id="f3"><div class="ic" style="font-size:44px;font-weight:800;color:#fff" id="cur">S/</div>
-    <div><strong>Multi-moneda</strong><span>Conversión automática a tu moneda</span></div></div>
-  <div class="feat" id="f4"><div class="ic"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
-    <div><strong>Registro ilimitado</strong><span>Cargá todos tus gastos sin límites</span></div></div>
+<!-- S7 savings & goals -->
+<div class="scene top" id="s7">
+  <div class="h2" id="t7">Mira crecer <span class="grad">tu ahorro</span></div>
+  <div class="phone" id="p7"><div class="scr">
+    <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+    <div class="hdr"><span class="back">←</span>Ahorro y metas</div>
+    <div class="pad" style="display:flex;flex-direction:column;gap:36px">
+      <div class="summary" id="sv">
+        <div class="lbl">Ahorro total</div>
+        <div class="big" style="color:#4ade80" id="svTotal">+S/0</div>
+        <div style="height:2px;width:50%;background:#3730a366;margin:24px 0 16px"></div>
+        <div style="display:flex;justify-content:space-between;font-size:31px;padding:6px 0"><span class="lbl" style="font-size:31px">Ingresos desde entonces</span><span>S/ 21,600.00</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:31px;padding:6px 0"><span class="lbl" style="font-size:31px">Gastos desde entonces</span><span>S/ 15,180.00</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:34px;padding:10px 0;font-weight:600"><span>Este mes va</span><span style="color:#4ade80;font-weight:700">+S/ 1,240.00</span></div>
+      </div>
+      <div style="font-size:36px;font-weight:700;color:#fff">Mis metas</div>
+      <div class="goal" id="g1">
+        <div style="display:flex;align-items:center;gap:22px"><div style="width:78px;height:78px;border-radius:50%;background:#a78bfa22;display:flex;align-items:center;justify-content:center;font-size:40px">✈️</div><div style="flex:1;font-size:36px;font-weight:600;color:#f9fafb">Viaje a Europa</div><div style="color:#c4b5fd;font-size:31px;font-weight:700" id="g1p">0%</div></div>
+        <div class="track"><div id="g1b"></div></div>
+        <div style="font-size:38px;font-weight:700">S/ 5,580 <span style="font-size:31px;color:#9ca3af;font-weight:400">de S/ 9,000</span></div>
+        <div style="font-size:29px;color:#6b7280">Faltan S/ 3,420 · S/ 570 al mes hasta el 30 de abril de 2027</div>
+      </div>
+      <div class="goal" id="g2">
+        <div style="display:flex;align-items:center;gap:22px"><div style="width:78px;height:78px;border-radius:50%;background:#a78bfa22;display:flex;align-items:center;justify-content:center;font-size:40px">🛡️</div><div style="flex:1;font-size:36px;font-weight:600;color:#f9fafb">Fondo de emergencia</div><div style="color:#c4b5fd;font-size:31px;font-weight:700" id="g2p">0%</div></div>
+        <div class="track"><div id="g2b"></div></div>
+      </div>
+    </div>
+  </div></div>
 </div>
 
-<!-- S8 CTA -->
-<div class="scene" id="s8" style="gap:60px;padding:0 70px">
-  <div class="iconwrap" id="icon8"><div class="icon" style="width:230px;height:230px;border-radius:54px"><img src="logo.png"></div></div>
-  <div class="h1" id="c1" style="font-size:96px">Tu plata,<br><span class="grad">bajo control.</span></div>
+<!-- S8 features strip -->
+<div class="scene center" id="s8" style="gap:30px">
+  <div class="h2" id="t8" style="margin-bottom:30px">Y además…</div>
+  <div class="pill f8" style="font-size:44px;padding:28px 48px">📊 Presupuestos por categoría</div>
+  <div class="pill f8" style="font-size:44px;padding:28px 48px">💰 Ingresos y lo que te queda</div>
+  <div class="pill f8" style="font-size:44px;padding:28px 48px">⚡ Plantillas de gastos frecuentes</div>
+  <div class="pill f8" style="font-size:44px;padding:28px 48px">🌎 Multi-moneda</div>
+  <div class="pill f8" style="font-size:44px;padding:28px 48px">🔔 Recordatorio diario</div>
+</div>
+
+<!-- S9 CTA -->
+<div class="scene center" id="s9" style="gap:56px;padding:0 70px">
+  <div class="iconwrap" id="icon9"><div class="icon" style="width:230px;height:230px;border-radius:54px"><img src="logo.png"></div></div>
+  <div class="h1" id="c1" style="font-size:88px">Por fin sabes<br>en qué se te va<br><span class="grad">el sueldo.</span></div>
   <div class="store" id="c2">
     <svg width="78" height="78" viewBox="0 0 24 24" fill="#fff"><path d="M16.37 12.6c-.02-2.2 1.8-3.26 1.88-3.31-1.02-1.5-2.62-1.7-3.19-1.72-1.36-.14-2.65.8-3.34.8-.69 0-1.75-.78-2.88-.76-1.48.02-2.85.86-3.61 2.19-1.54 2.67-.39 6.63 1.11 8.8.73 1.06 1.6 2.25 2.75 2.21 1.1-.04 1.52-.71 2.86-.71 1.33 0 1.71.71 2.88.69 1.19-.02 1.94-1.08 2.67-2.15.84-1.23 1.19-2.42 1.21-2.48-.03-.01-2.32-.89-2.34-3.56zM14.18 6.13c.61-.74 1.02-1.76.91-2.78-.88.04-1.94.59-2.57 1.32-.56.65-1.06 1.69-.93 2.69.98.08 1.98-.5 2.59-1.23z"/></svg>
-    <div><small>Descargalo en el</small><strong>App Store</strong></div>
+    <div><small>Descárgalo en el</small><strong>App Store</strong></div>
   </div>
   <div class="h1 grad" id="c3" style="font-size:80px;letter-spacing:-2px">Cerdito</div>
 </div>
@@ -129,53 +259,73 @@ const eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
 const back=x=>{const c=1.7;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
 function pop(el,t,a,d=0.45,dy=60,extra=''){const p=prog(t,a,a+d);el.style.opacity=eo(p);el.style.transform=`translateY(${(1-eo(p))*dy}px) scale(${0.85+0.15*back(p)}) ${extra}`}
 function scene(id,t,a,b,f=0.35){const el=$(id);const o=Math.min(prog(t,a,a+f),1-prog(t,b-f,b));el.style.opacity=o;el.style.display=o>0?'flex':'none';return o}
-function phoneIn(ph,img,t,a,b,scroll){
-  const p=prog(t,a,a+.7);ph.style.opacity=eo(p);
-  ph.style.transform=`translateY(${(1-eo(p))*500}px) rotate(${(1-eo(p))*6}deg) scale(${1+.03*prog(t,a,b)})`;
-  img.style.transform=`scale(${1+scroll/2000*eio(prog(t,a+1,b))})`;img.style.transformOrigin='50% 30%';
-}
+function phoneIn(el,t,a){const p=prog(t,a,a+.7);el.style.opacity=eo(p);el.style.transform=`translateY(${(1-eo(p))*500}px) rotate(${(1-eo(p))*5}deg)`}
+function typeTxt(el,txt,t,a,cps){const ch=[...txt];el.textContent=ch.slice(0,Math.floor(clamp((t-a)*cps,0,ch.length))).join('')}
+const money=n=>Math.round(n).toLocaleString('en-US');
+
+// timeline
+const T={s1:[0,3.4],s2:[3.4,6.2],s3:[6.2,12.4],s4:[12.4,16.8],s5:[16.8,22.2],s6:[22.2,27.0],s7:[27.0,31.0],s8:[31.0,33.6],s9:[33.6,37.5]};
+window.DURATION=37;
 
 window.render=function(t){
   $('bA').style.left=(-200+Math.sin(t*.35)*200)+'px';$('bA').style.top=(-100+Math.cos(t*.25)*250)+'px';
   $('bB').style.left=(400+Math.cos(t*.3)*180)+'px';$('bB').style.top=(900+Math.sin(t*.28)*300)+'px';
 
-  // S1 0-4.2 receipts pile up
-  if(scene('s1',t,0,4.2,.3)){
-    ['r1','r2','r3','r4'].forEach((k,i)=>{const a=.15+i*.4,p=prog(t,a,a+.5),el=$(k);
+  if(scene('s1',t,...T.s1,.3)){
+    ['r1','r2','r3','r4'].forEach((k,i)=>{const a=.1+i*.3,p=prog(t,a,a+.5),el=$(k);
       el.style.opacity=eo(p);el.style.transform=`translateY(${(1-back(p))*-500}px) rotate(${[-8,6,-4,9][i]+Math.sin(t*1.5+i)*2}deg)`});
-    const q=prog(t,1.8,2.2);$('q1').style.opacity=q;$('q1').style.transform=`scale(${back(q)}) rotate(${Math.sin(t*4)*10}deg)`;
-    pop($('hook'),t,2.0,.5,80);
+    pop($('hook'),t,1.4,.5,80);
   }
-  // S2 4.2-7.8 brand
-  if(scene('s2',t,4.2,7.8)){
-    const p=prog(t,4.3,5.0);$('icon2').style.transform=`scale(${back(p)}) rotate(${(1-eo(p))*-25}deg) translateY(${Math.sin(t*3)*8}px)`;
-    pop($('name2'),t,4.8);pop($('tag2'),t,5.3);
+  if(scene('s2',t,...T.s2)){
+    const p=prog(t,3.5,4.2);$('icon2').style.transform=`scale(${back(p)}) rotate(${(1-eo(p))*-25}deg) translateY(${Math.sin(t*3)*8}px)`;
+    pop($('name2'),t,3.9);pop($('tag2'),t,4.4);
   }
-  // S3 7.8-12 scan
-  if(scene('s3',t,7.8,12)){
-    pop($('t3'),t,7.9);pop($('cam'),t,8.2,.5,100);
-    const sp=prog(t,8.8,10.2);$('scan').style.top=(40+ (Math.sin(sp*Math.PI*2-Math.PI/2)+1)/2*660)+'px';$('scan').style.opacity=sp>0&&sp<1?1:0;
-    const f=prog(t,10.2,10.6);$('flash').style.opacity=f>0?(1-f)*.85:0;
-    pop($('b3'),t,10.5,.45,60);
+  if(scene('s3',t,...T.s3)){
+    pop($('t3'),t,6.3);
+    // statement + scan 6.4-8.6, then phone with deck
+    const sw=$('stmtWrap');const sIn=prog(t,6.4,6.9),sOut=prog(t,8.6,9.0);
+    sw.style.opacity=eo(sIn)*(1-sOut);sw.style.transform=`translateY(${(1-eo(sIn))*80}px) scale(${1-sOut*.3})`;
+    const sp=prog(t,6.9,8.5);$('scan3').style.top=(20+(Math.sin(sp*Math.PI*2-Math.PI/2)+1)/2*380)+'px';$('scan3').style.opacity=sp>0&&sp<1?1:0;
+    $('reading').style.opacity=prog(t,7.1,7.4);
+    phoneIn($('p3'),t,8.8);
+    // swipe right at 10.8
+    const sw1=prog(t,10.6,11.3);$('dc1').style.transform=`translateX(${eio(sw1)*1100}px) rotate(${eio(sw1)*18}deg)`;
+    $('saveBtn').style.background=t>10.4&&t<10.9?'#4ade8033':'transparent';$('saveBtn').style.transform=`scale(${t>10.4&&t<10.9?1.12:1})`;
+    const n=prog(t,11.0,11.5);$('dc2').style.opacity=.5+.5*n;$('dc2').style.transform=`scale(${.94+.06*n}) translateY(${-20*n}px)`;
+    $('prog3').textContent=t>11.1?'2 de 4':'1 de 4';$('bar3').style.width=(t>11.1?50:25)+'%';
   }
-  // S4 12-16.2 IA screen
-  if(scene('s4',t,12,16.2)){pop($('t4'),t,12.1);phoneIn($('p4'),$('i4'),t,12.3,16.2,0)}
-  // S5 16.2-20.4 gastos list
-  if(scene('s5',t,16.2,20.4)){pop($('t5'),t,16.3);phoneIn($('p5'),$('i5'),t,16.5,20.4,150)}
-  // S6 20.4-24.4 categorias
-  if(scene('s6',t,20.4,24.4)){pop($('t6'),t,20.5);phoneIn($('p6'),$('i6'),t,20.7,24.4,170)}
-  // S7 24.4-27.2 features
-  if(scene('s7',t,24.4,27.2,.3)){
-    pop($('t7'),t,24.4);['f1','f2','f3','f4'].forEach((k,i)=>pop($(k),t,24.55+i*.15,.4,0,`translateX(${(1-eo(prog(t,24.55+i*.15,24.95+i*.15)))*-200}px)`));
-    const c=eo(prog(t,24.9,26.2));$('fb1').style.width=(68*c)+'%';
-    $('dn1').setAttribute('stroke-dasharray',`${40*c} 100`);$('dn2').setAttribute('stroke-dasharray',`${30*c} 100`);$('dn3').setAttribute('stroke-dasharray',`${20*c} 100`);
-    $('cur').textContent=['S/','US$','€','$'][Math.floor(clamp((t-25)*2.5,0,3.99))];
+  if(scene('s4',t,...T.s4)){
+    pop($('t4'),t,12.5);phoneIn($('p4'),t,12.6);
+    const a=prog(t,13.6,14.0);$('n1').style.opacity=a;$('n1').style.transform=`translateY(${(1-back(a))*-120}px)`;
+    const b=prog(t,14.6,15.0);$('n2').style.opacity=b;$('n2').style.transform=`translateY(${(1-back(b))*-120}px)`;
+    pop($('gm'),t,15.4);
   }
-  // S8 27.2-30 CTA
-  if(scene('s8',t,27.2,30.5,.3)){
-    const p=prog(t,27.2,27.8);$('icon8').style.transform=`scale(${back(p)}) translateY(${Math.sin(t*3)*8}px)`;
-    pop($('c1'),t,27.4);pop($('c2'),t,27.9);pop($('c3'),t,28.3);
-    if(t>28.4)$('c2').style.transform=`scale(${1+Math.sin((t-28.4)*5)*.03})`;
+  if(scene('s5',t,...T.s5)){
+    pop($('t5'),t,16.9);phoneIn($('p5'),t,17.0);
+    typeTxt($('q5'),'Unas zapatillas de 300',t,17.9,16);
+    const ch=t>19.6&&t<20.6;$('checking5').style.display=ch?'flex':'none';$('spin5').style.transform=`rotate(${t*720}deg)`;
+    const r=prog(t,20.6,21.0);$('res5').style.display=t>20.6?'flex':'none';$('res5').style.opacity=eo(r);$('res5').style.transform=`translateY(${(1-eo(r))*60}px)`;
+  }
+  if(scene('s6',t,...T.s6)){
+    pop($('t6'),t,22.3);phoneIn($('p6'),t,22.4);
+    pop($('u6'),t,23.1,.4,40);
+    $('a6row').style.opacity=t>23.6?1:0;
+    const msg='Lo que más pesa es el delivery: S/ 386 este mes, casi el doble de lo normal. Si lo bajas a la mitad, ahorras unos S/ 190 al mes para tu viaje a Europa ✈️';
+    if(t<24.1){$('a6').textContent='Analizando tus gastos'+'.'.repeat(1+Math.floor(t*4)%3)}else typeTxt($('a6'),msg,t,24.1,70);
+  }
+  if(scene('s7',t,...T.s7)){
+    pop($('t7'),t,27.1);phoneIn($('p7'),t,27.2);
+    const c=eo(prog(t,27.7,29.4));$('svTotal').textContent='+S/'+money(8420*c)+'.00';
+    pop($('g1'),t,28.0,.4,40);pop($('g2'),t,28.2,.4,40);
+    const g=eo(prog(t,28.3,29.6));$('g1b').style.width=(62*g)+'%';$('g1p').textContent=Math.round(62*g)+'%';$('g2b').style.width=(85*g)+'%';$('g2p').textContent=Math.round(85*g)+'%';
+  }
+  if(scene('s8',t,...T.s8,.3)){
+    pop($('t8'),t,31.0);[...document.querySelectorAll('.f8')].forEach((el,i)=>pop(el,t,31.2+i*.18,.4,0,`translateX(${(1-eo(prog(t,31.2+i*.18,31.6+i*.18)))*(i%2?250:-250)}px)`));
+  }
+  if(scene('s9',t,T.s9[0],T.s9[1],.3)){
+    const p=prog(t,33.6,34.2);$('icon9').style.transform=`scale(${back(p)}) translateY(${Math.sin(t*3)*8}px)`;
+    pop($('c1'),t,33.8);pop($('c2'),t,34.4);pop($('c3'),t,34.8);
+    if(t>34.9)$('c2').style.transform=`scale(${1+Math.sin((t-34.9)*5)*.03})`;
   }
 };
 window.render(0);

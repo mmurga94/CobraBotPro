@@ -1,5 +1,5 @@
 import math, random, struct, wave
-SR, DUR, BPM = 44100, 30.0, 104
+SR, DUR, BPM = 44100, 37.0, 104
 N = int(SR * DUR)
 L = [0.0] * N
 beat = 60 / BPM
@@ -35,7 +35,7 @@ while t < DUR:
 # drums: start full groove after the hook (4s)
 for i in range(int(DUR / beat)):
     bt = i * beat
-    if bt >= 4.0:
+    if bt >= 3.4:
         add(bt, lambda x: math.sin(2*math.pi*(50 + 120*math.exp(-x*30))*x) * math.exp(-x*9), .3, .5)  # kick
         add(bt + beat/2, lambda x: random.uniform(-1, 1) * math.exp(-x*60), .06, .08)  # hat
         if i % 2 == 1:
@@ -47,12 +47,13 @@ def pop(t, f=880):
 def chime(t):
     for d, f in ((0, 1046.5), (.09, 1568), (.18, 2093)):
         add(t + d, lambda x, f=f: math.sin(2*math.pi*f*x) * math.exp(-x*6), .8, .13)
-for t in (.4, .8, 1.2, 1.6): pop(t, 600)
-add(10.2, lambda x: random.uniform(-1,1)*math.exp(-x*25), .25, .35)
-for t in (12.4, 16.6, 20.8): pop(t, 500)
-for i in range(4): pop(24.6+i*.15, 900+i*120)
-chime(4.9); chime(10.6); chime(27.9)
-
+for t in (.1, .4, .7, 1.0): pop(t, 600)
+add(8.5, lambda x: random.uniform(-1,1)*math.exp(-x*25), .25, .3)
+for t in (8.8, 12.6, 17.0, 22.4, 27.2): pop(t, 500)
+add(10.7, lambda x: random.uniform(-1,1)*math.exp(-x*12)*math.sin(x*40), .35, .25)
+pop(13.6, 1100); pop(14.6, 1100); pop(20.6, 800); pop(23.1, 900)
+for i in range(5): pop(31.2+i*.18, 900+i*120)
+chime(3.6); chime(11.0); chime(29.4); chime(34.4)
 # fade in/out + normalize
 peak = max(abs(v) for v in L) or 1
 out = bytearray()
