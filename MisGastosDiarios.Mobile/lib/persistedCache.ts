@@ -21,6 +21,11 @@ export function clearPersistedCaches() {
   clearers.forEach(clear => clear())
 }
 
+/** Otros datos del usuario guardados en el teléfono (p. ej. la conversación del analista) que también se borran. */
+export function onClearPersistedCaches(clear: () => void) {
+  clearers.push(clear)
+}
+
 export function createPersistedCache<T>(storageKey: string, fetcher: () => Promise<T>, initial: T): PersistedCache<T> {
   let cached: T | null = null
   const subscribers = new Set<(data: T) => void>()
@@ -66,7 +71,7 @@ export function createPersistedCache<T>(storageKey: string, fetcher: () => Promi
     else refetch()
   }
 
-  clearers.push(() => {
+  onClearPersistedCaches(() => {
     cached = null
     AsyncStorage.removeItem(storageKey).catch(() => {})
   })

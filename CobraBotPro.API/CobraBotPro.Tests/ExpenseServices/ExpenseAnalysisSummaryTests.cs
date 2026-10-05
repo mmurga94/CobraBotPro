@@ -61,8 +61,21 @@ public class ExpenseAnalysisSummaryTests
             new(new DateOnly(2026, 10, 6), "Cine", "Salidas", null, 25m),
         ]);
 
-        summary.Should().Contain("Taxi: 3 veces, 27.00 (Transporte)");
+        summary.Should().Contain("Taxi: 3 veces en 2 meses, 27.00 (entre 8.00 y 10.00) (Transporte)");
         summary.Should().NotContain("Cine", "un gasto que aparece una sola vez no es frecuente");
+    }
+
+    [Fact]
+    public void FrequentExpenses_ShouldRevealFixedMonthlyCharges()
+    {
+        var summary = ExpenseAnalysisSummary.FrequentExpenses(
+        [
+            new(new DateOnly(2026, 8, 3), "Netflix", "Suscripciones", null, 44.90m),
+            new(new DateOnly(2026, 9, 3), "Netflix", "Suscripciones", null, 44.90m),
+            new(new DateOnly(2026, 10, 3), "Netflix", "Suscripciones", null, 44.90m),
+        ]);
+
+        summary.Should().Contain("Netflix: 3 veces en 3 meses, 134.70 (siempre 44.90) (Suscripciones)");
     }
 
     [Fact]
@@ -102,6 +115,60 @@ public class ExpenseAnalysisSummaryTests
         summary.Should().Contain("2026-09: 3,900.00");
         summary.Should().Contain("2026-08: 3,500.00");
         summary.Should().Contain("2026-09-12 Venta bicicleta: 400.00");
+    }
+
+    // Septiembre 2026: 30 días, empieza en martes; 8 días de fin de semana y 22 entre semana.
+    private static readonly DateOnly SeptemberStart = new(2026, 9, 1);
+    private static readonly DateOnly SeptemberEnd = new(2026, 9, 30);
+
+    [Fact]
+    public void SpendingPatterns_ShouldShowHowOftenACategoryRepeats()
+    {
+        // Comer fuera un día sí y otro no: los días impares.
+        var eatingOut = Enumerable.Range(0, 15)
+            .Select(i => new AnalystExpense(new DateOnly(2026, 9, 1 + i * 2), "Menú", "Comida fuera", null, 20m))
+            .ToList();
+
+        var summary = ExpenseAnalysisSummary.SpendingPatterns(eatingOut, SeptemberStart, SeptemberEnd);
+
+        summary.Should().Contain("Comida fuera: 300.00 en 15 gastos, en 15 de 30 días (1 de cada 2.0 días), ticket promedio 20.00");
+    }
+
+    [Fact]
+    public void SpendingPatterns_ShouldCompareWeekendWithWeekdaysPerDay()
+    {
+        var summary = ExpenseAnalysisSummary.SpendingPatterns(
+        [
+            new(new DateOnly(2026, 9, 5), "Bar", "Salidas", null, 100m),  // sábado
+            new(new DateOnly(2026, 9, 6), "Cine", "Salidas", null, 60m),  // domingo
+            new(new DateOnly(2026, 9, 7), "Café", "Salidas", null, 40m),  // lunes
+        ], SeptemberStart, SeptemberEnd);
+
+        summary.Should().Contain("entre semana 40.00 (1.82 por día) · fin de semana 160.00 (20.00 por día)");
+        summary.Should().Contain("sáb 100.00 · 25.00");
+        summary.Should().Contain("por semana: promedio 46.67, la más alta 160.00 (semana del 2026-08-31)");
+    }
+
+    [Fact]
+    public void SpendingPatterns_ShouldListRepeatedMerchants()
+    {
+        var summary = ExpenseAnalysisSummary.SpendingPatterns(
+        [
+            new(new DateOnly(2026, 9, 2), "Rappi", "Delivery", null, 35m),
+            new(new DateOnly(2026, 9, 9), "rappi", "Delivery", null, 42m),
+            new(new DateOnly(2026, 9, 16), "Rappi", "Delivery", null, 28m),
+            new(new DateOnly(2026, 9, 20), "PedidosYa", "Delivery", null, 30m),
+        ], SeptemberStart, SeptemberEnd);
+
+        summary.Should().Contain("se repiten: Rappi (3 veces)");
+        summary.Should().NotContain("PedidosYa (");
+    }
+
+    [Fact]
+    public void SpendingPatterns_WithoutExpenses_ShouldSayThereAreNone()
+    {
+        ExpenseAnalysisSummary.SpendingPatterns([], SeptemberStart, SeptemberEnd)
+            .Should().Contain("No hay gastos en el período.");
     }
 
     [Fact]

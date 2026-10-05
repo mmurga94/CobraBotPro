@@ -3,10 +3,10 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import { GradientIcon } from '@/components/GradientIcon'
 
 const SUGGESTIONS: { icon: keyof typeof Ionicons.glyphMap; text: string }[] = [
-  { icon: 'calendar-outline', text: '¿Cómo me fue este mes?' },
-  { icon: 'trending-down-outline', text: '¿En qué puedo gastar menos?' },
-  { icon: 'car-outline', text: 'Quiero comprar un carro, ¿en qué debería gastar menos?' },
-  { icon: 'git-compare-outline', text: 'Compara este mes con el anterior' },
+  { icon: 'analytics-outline', text: 'Analiza mis gastos, ingresos y presupuesto de este mes' },
+  { icon: 'repeat-outline', text: '¿Qué hábitos me están costando más?' },
+  { icon: 'airplane-outline', text: 'Quiero viajar a Europa, ¿cómo ahorro para eso?' },
+  { icon: 'wallet-outline', text: 'Con lo que gano, ¿cuánto debería ahorrar al mes?' },
 ]
 
 export function AnalystEmptyState({ onAsk }: { onAsk: (question: string) => void }) {
@@ -17,8 +17,8 @@ export function AnalystEmptyState({ onAsk }: { onAsk: (question: string) => void
       </View>
       <Text style={styles.title}>Tu analista de gastos</Text>
       <Text style={styles.subtitle}>
-        Pregúntame en qué se te va la plata, dónde recortar o cómo ahorrar para una meta. Reviso tus
-        gastos y presupuestos del período que haga falta.
+        Busco los hábitos que te están costando plata y te digo qué reglas seguir, cuánto ahorrar según lo
+        que ganas y cómo llegar a tus metas.
       </Text>
 
       <View style={styles.suggestions}>

@@ -20,6 +20,8 @@ public static class ExpenseAnalysisSummary
 {
     public const string NoCategory = "Sin categoría";
     private const int TopFrequent = 15;
+    private const int TopPatternCategories = 8;
+    private static readonly string[] WeekdayNames = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"];
     private const int MaxListedIncomes = 40;
 
     public static string Context(string localCurrency, DateOnly today, IEnumerable<(string Name, string? SuperCategory)> categories)
@@ -73,7 +75,11 @@ public static class ExpenseAnalysisSummary
         return sb.ToString();
     }
 
-    /// <summary>Gastos con la misma descripción que se repiten: veces y total.</summary>
+    /// <summary>
+    /// Gastos con la misma descripción que se repiten: veces, en cuántos meses aparecen, total y si el
+    /// monto es fijo. Un monto fijo que vuelve cada mes es una suscripción o un pago recurrente, de los
+    /// que se pierden de vista.
+    /// </summary>
     public static string FrequentExpenses(IReadOnlyList<AnalystExpense> expenses)
     {
         var frequent = Known(expenses)
@@ -90,7 +96,11 @@ public static class ExpenseAnalysisSummary
         foreach (var group in frequent)
         {
             var first = group.First();
-            sb.AppendLine($"{first.Description.Trim()}: {group.Count()} veces, {Money(Total(group))} ({first.Category ?? NoCategory})");
+            var months = group.Select(e => (e.Date.Year, e.Date.Month)).Distinct().Count();
+            var min = group.Min(e => e.LocalAmount!.Value);
+            var max = group.Max(e => e.LocalAmount!.Value);
+            var amounts = min == max ? $"siempre {Money(min)}" : $"entre {Money(min)} y {Money(max)}";
+            sb.AppendLine($"{first.Description.Trim()}: {group.Count()} veces en {months} {(months == 1 ? "mes" : "meses")}, {Money(Total(group))} ({amounts}) ({first.Category ?? NoCategory})");
         }
         return sb.ToString();
     }
@@ -154,6 +164,85 @@ public static class ExpenseAnalysisSummary
             sb.AppendLine($"{Day(income.Date)} {income.Description.Trim()}: {Money(income.Amount)}");
         return sb.ToString();
     }
+
+    /// <summary>
+    /// Hábitos de gasto en el período: por día de la semana, semana contra fin de semana y, por
+    /// categoría, cada cuántos días se repite, el ticket promedio y el gasto por semana. Es lo que
+    /// permite consejos sobre hábitos ("comes fuera 1 de cada 2 días") en vez de repetir totales.
+    /// </summary>
+    public static string SpendingPatterns(IReadOnlyList<AnalystExpense> expenses, DateOnly from, DateOnly to)
+    {
+        var known = Known(expenses);
+        var sb = new StringBuilder();
+        AppendUnknownNote(sb, expenses);
+        if (known.Count == 0)
+        {
+            sb.AppendLine("No hay gastos en el período.");
+            return sb.ToString();
+        }
+
+        var days = to.DayNumber - from.DayNumber + 1;
+        var weekdayCounts = new int[7];
+        for (var day = from; day <= to; day = day.AddDays(1)) weekdayCounts[MondayIndex(day)]++;
+
+        sb.AppendLine($"PERÍODO: {Day(from)} a {Day(to)} ({days} días). Los gastos tienen fecha pero no hora.");
+        sb.AppendLine();
+        sb.AppendLine("TODO EL GASTO POR DÍA DE LA SEMANA (total · promedio por día)");
+        var byWeekday = new decimal[7];
+        foreach (var e in known) byWeekday[MondayIndex(e.Date)] += e.LocalAmount!.Value;
+        sb.AppendLine(string.Join(" | ", Enumerable.Range(0, 7)
+            .Select(i => $"{WeekdayNames[i]} {Money(byWeekday[i])} · {Money(PerDay(byWeekday[i], weekdayCounts[i]))}")));
+        sb.AppendLine(WeekSplit(known, weekdayCounts));
+
+        sb.AppendLine();
+        sb.AppendLine("POR CATEGORÍA (las de mayor gasto)");
+        var byCategory = known
+            .GroupBy(e => e.Category ?? NoCategory)
+            .OrderByDescending(Total)
+            .Take(TopPatternCategories);
+        foreach (var group in byCategory)
+        {
+            var items = group.ToList();
+            var total = Total(items);
+            var activeDays = items.Select(e => e.Date).Distinct().Count();
+            var frequency = activeDays == days ? "todos los días" : $"1 de cada {Ratio(days, activeDays)} días";
+            sb.AppendLine($"{group.Key}: {Money(total)} en {items.Count} gastos, en {activeDays} de {days} días ({frequency}), ticket promedio {Money(total / items.Count)}");
+            sb.AppendLine($"  {WeekSplit(items, weekdayCounts)}");
+
+            var busiestWeek = items
+                .GroupBy(e => e.Date.AddDays(-MondayIndex(e.Date)))
+                .Select(w => (Start: w.Key, Total: Total(w)))
+                .MaxBy(w => w.Total);
+            sb.AppendLine($"  por semana: promedio {Money(total / (days / 7m))}, la más alta {Money(busiestWeek.Total)} (semana del {Day(busiestWeek.Start)})");
+
+            var repeated = items
+                .GroupBy(e => e.Description.Trim(), StringComparer.OrdinalIgnoreCase)
+                .Where(g => g.Count() > 1)
+                .OrderByDescending(g => g.Count())
+                .Take(3)
+                .Select(g => $"{g.Key} ({g.Count()} veces)")
+                .ToList();
+            if (repeated.Count > 0) sb.AppendLine($"  se repiten: {string.Join(", ", repeated)}");
+        }
+
+        return sb.ToString();
+    }
+
+    /// <summary>Total y promedio por día entre semana contra fin de semana (sábado y domingo).</summary>
+    private static string WeekSplit(IReadOnlyList<AnalystExpense> expenses, int[] weekdayCounts)
+    {
+        var weekendTotal = Total(expenses.Where(e => MondayIndex(e.Date) >= 5));
+        var weekTotal = Total(expenses) - weekendTotal;
+        var weekendDays = weekdayCounts[5] + weekdayCounts[6];
+        var weekDays = weekdayCounts.Sum() - weekendDays;
+        return $"entre semana {Money(weekTotal)} ({Money(PerDay(weekTotal, weekDays))} por día) · fin de semana {Money(weekendTotal)} ({Money(PerDay(weekendTotal, weekendDays))} por día)";
+    }
+
+    private static int MondayIndex(DateOnly date) => ((int)date.DayOfWeek + 6) % 7;
+
+    private static decimal PerDay(decimal total, int days) => days == 0 ? 0 : total / days;
+
+    private static string Ratio(int days, int activeDays) => ((decimal)days / activeDays).ToString("0.0", CultureInfo.InvariantCulture);
 
     private static void AppendUnknownNote(StringBuilder sb, IReadOnlyList<AnalystExpense> expenses)
     {

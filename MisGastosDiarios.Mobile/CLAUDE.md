@@ -74,7 +74,7 @@ features/
     api/settingsApi.ts
     hooks/useUserSettings.ts
   gmail/                    # Conectar/desconectar la cuenta de Gmail del banco (OAuth vía backend)
-  analyst/                  # Analista IA: api, useAnalystChat (la conversación vive en la app), burbujas
+  analyst/                  # Analista IA: api, useAnalystChat (conversación fuera de la pantalla y guardada en el teléfono), burbujas
   incomes/                  # Ingresos: api, useIncomes, incomesStore, sugerencias desde el historial
   pending/                  # Cola de consumos detectados + pendingStore (notificador de cambios)
     components/PendingReview.tsx  # Revisión con el mazo de cards (la usan /pending y QuickReviewApp)
@@ -210,7 +210,9 @@ antepone `EXPO_PUBLIC_API_BASE_URL` (sin prefijo `/api`). Endpoints usados:
 - Ingresos: `GET /incomes` (con `?startDate&endDate`), `POST /incomes`, `PUT /incomes/{id}`,
   `DELETE /incomes/{id}` (siempre en moneda local)
 - Analista IA: `POST /expense-analyst/chat` (se manda la conversación completa; `gpt-6.1-sol` por la
-  Responses API consulta gastos, presupuestos e ingresos con herramientas y elige el período, hasta 24 meses)
+  Responses API consulta gastos, hábitos, presupuestos e ingresos con herramientas y elige el período,
+  hasta 24 meses). La conversación vive a nivel de módulo y en AsyncStorage: si el usuario sale de la
+  pantalla mientras espera, la respuesta igual llega y queda guardada.
 - Settings: `GET /usersettings`
 - Gmail: `GET /gmail/status`, `POST /gmail/connect/start`, `DELETE /gmail/connect`, `POST /gmail/sync`
 - Pendientes: `GET /pending-expenses`, `POST /pending-expenses/{id}/confirm`,

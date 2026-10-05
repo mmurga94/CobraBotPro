@@ -34,7 +34,7 @@ export default function AnalystScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const keyboardHeight = useKeyboardHeight()
-  const { messages, isThinking, error, send, retry, reset } = useAnalystChat()
+  const { messages, isThinking, error, unanswered, send, retry, reset } = useAnalystChat()
   const [input, setInput] = useState('')
   const listRef = useRef<FlatList | null>(null)
 
@@ -80,6 +80,7 @@ export default function AnalystScreen() {
           ListFooterComponent={
             isThinking ? <ThinkingBubble />
               : error ? <ErrorBubble message={error} onRetry={retry} />
+              : unanswered ? <ErrorBubble message="La respuesta no llegó. Toca Reintentar para preguntar de nuevo." onRetry={retry} />
               : null
           }
         />

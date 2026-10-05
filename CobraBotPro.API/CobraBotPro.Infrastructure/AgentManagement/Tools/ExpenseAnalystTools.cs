@@ -15,7 +15,7 @@ public class ExpenseAnalystTools(ExpenseAnalystData data)
         [Description("Cuántos meses revisar contando el mes en curso (1 a 24). Para '¿cómo voy?' basta 1 o 2; para tendencias o metas grandes usa 6 a 12.")] int months)
         => data.GetMonthlySpendingAsync(months);
 
-    [Description("Gastos que se repiten (misma descripción): cuántas veces y cuánto suman. Sirve para encontrar gastos hormiga como taxis, delivery o cafés.")]
+    [Description("Gastos que se repiten (misma descripción): cuántas veces, en cuántos meses, cuánto suman y si el monto es fijo. Sirve para encontrar gastos hormiga y cargos recurrentes que se pierden de vista, como suscripciones.")]
     public Task<string> GetFrequentExpenses(
         [Description("Cuántos meses revisar contando el mes en curso (1 a 24).")] int months)
         => data.GetFrequentExpensesAsync(months);
@@ -31,6 +31,18 @@ public class ExpenseAnalystTools(ExpenseAnalystData data)
             return Task.FromResult("Fechas inválidas: usa el formato yyyy-MM-dd.");
 
         return data.GetExpensesAsync(fromDate, toDate, category, search);
+    }
+
+    [Description("Hábitos de gasto de un período: gasto por día de la semana, entre semana contra fin de semana y, por categoría, cada cuántos días se repite, ticket promedio, gasto por semana y comercios que se repiten. Úsala cuando la pregunta tenga que ver con hábitos, con dónde recortar o con reglas concretas (topes semanales, veces por semana).")]
+    public Task<string> GetSpendingPatterns(
+        [Description("Fecha inicial, formato yyyy-MM-dd. Para un mes, su primer día; para hábitos generales, 2 o 3 meses atrás.")] string from,
+        [Description("Fecha final inclusive, formato yyyy-MM-dd.")] string to,
+        [Description("Nombre de una categoría del usuario para analizar solo esa (opcional).")] string? category = null)
+    {
+        if (!TryParseDay(from, out var fromDate) || !TryParseDay(to, out var toDate))
+            return Task.FromResult("Fechas inválidas: usa el formato yyyy-MM-dd.");
+
+        return data.GetSpendingPatternsAsync(fromDate, toDate, category);
     }
 
     [Description("Presupuestos mensuales del usuario y cuánto lleva gastado de cada uno en el mes en curso.")]

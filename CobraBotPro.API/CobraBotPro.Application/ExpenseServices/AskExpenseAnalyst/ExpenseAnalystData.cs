@@ -51,14 +51,28 @@ public class ExpenseAnalystData(
         if (from < to.AddMonths(-MaxMonths)) from = to.AddMonths(-MaxMonths);
 
         var expenses = (await LoadExpensesAsync(from, to))
-            .Where(e => string.IsNullOrWhiteSpace(category) ||
-                        string.Equals(e.Category ?? ExpenseAnalysisSummary.NoCategory, category.Trim(), StringComparison.OrdinalIgnoreCase))
+            .Where(e => IsInCategory(e, category))
             .Where(e => string.IsNullOrWhiteSpace(search) ||
                         e.Description.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase))
             .ToList();
 
         return ExpenseAnalysisSummary.ExpenseList(expenses, MaxListedExpenses);
     }
+
+    public async Task<string> GetSpendingPatternsAsync(DateOnly from, DateOnly to, string? category)
+    {
+        // Hasta hoy: las cuotas futuras todavía no son un hábito de gasto.
+        if (to > today) to = today;
+        if (from < to.AddMonths(-MaxMonths)) from = to.AddMonths(-MaxMonths);
+        if (from > to) return "El período no tiene días hasta hoy.";
+
+        var expenses = (await LoadExpensesAsync(from, to)).Where(e => IsInCategory(e, category)).ToList();
+        return ExpenseAnalysisSummary.SpendingPatterns(expenses, from, to);
+    }
+
+    private static bool IsInCategory(AnalystExpense expense, string? category)
+        => string.IsNullOrWhiteSpace(category) ||
+           string.Equals(expense.Category ?? ExpenseAnalysisSummary.NoCategory, category.Trim(), StringComparison.OrdinalIgnoreCase);
 
     public async Task<string> GetBudgetsAsync()
     {
