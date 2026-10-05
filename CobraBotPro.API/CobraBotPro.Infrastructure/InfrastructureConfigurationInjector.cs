@@ -1,5 +1,6 @@
 ﻿using CobraBotPro.Application.AgentServices;
 using CobraBotPro.Application.ExpenseServices.AskExpenseAnalyst;
+using CobraBotPro.Application.SavingsServices.Common;
 using CobraBotPro.Application.Services;
 using CobraBotPro.Domain.RepositoryInterfaces;
 using CobraBotPro.Infrastructure.AccountsReceivableManagement;
@@ -79,6 +80,7 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<IExpenseAnalystService, ExpenseAnalystService>();
         services.AddSingleton<IExpenseAnalystJobs, ExpenseAnalystJobs>();
         services.AddScoped<ExpenseAnalystData>();
+        services.AddScoped<SavingsBalanceService>();
         services.AddScoped<ExpenseAnalystTools>();
         services.AddScoped<ICategoryAiAssignmentService, CategoryAiAssignmentService>();
         services.AddScoped<ITokenProtector, TokenProtector>();

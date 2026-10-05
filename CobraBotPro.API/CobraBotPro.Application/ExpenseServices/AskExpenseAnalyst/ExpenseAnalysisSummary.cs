@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using CobraBotPro.Application.SavingsServices.Common;
 
 namespace CobraBotPro.Application.ExpenseServices.AskExpenseAnalyst;
 
@@ -26,6 +27,7 @@ public static class ExpenseAnalysisSummary
     private const int TopPatternCategories = 8;
     private static readonly string[] WeekdayNames = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"];
     private const int MaxListedIncomes = 40;
+    private const int MaxSavingsMonths = 12;
 
     public static string Context(string localCurrency, DateOnly today, IEnumerable<(string Name, string? SuperCategory)> categories)
     {
@@ -165,6 +167,24 @@ public static class ExpenseAnalysisSummary
         sb.AppendLine(incomes.Count > MaxListedIncomes ? $"DETALLE (los {MaxListedIncomes} más recientes)" : "DETALLE");
         foreach (var income in incomes.OrderByDescending(e => e.Date).Take(MaxListedIncomes))
             sb.AppendLine($"{Day(income.Date)} {income.Description.Trim()}: {Money(income.Amount)}");
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// Ahorro total: el inicial más ingresos menos gastos desde que empezó a contar, y cómo viene cada mes.
+    /// </summary>
+    public static string TotalSavings(SavingsBalance? balance)
+    {
+        if (balance is null) return "El usuario no registró cuánto tiene ahorrado en total.";
+
+        var sb = new StringBuilder();
+        sb.AppendLine($"Ahorro total hoy: {Money(balance.Total)} = ahorro inicial {Money(balance.InitialAmount)} al {Day(balance.StartDate)} + ingresos {Money(balance.Incomes)} - gastos {Money(balance.Expenses)} desde esa fecha.");
+        sb.AppendLine("Es un cálculo con lo que registra en la app: si no registra todos sus ingresos o gastos, no es exacto. El mes en curso está incompleto.");
+        if (balance.ExcludedExpenses > 0)
+            sb.AppendLine($"{balance.ExcludedExpenses} gasto(s) en otra moneda sin tipo de cambio no se restaron.");
+        sb.AppendLine("Por mes (ingresos - gastos = neto): " + string.Join(" | ", balance.Months
+            .Take(MaxSavingsMonths)
+            .Select(m => $"{Month(m.Month)} {Money(m.Incomes)} - {Money(m.Expenses)} = {Money(m.Net)}")));
         return sb.ToString();
     }
 

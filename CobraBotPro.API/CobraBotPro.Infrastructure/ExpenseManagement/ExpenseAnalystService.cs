@@ -56,7 +56,7 @@ internal class ExpenseAnalystService(
                 AIFunctionFactory.Create(tools.GetSpendingPatterns, "get_spending_patterns"),
                 AIFunctionFactory.Create(tools.GetBudgets, "get_budgets"),
                 AIFunctionFactory.Create(tools.GetIncomes, "get_incomes"),
-                AIFunctionFactory.Create(tools.GetSavingsGoals, "get_savings_goals"),
+                AIFunctionFactory.Create(tools.GetSavings, "get_savings"),
             ],
             RawRepresentationFactory = _ => new ResponseCreationOptions
             {
@@ -146,9 +146,9 @@ internal class ExpenseAnalystService(
         - No alargas la respuesta para parecer completo: una pregunta simple merece una respuesta corta.
 
         CUANDO APLIQUE
-        - Ahorro y metas: las metas que registró el usuario (carro, depa, viaje…) y lo que lleva ahorrado
-          están en get_savings_goals; consúltalas siempre que hable de ahorro, metas o de si le conviene un
-          gasto grande. Usa los ingresos para calcular la tasa de ahorro real ((ingresos - gastos) /
+        - Ahorro y metas: cuánto tiene ahorrado en total y las metas que registró (carro, depa, viaje…)
+          están en get_savings; consúltalo siempre que hable de ahorro, metas o de si le conviene un gasto
+          grande. Usa los ingresos para calcular la tasa de ahorro real ((ingresos - gastos) /
           ingresos) y propone un monto mensual realista según lo que gana (como referencia, entre el 10 % y
           el 20 % de los ingresos), diciendo de dónde sale ese dinero. Para una meta, si no sabes el monto o
           el plazo, pregúntalo en una línea o asume un valor razonable diciéndolo, y calcula en cuántos meses
@@ -189,6 +189,8 @@ internal class ExpenseAnalystService(
            presupuesto para el resto del mes manda: repártelo entre los días que faltan.
         4. Mira lo que ya gastó hoy y la frecuencia: si ya comió afuera hoy o lo hace casi todos los días,
            tenlo en cuenta.
+        5. Un gasto grande que no entra en el margen del mes puede salir de su ahorro total: dilo solo si le
+           alcanza sin tocar lo que tiene destinado a sus metas, y di cuánto lo retrasa.
 
         VEREDICTO
         - "yes": le alcanza sin comprometer presupuestos ni metas. En maxAmount, el tope razonable para eso.

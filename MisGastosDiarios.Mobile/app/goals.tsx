@@ -1,30 +1,40 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { LinearGradient } from 'expo-linear-gradient'
 import { FontAwesome, Ionicons } from '@expo/vector-icons'
-import { useRouter } from 'expo-router'
+import { useFocusEffect, useRouter } from 'expo-router'
 import { GradientIcon } from '@/components/GradientIcon'
-import { currencySymbol } from '@/features/expenses/components/ExpenseCardFields'
 import { GoalCard } from '@/features/goals/components/GoalCard'
 import { GoalFormModal } from '@/features/goals/components/GoalFormModal'
 import { useSavingsGoals } from '@/features/goals/hooks/useSavingsGoals'
 import { SavingsGoal } from '@/features/goals/types'
-import { formatMoney } from '@/features/goals/utils'
+import { InitialSavingsModal } from '@/features/savings/components/InitialSavingsModal'
+import { SavingsCard } from '@/features/savings/components/SavingsCard'
+import { useSavings } from '@/features/savings/hooks/useSavings'
 import { useUserSettings } from '@/features/settings/hooks/useUserSettings'
 
-/** Metas de ahorro (carro, depa, viaje…) con lo que lleva ahorrado cada una. El analista IA también las ve. */
+/**
+ * Ahorro total (ahorro inicial + ingresos − gastos) y metas de ahorro (carro, depa, viaje…) con lo que
+ * lleva cada una. El analista IA también ve las dos cosas.
+ */
 export default function GoalsScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const { localCurrency } = useUserSettings()
-  const { data: goals, isLoading, error } = useSavingsGoals()
+  const { data: goals, isLoading, error, refetch: refetchGoals } = useSavingsGoals()
+  const { data: savings, refetch: refetchSavings } = useSavings()
   const [formOpen, setFormOpen] = useState(false)
+  const [savingsOpen, setSavingsOpen] = useState(false)
   const [editing, setEditing] = useState<SavingsGoal | undefined>(undefined)
 
-  const symbol = currencySymbol(localCurrency)
-  const totalSaved = goals.reduce((sum, g) => sum + g.savedAmount, 0)
-  const totalTarget = goals.reduce((sum, g) => sum + g.targetAmount, 0)
+  // Al volver de registrar gastos o ingresos en otra pantalla, el total cambia.
+  useFocusEffect(useCallback(() => {
+    refetchSavings()
+    refetchGoals()
+  }, [refetchSavings, refetchGoals]))
+
+  const goalsSaved = goals.reduce((sum, g) => sum + g.savedAmount, 0)
 
   function openCreate() {
     setEditing(undefined)
@@ -47,32 +57,22 @@ export default function GoalsScreen() {
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
           <FontAwesome name="arrow-left" size={18} color="#9ca3af" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Metas</Text>
+        <Text style={styles.headerTitle}>Ahorro y metas</Text>
         <TouchableOpacity onPress={openCreate} style={styles.addBtn} activeOpacity={0.8}>
           <Ionicons name="add" size={16} color="#ffffff" />
-          <Text style={styles.addBtnText}>Agregar</Text>
+          <Text style={styles.addBtnText}>Meta</Text>
         </TouchableOpacity>
       </View>
 
       <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 24 }]}>
-        {goals.length > 0 && (
-          <LinearGradient
-            colors={['#20458a', 'rgba(16,25,64,0.5)', 'rgba(13,20,44,0)', 'rgba(13,20,44,0)', 'rgba(41,24,67,0.5)', '#3a184c']}
-            locations={[0, 0.15, 0.30, 0.70, 0.95, 1]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.summaryCard}
-          >
-            <View style={styles.flex}>
-              <Text style={styles.summaryLabel}>Ahorrado en tus metas</Text>
-              <Text style={styles.summaryAmount}>{symbol}{formatMoney(totalSaved)}</Text>
-              <Text style={styles.summaryHint}>de {symbol}{formatMoney(totalTarget)}</Text>
-            </View>
-            <View style={styles.summaryIconCircle}>
-              <GradientIcon name="flag-outline" size={28} />
-            </View>
-          </LinearGradient>
-        )}
+        <SavingsCard
+          savings={savings}
+          localCurrency={localCurrency}
+          goalsSaved={goalsSaved}
+          onEdit={() => setSavingsOpen(true)}
+        />
+
+        <Text style={styles.sectionTitle}>Mis metas</Text>
 
         {isLoading && goals.length === 0 ? (
           <View style={styles.centered}>
@@ -109,6 +109,14 @@ export default function GoalsScreen() {
         localCurrency={localCurrency}
         goal={editing}
       />
+
+      <InitialSavingsModal
+        visible={savingsOpen}
+        onClose={() => setSavingsOpen(false)}
+        onSaved={refetchSavings}
+        localCurrency={localCurrency}
+        savings={savings}
+      />
     </LinearGradient>
   )
 }
@@ -137,29 +145,7 @@ const styles = StyleSheet.create({
   },
   addBtnText: { color: '#ffffff', fontSize: 13, fontWeight: '600' },
   scrollContent: { padding: 12 },
-  summaryCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#3730a366',
-    overflow: 'hidden',
-  },
-  summaryLabel: { color: '#9ca3af', fontSize: 12, marginBottom: 4 },
-  summaryAmount: { color: '#c4b5fd', fontSize: 28, fontWeight: '700' },
-  summaryHint: { color: '#9ca3af', fontSize: 13, marginTop: 2 },
-  summaryIconCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    borderWidth: 1,
-    borderColor: '#a78bfa55',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  sectionTitle: { color: '#9ca3af', fontSize: 13, fontWeight: '600', marginBottom: 8, marginLeft: 2 },
   centered: { alignItems: 'center', justifyContent: 'center', paddingVertical: 48, paddingHorizontal: 24, gap: 8 },
   errorText: { color: '#f87171', fontSize: 14, textAlign: 'center' },
   emptyIcon: {

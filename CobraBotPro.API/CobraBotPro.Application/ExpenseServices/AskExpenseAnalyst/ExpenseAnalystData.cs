@@ -1,5 +1,6 @@
-using System.Runtime.InteropServices;
 using System.Text;
+using CobraBotPro.Application.Common;
+using CobraBotPro.Application.SavingsServices.Common;
 using CobraBotPro.Domain.Entities;
 using CobraBotPro.Domain.RepositoryInterfaces;
 
@@ -16,6 +17,7 @@ public class ExpenseAnalystData(
     IBudgetRepository budgetRepository,
     IIncomeRepository incomeRepository,
     ISavingsGoalRepository savingsGoalRepository,
+    SavingsBalanceService savingsBalanceService,
     IUserSettingsRepository userSettingsRepository)
 {
     /// <summary>Tope de meses por consulta: el modelo pide el período, pero no puede traer todo el historial.</summary>
@@ -27,7 +29,7 @@ public class ExpenseAnalystData(
     private const int SpendCheckMonths = 4;
     private const int SpendCheckPatternDays = 60;
 
-    private readonly DateOnly today = DateOnly.FromDateTime(PeruNow());
+    private readonly DateOnly today = PeruClock.Today;
     private UserSettings? settings;
     private Dictionary<int, ExpenseCategory>? categories;
 
@@ -101,11 +103,12 @@ public class ExpenseAnalystData(
             months);
     }
 
-    public async Task<string> GetSavingsGoalsAsync()
+    /// <summary>Ahorro total (si lo registró) y metas de ahorro.</summary>
+    public async Task<string> GetSavingsAsync()
     {
         var goals = await savingsGoalRepository.GetByUserAsync();
 
-        return ExpenseAnalysisSummary.SavingsGoals(
+        return ExpenseAnalysisSummary.TotalSavings(await savingsBalanceService.GetAsync()) + "\n" + ExpenseAnalysisSummary.SavingsGoals(
             goals.Select(g => new AnalystSavingsGoal(
                 g.Name,
                 g.TargetAmount,
@@ -137,8 +140,8 @@ public class ExpenseAnalystData(
         sb.AppendLine(ExpenseAnalysisSummary.Budgets(budgets, expenses.Where(e => e.Date >= MonthStart(1)).ToList()));
         sb.AppendLine("INGRESOS");
         sb.AppendLine(await GetIncomesAsync(SpendCheckMonths));
-        sb.AppendLine("METAS DE AHORRO");
-        sb.AppendLine(await GetSavingsGoalsAsync());
+        sb.AppendLine("AHORRO Y METAS");
+        sb.AppendLine(await GetSavingsAsync());
         return sb.ToString();
     }
 
@@ -167,13 +170,5 @@ public class ExpenseAnalystData(
         settings ??= await userSettingsRepository.GetByUserIdAsync() ?? UserSettings.CreateDefault();
         categories ??= (await categoryRepository.GetByUserAsync()).ToDictionary(c => c.Id);
         return (settings, categories);
-    }
-
-    private static DateTime PeruNow()
-    {
-        string timeZoneId = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
-            ? "SA Pacific Standard Time"
-            : "America/Lima";
-        return TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById(timeZoneId));
     }
 }

@@ -1,4 +1,5 @@
 using CobraBotPro.Application.ExpenseServices.AskExpenseAnalyst;
+using CobraBotPro.Application.SavingsServices.Common;
 using CobraBotPro.Application.Services;
 using CobraBotPro.Domain.Entities;
 using CobraBotPro.Domain.RepositoryInterfaces;
@@ -46,6 +47,7 @@ public class ExpenseAnalystJobsTests
         services.AddSingleton(Mock.Of<IBudgetRepository>());
         services.AddSingleton(Mock.Of<IIncomeRepository>());
         services.AddSingleton(Mock.Of<ISavingsGoalRepository>());
+        services.AddScoped<SavingsBalanceService>();
         services.AddSingleton(Mock.Of<IUserSettingsRepository>());
         services.AddScoped<ExpenseAnalystData>();
 
