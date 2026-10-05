@@ -53,8 +53,7 @@
         {
           "color": "#16a34a"
         }
-      ],
-      "./plugins/withQuickReviewActivity"
+      ]
     ],
     "experiments": {
       "typedRoutes": true

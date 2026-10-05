@@ -75,6 +75,7 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<IAudioValidationService, AudioValidationService>();
         services.AddScoped<IExpenseImageExtractorService, ExpenseImageExtractorService>();
         services.AddScoped<IExpenseAnalystService, ExpenseAnalystService>();
+        services.AddSingleton<IExpenseAnalystJobs, ExpenseAnalystJobs>();
         services.AddScoped<ExpenseAnalystData>();
         services.AddScoped<ExpenseAnalystTools>();
         services.AddScoped<ICategoryAiAssignmentService, CategoryAiAssignmentService>();

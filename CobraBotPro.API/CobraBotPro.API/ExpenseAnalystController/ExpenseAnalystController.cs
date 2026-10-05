@@ -18,6 +18,7 @@ public class ExpenseAnalystController(IMediator mediator) : ControllerBase
     {
         return await mediator.Send(new AskExpenseAnalystRequest
         {
+            RequestId = dto.RequestId,
             Messages = dto.Messages.Select(m => new AnalystMessage(m.Role, m.Content)).ToList(),
         }, cancellationToken);
     }

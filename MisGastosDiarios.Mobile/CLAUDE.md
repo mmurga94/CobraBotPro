@@ -77,16 +77,13 @@ features/
   analyst/                  # Analista IA: api, useAnalystChat (conversación fuera de la pantalla y guardada en el teléfono), burbujas
   incomes/                  # Ingresos: api, useIncomes, incomesStore, sugerencias desde el historial
   pending/                  # Cola de consumos detectados + pendingStore (notificador de cambios)
-    components/PendingReview.tsx  # Revisión con el mazo de cards (la usan /pending y QuickReviewApp)
-    quickReview/QuickReviewApp.tsx # Revisión rápida flotante que abre el tap en la push (Android)
+    components/PendingReview.tsx  # Revisión con el mazo de cards (pantalla /pending)
   notifications/
     dailyReminder.ts        # Notificación LOCAL diaria de las 22:00
     pushToken.ts            # Registro del Expo push token en el backend
     pendingActions.ts       # Botones de la push (Guardar/Descartar/Editar...) y su task de background
-    usePushNotifications.ts # Tap en la push → /pending (solo iOS), y catch-up al volver a foreground
-index.ts                    # Entry: expo-router + botones de push + componente "quickReview"
-plugins/
-  withQuickReviewActivity.js # Config plugin: Activity transparente de Android para QuickReviewApp
+    usePushNotifications.ts # Tap en la push → /pending con el consumo, y catch-up al volver a foreground
+index.ts                    # Entry: expo-router + botones de las notificaciones y su tarea de background
 components/                 # Componentes compartidos
   DrawerMenu.tsx            # Menú lateral animado
 lib/
@@ -158,15 +155,17 @@ plano (handler de `dailyReminder.ts`).
 
 - **Guardar / Descartar** no abren nada: los resuelve `pendingActions.ts`, con la app cerrada vía
   la task de `expo-task-manager` y con la app abierta vía listener.
-- **Tap / Editar / Asignar categoría** abren `QuickReviewApp`: una Activity transparente aparte
-  (`QuickReviewActivity`, generada por `plugins/withQuickReviewActivity.js`) que flota encima de lo
-  que el usuario esté usando y, al terminar, lo devuelve ahí sin abrir la app. Funciona porque
-  expo-notifications abre la Activity que declare `expo.modules.notifications.OPEN_APP_ACTION`;
-  por eso le llegan **todos** los taps y reenvía a la app los que no son de consumos.
-- iOS no soporta nada de esto (no corre JS en background para respuestas ni permite ventanas sobre
-  otras apps): allá la push no tiene botones y el tap abre `/pending` dentro de la app.
+- **Tap / Editar / Asignar categoría** abren la app en `/pending` con ese consumo primero. La push trae
+  el consumo completo (`expense`) y la card se muestra al instante, sin esperar la lista; el resto de
+  la cola carga por detrás. El alta rápida del arranque no se abre encima (`suppressQuickAdd`).
+- iOS no corre JS en background para estas notificaciones: allá la push es normal, sin botones, y el
+  tap también abre `/pending`.
 
-> Cambios en `index.ts`, en el plugin o en las categorías de la push requieren un build nuevo.
+> Cambios en `index.ts` o en las categorías de la push requieren un build nuevo.
+
+**Arranque:** si el teléfono ya verificó al usuario como suscriptor, la app entra sin esperar a
+RevenueCat ni al backend y verifica por detrás (`SubscriptionContext`); si ya no está activo, el guard
+lo manda al paywall.
 
 ## Comandos comunes
 
@@ -211,8 +210,11 @@ antepone `EXPO_PUBLIC_API_BASE_URL` (sin prefijo `/api`). Endpoints usados:
   `DELETE /incomes/{id}` (siempre en moneda local)
 - Analista IA: `POST /expense-analyst/chat` (se manda la conversación completa; `gpt-6.1-sol` por la
   Responses API consulta gastos, hábitos, presupuestos e ingresos con herramientas y elige el período,
-  hasta 24 meses). La conversación vive a nivel de módulo y en AsyncStorage: si el usuario sale de la
-  pantalla mientras espera, la respuesta igual llega y queda guardada.
+  hasta 24 meses). Cada pregunta lleva un `requestId`: el backend la analiza fuera del request
+  (`ExpenseAnalystJobs`) y guarda la respuesta 1 hora; cada llamada espera hasta ~25 s y si no terminó
+  responde `pending`, y la app vuelve a preguntar con el mismo id. Así, si el usuario sale de la app y
+  Android corta la conexión, al volver la respuesta está ahí. La conversación y la pregunta pendiente se
+  guardan en AsyncStorage.
 - Settings: `GET /usersettings`
 - Gmail: `GET /gmail/status`, `POST /gmail/connect/start`, `DELETE /gmail/connect`, `POST /gmail/sync`
 - Pendientes: `GET /pending-expenses`, `POST /pending-expenses/{id}/confirm`,

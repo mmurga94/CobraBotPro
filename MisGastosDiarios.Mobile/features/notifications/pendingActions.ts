@@ -32,8 +32,16 @@ const BACKGROUND_TASK = 'pending-expense-notification-actions'
 
 export type PendingPushData = { action?: string; pendingExpenseId?: number | null }
 
-/** Lo que manda el backend en la push silenciosa: además de los datos, cómo mostrarla. */
-type SilentPendingPush = PendingPushData & { title?: string; body?: string; categoryId?: string | null }
+/**
+ * Lo que manda el backend en la push silenciosa: además de los datos, cómo mostrarla y el consumo
+ * completo, que la revisión usa para mostrar la card sin esperar al servidor.
+ */
+type SilentPendingPush = PendingPushData & {
+  title?: string
+  body?: string
+  categoryId?: string | null
+  expense?: unknown
+}
 
 /**
  * Data de la notificación. Los listeners reciben `data` ya parseado; la tarea de background recibe el
@@ -60,7 +68,7 @@ async function presentPendingNotification(push: SilentPendingPush) {
     content: {
       title: push.title,
       body: push.body,
-      data: { action: push.action, pendingExpenseId: push.pendingExpenseId ?? null },
+      data: { action: push.action, pendingExpenseId: push.pendingExpenseId ?? null, expense: push.expense ?? null },
       categoryIdentifier: push.categoryId ?? undefined,
       sound: 'default',
     },

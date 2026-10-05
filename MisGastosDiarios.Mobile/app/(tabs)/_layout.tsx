@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { BlurView } from 'expo-blur';
-import * as Notifications from 'expo-notifications';
 
 import DrawerMenu from '@/components/DrawerMenu';
 import { GradientIcon } from '@/components/GradientIcon';
@@ -12,18 +11,11 @@ import { ExpenseFormModal } from '@/features/expenses/components/ExpenseFormModa
 import { ImportFromPhotoModal } from '@/features/expenses/components/ImportFromPhotoModal';
 import { subscribeQuickAddRequests, takeQuickAddRequest } from '@/features/expenses/quickAddLauncher';
 import { useAuth } from '@/features/auth/AuthContext';
-import { readPendingPushData } from '@/features/notifications/pendingActions';
+import { hasUnhandledPendingTap } from '@/features/notifications/usePushNotifications';
 import { usePendingCount } from '@/features/pending/hooks/usePendingCount';
 import { useUserSettings } from '@/features/settings/hooks/useUserSettings';
 
 const PILL_MARGIN = 28;
-
-/** En iOS el tap en una push de consumo abre /pending: el alta no debe taparla. */
-function launchedFromPendingPush(): boolean {
-  if (Platform.OS !== 'ios') return false;
-  const content = Notifications.getLastNotificationResponse()?.notification.request.content;
-  return !!content && readPendingPushData(content)?.action === 'review-pending';
-}
 
 function TabBarBackground() {
   return (
@@ -58,8 +50,9 @@ export default function TabLayout() {
     function handleQuickAddRequest() {
       const reason = takeQuickAddRequest();
       if (!reason) return;
-      // Recién logueado (login u onboarding en esta ejecución) no se interrumpe la primera vista.
-      if (reason === 'launch' && (!sessionRestored || launchedFromPendingPush())) return;
+      // Recién logueado (login u onboarding en esta ejecución) no se interrumpe la primera vista, ni se
+      // tapa la revisión del consumo si la app se abrió tocando su notificación.
+      if (reason === 'launch' && (!sessionRestored || hasUnhandledPendingTap())) return;
       // Tampoco se tapa una importación por foto a medias.
       if (importOpenRef.current) return;
       setCreateOpen(true);

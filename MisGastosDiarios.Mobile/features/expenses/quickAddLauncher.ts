@@ -1,5 +1,4 @@
 import { AppState } from 'react-native'
-import { isQuickReviewOpen } from '@/features/pending/quickReview/quickReviewState'
 
 // Cuándo se abre el alta rápida, lo primero que ve el usuario al abrir la app (la abre (tabs)/_layout):
 // - 'launch': se montó la UI principal. Pasa al arrancar la app y también cuando Android recrea la
@@ -11,12 +10,23 @@ export type QuickAddReason = 'launch' | 'resume'
 // Menos que esto es ir y volver de otra app (el banco, la cámara) y no debe interrumpir.
 const RESUME_AFTER_MS = 10 * 60 * 1000
 
+// Tras abrir la app desde una notificación de consumo, el alta no debe tapar la revisión.
+const SUPPRESS_AFTER_NOTIFICATION_MS = 5000
+
 let pending: QuickAddReason | null = null
+let suppressedUntil = 0
 const listeners = new Set<() => void>()
 
 export function requestQuickAdd(reason: QuickAddReason) {
+  if (Date.now() < suppressedUntil) return
   pending = reason
   listeners.forEach(listener => listener())
+}
+
+/** La app se abrió desde una notificación de consumo: se descarta el alta pendiente y la que llegue enseguida. */
+export function suppressQuickAdd() {
+  pending = null
+  suppressedUntil = Date.now() + SUPPRESS_AFTER_NOTIFICATION_MS
 }
 
 /** Devuelve el pedido pendiente, si hay, y lo descarta. */
@@ -45,10 +55,7 @@ AppState.addEventListener('change', state => {
   const away = Date.now() - backgroundAt
   backgroundAt = null
   if (away < RESUME_AFTER_MS) return
-  // Si lo que volvió a primer plano es la revisión rápida de una push (otra Activity del mismo
-  // runtime), no se abre nada encima. Se espera un instante porque esa Activity se marca al arrancar
-  // y el evento de AppState puede llegar antes.
-  setTimeout(() => {
-    if (!isQuickReviewOpen()) requestQuickAdd('resume')
-  }, 500)
+  // Un instante de espera: si la app volvió por un toque en una notificación, ese toque llega justo
+  // después y suspende el alta (suppressQuickAdd) para no tapar la revisión del consumo.
+  setTimeout(() => requestQuickAdd('resume'), 500)
 })

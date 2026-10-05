@@ -1,0 +1,115 @@
+using CobraBotPro.Application.ExpenseServices.AskExpenseAnalyst;
+using CobraBotPro.Application.Services;
+using CobraBotPro.Domain.Entities;
+using CobraBotPro.Domain.RepositoryInterfaces;
+using CobraBotPro.Infrastructure.ExpenseManagement;
+using FluentAssertions;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+
+namespace CobraBotPro.Application.Tests.ExpenseServices;
+
+public class ExpenseAnalystJobsTests
+{
+    private static readonly Guid UserId = Guid.NewGuid();
+    private static readonly IReadOnlyList<AnalystMessage> Question = [new("user", "¿Cómo voy este mes?")];
+
+    private sealed class FakeAnalyst : IExpenseAnalystService
+    {
+        public int Calls;
+        public Func<Task<string>> Answer = () => Task.FromResult("Vas bien.");
+
+        public Task<string> AnswerAsync(string context, IReadOnlyList<AnalystMessage> messages, CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref Calls);
+            return Answer();
+        }
+    }
+
+    private static ExpenseAnalystJobs CreateJobs(FakeAnalyst analyst, TimeSpan maxWait)
+    {
+        var categories = new Mock<IExpenseCategoryRepository>();
+        categories.Setup(r => r.GetByUserAsync()).ReturnsAsync(Array.Empty<ExpenseCategory>());
+        var currentUser = new Mock<ICurrentUserService>();
+        currentUser.Setup(c => c.BeginUserScope(It.IsAny<Guid>())).Returns(Mock.Of<IDisposable>());
+
+        var services = new ServiceCollection();
+        services.AddSingleton<IExpenseAnalystService>(analyst);
+        services.AddSingleton(currentUser.Object);
+        services.AddSingleton(categories.Object);
+        services.AddSingleton(Mock.Of<IExpenseRepository>());
+        services.AddSingleton(Mock.Of<IBudgetRepository>());
+        services.AddSingleton(Mock.Of<IIncomeRepository>());
+        services.AddSingleton(Mock.Of<IUserSettingsRepository>());
+        services.AddScoped<ExpenseAnalystData>();
+
+        return new ExpenseAnalystJobs(
+            services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
+            new MemoryCache(new MemoryCacheOptions()),
+            NullLogger<ExpenseAnalystJobs>.Instance)
+        {
+            MaxWait = maxWait,
+        };
+    }
+
+    [Fact]
+    public async Task ShouldReturnTheAnswerWhenItFinishesInTime()
+    {
+        var jobs = CreateJobs(new FakeAnalyst(), TimeSpan.FromSeconds(5));
+
+        var result = await jobs.GetOrStartAsync(UserId, "q1", Question, CancellationToken.None);
+
+        result.Should().Be(new AnalystJobResult(AnalystJobStatus.Done, "Vas bien."));
+    }
+
+    [Fact]
+    public async Task ShouldKeepAnalyzingWhenThePhoneDisconnects()
+    {
+        var answer = new TaskCompletionSource<string>();
+        var analyst = new FakeAnalyst { Answer = () => answer.Task };
+        var jobs = CreateJobs(analyst, TimeSpan.FromSeconds(5));
+
+        // El usuario sale de la app: Android corta la conexión y el request se cancela.
+        using var disconnected = new CancellationTokenSource();
+        disconnected.Cancel();
+        var whileAway = await jobs.GetOrStartAsync(UserId, "q1", Question, disconnected.Token);
+        whileAway.Status.Should().Be(AnalystJobStatus.Pending);
+
+        // El análisis termina igual, y al volver la app pregunta con el mismo id.
+        answer.SetResult("Comes fuera 1 de cada 2 días.");
+        var onReturn = await jobs.GetOrStartAsync(UserId, "q1", Question, CancellationToken.None);
+
+        onReturn.Should().Be(new AnalystJobResult(AnalystJobStatus.Done, "Comes fuera 1 de cada 2 días."));
+        analyst.Calls.Should().Be(1, "la misma pregunta no se vuelve a analizar");
+    }
+
+    [Fact]
+    public async Task ShouldAnswerPendingWhileItIsStillThinking()
+    {
+        var answer = new TaskCompletionSource<string>();
+        var jobs = CreateJobs(new FakeAnalyst { Answer = () => answer.Task }, TimeSpan.FromMilliseconds(50));
+
+        var result = await jobs.GetOrStartAsync(UserId, "q1", Question, CancellationToken.None);
+
+        result.Status.Should().Be(AnalystJobStatus.Pending);
+        answer.SetResult("listo");
+    }
+
+    [Fact]
+    public async Task ShouldRunAgainAfterAFailure()
+    {
+        var analyst = new FakeAnalyst { Answer = () => Task.FromException<string>(new HttpRequestException("OpenAI caído")) };
+        var jobs = CreateJobs(analyst, TimeSpan.FromSeconds(5));
+
+        var failed = await jobs.GetOrStartAsync(UserId, "q1", Question, CancellationToken.None);
+        failed.Status.Should().Be(AnalystJobStatus.Failed);
+
+        analyst.Answer = () => Task.FromResult("Ahora sí.");
+        var retried = await jobs.GetOrStartAsync(UserId, "q1", Question, CancellationToken.None);
+
+        retried.Should().Be(new AnalystJobResult(AnalystJobStatus.Done, "Ahora sí."));
+        analyst.Calls.Should().Be(2);
+    }
+}

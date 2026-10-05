@@ -173,11 +173,32 @@ public class IngestGmailMessagesHandler(
 
         foreach (var pending in created)
         {
-            var (title, body, categoryId) = BuildNotification(pending, recentExpenses);
+            var duplicate = ExpenseDuplicateFinder.Find(
+                recentExpenses, pending.Description, pending.Amount, pending.Date, pending.Currency.ToString());
+            var (title, body, categoryId) = BuildNotification(pending, duplicate, recentExpenses);
+
             await pushNotificationService.SendToCurrentUserAsync(
                 title,
                 body,
-                new { action = "review-pending", pendingExpenseId = pending.Id },
+                new
+                {
+                    action = "review-pending",
+                    pendingExpenseId = pending.Id,
+                    // El consumo completo: al tocar la push la app muestra la card al instante, sin
+                    // esperar a pedir la lista de pendientes.
+                    expense = new
+                    {
+                        id = pending.Id,
+                        description = pending.Description,
+                        amount = pending.Amount,
+                        date = pending.Date,
+                        currency = pending.Currency.ToString(),
+                        detail = pending.Detail,
+                        suggestedCategoryId = pending.SuggestedCategoryId,
+                        isDuplicate = duplicate.IsDuplicate,
+                        posibleDuplicateExpense = duplicate.PosibleDuplicate.ToModel(),
+                    },
+                },
                 pendingCount,
                 categoryId,
                 presentedByApp: true,
@@ -190,11 +211,9 @@ public class IngestGmailMessagesHandler(
     /// revisión (<see cref="ExpenseDuplicateFinder"/>), para que la push y la card digan lo mismo.
     /// </summary>
     private static (string Title, string Body, string CategoryId) BuildNotification(
-        PendingExpense pending, List<Expense> recentExpenses)
+        PendingExpense pending, ExpenseDuplicateMatch duplicate, List<Expense> recentExpenses)
     {
         var amount = FormatAmount(pending.Currency, pending.Amount);
-        var duplicate = ExpenseDuplicateFinder.Find(
-            recentExpenses, pending.Description, pending.Amount, pending.Date, pending.Currency.ToString());
 
         if (duplicate.IsDuplicate)
             return ("Consumo duplicado", $"{amount} en {pending.Description} ya está registrado. ¿Lo guardas igual?", ReviewCategory);

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { ExpenseCardDeck } from '@/features/expenses/components/ExpenseCardDeck'
@@ -9,48 +9,73 @@ import { useUserSettings } from '@/features/settings/hooks/useUserSettings'
 import { pendingExpensesApi } from '../api/pendingExpensesApi'
 import { usePendingExpenses } from '../hooks/usePendingExpenses'
 import { notifyPendingChanged } from '../pendingStore'
+import { PendingExpense } from '../types'
+
+/** El consumo tal como lo trae la notificación (lo arma IngestGmailMessagesHandler). */
+export type PendingExpenseSeed = Pick<
+  PendingExpense,
+  'id' | 'description' | 'amount' | 'date' | 'currency' | 'detail' | 'isDuplicate' | 'posibleDuplicateExpense' | 'suggestedCategoryId'
+>
 
 type Props = {
   /** Id del consumo de la push que abrió la revisión: su card va primero. */
   focusId?: string
+  /** El consumo que trajo la notificación: su card se muestra al instante, sin esperar la lista. */
+  seed?: PendingExpenseSeed
   /** Se llama cuando se procesó la última card. */
   onFinish: () => void
 }
 
+function toRow(p: PendingExpenseSeed): EditableExpenseRow {
+  return {
+    id: String(p.id),
+    description: p.description,
+    amount: String(p.amount),
+    date: p.date.slice(0, 10),
+    currency: p.currency,
+    categoryId: p.suggestedCategoryId ? String(p.suggestedCategoryId) : '',
+    selected: true,
+    detail: p.detail ?? '',
+    tagIds: [],
+    isDuplicate: p.isDuplicate,
+    posibleDuplicateExpense: p.posibleDuplicateExpense ?? undefined,
+    isAutoCategory: !!p.suggestedCategoryId,
+  }
+}
+
 /**
  * Revisión de los consumos detectados en el correo del banco. Reutiliza el mismo mazo de cards
- * que la importación por foto: acá el usuario solo elige categoría y guarda. La usan la pantalla
- * /pending y la revisión rápida que abre la push (QuickReviewApp).
+ * que la importación por foto: acá el usuario solo elige categoría y guarda.
  */
-export function PendingReview({ focusId, onFinish }: Props) {
+export function PendingReview({ focusId, seed, onFinish }: Props) {
   const { localCurrency } = useUserSettings()
   const { data, isLoading, error, refetch } = usePendingExpenses()
 
   const rows = useMemo<EditableExpenseRow[]>(() => {
-    const mapped = data.map<EditableExpenseRow>(p => ({
-      id: String(p.id),
-      description: p.description,
-      amount: String(p.amount),
-      date: p.date.slice(0, 10),
-      currency: p.currency,
-      categoryId: p.suggestedCategoryId ? String(p.suggestedCategoryId) : '',
-      selected: true,
-      detail: p.detail ?? '',
-      tagIds: [],
-      isDuplicate: p.isDuplicate,
-      posibleDuplicateExpense: p.posibleDuplicateExpense,
-      isAutoCategory: !!p.suggestedCategoryId,
-    }))
+    const mapped = data.map(toRow)
     const focused = mapped.find(r => r.id === focusId)
     return focused ? [focused, ...mapped.filter(r => r !== focused)] : mapped
   }, [data, focusId])
 
   // La cola se congela al primer load: si llega una push mientras el usuario está revisando,
-  // no queremos reiniciar el mazo y hacerle perder su lugar.
-  const [deckRows, setDeckRows] = useState<EditableExpenseRow[] | null>(null)
+  // no queremos reiniciar el mazo y hacerle perder su lugar. Si se abrió desde una notificación,
+  // arranca solo con ese consumo (sin esperar al servidor) y al terminarlo sigue con el resto.
+  const [deckRows, setDeckRows] = useState<EditableExpenseRow[] | null>(() => (seed ? [toRow(seed)] : null))
+  const [showingSeed, setShowingSeed] = useState(!!seed)
+  const resolvedIds = useRef(new Set<string>())
+
   useEffect(() => {
     if (deckRows === null && !isLoading && !error) setDeckRows(rows)
   }, [deckRows, isLoading, error, rows])
+
+  // El consumo de la notificación ya no está pendiente (se resolvió en otro lado): se pasa a la cola real.
+  useEffect(() => {
+    if (!seed || !showingSeed || isLoading || error) return
+    const seedId = String(seed.id)
+    if (resolvedIds.current.has(seedId) || data.some(p => String(p.id) === seedId)) return
+    setShowingSeed(false)
+    setDeckRows(rows)
+  }, [seed, showingSeed, isLoading, error, data, rows])
 
   async function handleSave(row: EditableExpenseRow) {
     await pendingExpensesApi.confirm(Number(row.id), {
@@ -60,21 +85,31 @@ export function PendingReview({ focusId, onFinish }: Props) {
       date: new Date(row.date + 'T00:00:00').toISOString(),
       detail: row.detail.trim() || undefined,
     })
+    resolvedIds.current.add(row.id)
     notifyExpensesChanged()
     void dismissPendingNotifications(Number(row.id))
   }
 
   async function handleDiscard(row: EditableExpenseRow) {
     await pendingExpensesApi.discard(Number(row.id))
+    resolvedIds.current.add(row.id)
     void dismissPendingNotifications(Number(row.id))
   }
 
   function handleFinish() {
+    if (showingSeed) {
+      const rest = rows.filter(r => !resolvedIds.current.has(r.id))
+      if (rest.length > 0) {
+        setShowingSeed(false)
+        setDeckRows(rest)
+        return
+      }
+    }
     notifyPendingChanged()
     onFinish()
   }
 
-  if (isLoading || (deckRows === null && !error)) {
+  if (deckRows === null && !error) {
     return (
       <View style={styles.centered}>
         <ActivityIndicator color="#a78bfa" />
@@ -82,7 +117,7 @@ export function PendingReview({ focusId, onFinish }: Props) {
     )
   }
 
-  if (error) {
+  if (deckRows === null) {
     return (
       <View style={styles.centered}>
         <Text style={styles.emptyText}>No se pudieron cargar los consumos.</Text>

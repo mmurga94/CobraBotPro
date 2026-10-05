@@ -35,7 +35,10 @@ export function ThinkingBubble() {
       <AnalystAvatar />
       <View style={[styles.bubble, styles.analystBubble, styles.thinking]}>
         <ActivityIndicator size="small" color="#a78bfa" />
-        <Text style={styles.thinkingText}>Analizando tus gastos…</Text>
+        <View style={styles.thinkingTextWrap}>
+          <Text style={styles.thinkingText}>Analizando tus gastos…</Text>
+          <Text style={styles.thinkingHint}>Puedes salir de la app: la respuesta te espera aquí.</Text>
+        </View>
       </View>
     </View>
   )
@@ -87,7 +90,9 @@ const styles = StyleSheet.create({
   },
   analystText: { color: '#e5e7eb', fontSize: 14, lineHeight: 21 },
   thinking: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  thinkingTextWrap: { flexShrink: 1, gap: 2 },
   thinkingText: { color: '#9ca3af', fontSize: 13 },
+  thinkingHint: { color: '#6b7280', fontSize: 11 },
   errorBubble: { borderColor: '#f8717155', gap: 10 },
   errorText: { color: '#f87171', fontSize: 13, lineHeight: 19 },
   retryBtn: {

@@ -1,15 +1,27 @@
+import { useMemo } from 'react'
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Ionicons } from '@expo/vector-icons'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { PendingReview } from '@/features/pending/components/PendingReview'
+import { PendingExpenseSeed, PendingReview } from '@/features/pending/components/PendingReview'
+
+function parseSeed(raw?: string): PendingExpenseSeed | undefined {
+  if (!raw) return undefined
+  try {
+    return JSON.parse(raw)
+  } catch {
+    return undefined
+  }
+}
 
 /** Revisión de los consumos detectados en el correo, dentro de la app (p. ej. desde el banner de Gastos). */
 export default function PendingScreen() {
   const router = useRouter()
-  // Id del consumo de la push que abrió la pantalla: su card va primero.
-  const { id: focusId } = useLocalSearchParams<{ id?: string }>()
+  // Desde una notificación: el id del consumo (su card va primero) y el consumo completo (`seed`),
+  // para mostrarlo sin esperar al servidor.
+  const { id: focusId, seed: rawSeed } = useLocalSearchParams<{ id?: string; seed?: string }>()
+  const seed = useMemo(() => parseSeed(rawSeed), [rawSeed])
 
   return (
     <LinearGradient
@@ -27,7 +39,7 @@ export default function PendingScreen() {
           <View style={{ width: 34 }} />
         </View>
 
-        <PendingReview focusId={focusId} onFinish={() => router.back()} />
+        <PendingReview focusId={focusId} seed={seed} onFinish={() => router.back()} />
       </SafeAreaView>
     </LinearGradient>
   )
