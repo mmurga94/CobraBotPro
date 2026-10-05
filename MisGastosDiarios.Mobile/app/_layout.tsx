@@ -12,6 +12,7 @@ import { SubscriptionProvider, useSubscription } from '@/features/subscriptions/
 import { useFlushOnboardingData } from '@/features/onboarding/useFlushOnboardingData';
 import { syncDailyReminder } from '@/features/notifications/dailyReminder';
 import { usePushNotifications } from '@/features/notifications/usePushNotifications';
+import { requestQuickAdd } from '@/features/expenses/quickAddLauncher';
 import { initRevenueCat } from '@/lib/revenuecatClient';
 
 initRevenueCat();
@@ -62,6 +63,12 @@ function RootLayoutNav({ fontsLoaded }: { fontsLoaded: boolean }) {
   const { isActive, firstSyncDone } = useSubscription();
   const segments = useSegments();
   const router = useRouter();
+
+  // Se montó la UI principal = se abrió la app (también cuando Android recrea la pantalla con el
+  // proceso vivo, p. ej. tras cerrarla desde recientes): pedir el alta rápida.
+  useEffect(() => {
+    requestQuickAdd('launch');
+  }, []);
 
   // Persiste lo del onboarding una vez que hay cuenta + suscripción activa.
   // `flushing` es true mientras se suben los gastos del onboarding: mostramos el loader hasta

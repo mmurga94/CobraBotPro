@@ -1,29 +1,22 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import { AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import * as Notifications from 'expo-notifications';
 
 import DrawerMenu from '@/components/DrawerMenu';
 import { GradientIcon } from '@/components/GradientIcon';
+import { ExpenseTemplate } from '@/features/expenses/api/expenseTemplatesApi';
 import { ExpenseFormModal } from '@/features/expenses/components/ExpenseFormModal';
 import { ImportFromPhotoModal } from '@/features/expenses/components/ImportFromPhotoModal';
+import { subscribeQuickAddRequests, takeQuickAddRequest } from '@/features/expenses/quickAddLauncher';
 import { useAuth } from '@/features/auth/AuthContext';
 import { readPendingPushData } from '@/features/notifications/pendingActions';
-import { isQuickReviewOpen } from '@/features/pending/quickReview/quickReviewState';
 import { usePendingCount } from '@/features/pending/hooks/usePendingCount';
 import { useUserSettings } from '@/features/settings/hooks/useUserSettings';
 
 const PILL_MARGIN = 28;
-
-// El alta del arranque se muestra una sola vez por ejecución de la app, aunque el tab layout se remonte.
-let quickAddShownAtLaunch = false;
-
-// En Android abrir la app desde el ícono casi siempre la reanuda (el sistema no la cierra): volver
-// después de este tiempo cuenta como abrirla. Menos que esto es ir y volver de otra app (el banco,
-// la cámara) y no debe interrumpir.
-const QUICK_ADD_AFTER_BACKGROUND_MS = 10 * 60 * 1000;
 
 /** En iOS el tap en una push de consumo abre /pending: el alta no debe taparla. */
 function launchedFromPendingPush(): boolean {
@@ -52,38 +45,28 @@ export default function TabLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const [templateToUse, setTemplateToUse] = useState<ExpenseTemplate | null>(null);
   const { localCurrency } = useUserSettings();
   const { count: pendingCount } = usePendingCount();
   const { sessionRestored } = useAuth();
 
-  // Al abrir la app ya logueado, lo primero es registrar un gasto: es el uso del día a día (el
-  // análisis se mira de vez en cuando). Tras un login u onboarding recién hechos no se abre.
-  useEffect(() => {
-    if (!sessionRestored || quickAddShownAtLaunch) return;
-    quickAddShownAtLaunch = true;
-    if (!launchedFromPendingPush()) setCreateOpen(true);
-  }, [sessionRestored]);
-
-  // Lo mismo al volver a la app después de un rato.
+  // Al abrir la app, lo primero es registrar un gasto: es el uso del día a día (el análisis se mira
+  // de vez en cuando). Cuándo cuenta como "abrir la app" lo decide quickAddLauncher.
   const importOpenRef = useRef(importOpen);
   importOpenRef.current = importOpen;
   useEffect(() => {
-    let backgroundAt: number | null = null;
-    const sub = AppState.addEventListener('change', state => {
-      if (state === 'background') {
-        backgroundAt = Date.now();
-        return;
-      }
-      if (state !== 'active' || backgroundAt === null) return;
-      const away = Date.now() - backgroundAt;
-      backgroundAt = null;
-      // No tapar la revisión rápida de una push ni una importación por foto a medias.
-      if (away >= QUICK_ADD_AFTER_BACKGROUND_MS && !isQuickReviewOpen() && !importOpenRef.current) {
-        setCreateOpen(true);
-      }
-    });
-    return () => sub.remove();
-  }, []);
+    function handleQuickAddRequest() {
+      const reason = takeQuickAddRequest();
+      if (!reason) return;
+      // Recién logueado (login u onboarding en esta ejecución) no se interrumpe la primera vista.
+      if (reason === 'launch' && (!sessionRestored || launchedFromPendingPush())) return;
+      // Tampoco se tapa una importación por foto a medias.
+      if (importOpenRef.current) return;
+      setCreateOpen(true);
+    }
+    handleQuickAddRequest();
+    return subscribeQuickAddRequests(handleQuickAddRequest);
+  }, [sessionRestored]);
 
   function switchModal(close: () => void, open: () => void) {
     close();
@@ -163,10 +146,18 @@ export default function TabLayout() {
         onSuccess={() => {}}
         localCurrency={localCurrency}
         onAddManual={() => switchModal(() => setImportOpen(false), () => setCreateOpen(true))}
+        onUseTemplate={template => switchModal(() => setImportOpen(false), () => {
+          setTemplateToUse(template);
+          setCreateOpen(true);
+        })}
       />
       <ExpenseFormModal
         visible={createOpen}
-        onClose={() => setCreateOpen(false)}
+        onClose={() => {
+          setCreateOpen(false);
+          setTemplateToUse(null);
+        }}
+        initialTemplate={templateToUse}
         onSuccess={() => {}}
         localCurrency={localCurrency}
         onImportFromPhoto={() => switchModal(() => setCreateOpen(false), () => setImportOpen(true))}

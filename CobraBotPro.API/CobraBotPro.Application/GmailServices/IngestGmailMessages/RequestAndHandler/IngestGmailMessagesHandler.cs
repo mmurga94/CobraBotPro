@@ -27,9 +27,9 @@ public class IngestGmailMessagesHandler(
     private const int MaxIndividualNotifications = 3;
 
     // Categorías de notificación que registra la app (features/notifications/pendingActions.ts):
-    // definen los botones de la push.
-    private const string ReviewCategory = "pending-review";               // Descartar · Guardar · Editar
-    private const string UncategorizedCategory = "pending-uncategorized"; // Descartar · Asignar categoría
+    // definen los botones de la push. Sin "-" ni ":", que expo-notifications no soporta en estos ids.
+    private const string ReviewCategory = "pendingReview";               // Descartar · Guardar · Editar
+    private const string UncategorizedCategory = "pendingUncategorized"; // Descartar · Asignar categoría
 
     public async Task<int> Handle(IngestGmailMessagesRequest request, CancellationToken cancellationToken)
     {
@@ -166,6 +166,7 @@ public class IngestGmailMessagesHandler(
                 "Toca para revisarlos.",
                 new { action = "review-pending" },
                 pendingCount,
+                presentedByApp: true,
                 cancellationToken: cancellationToken);
             return;
         }
@@ -179,7 +180,8 @@ public class IngestGmailMessagesHandler(
                 new { action = "review-pending", pendingExpenseId = pending.Id },
                 pendingCount,
                 categoryId,
-                cancellationToken);
+                presentedByApp: true,
+                cancellationToken: cancellationToken);
         }
     }
 

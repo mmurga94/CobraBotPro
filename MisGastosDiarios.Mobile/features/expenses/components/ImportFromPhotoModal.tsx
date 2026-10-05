@@ -17,10 +17,13 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { LinearGradient } from 'expo-linear-gradient'
 import { GradientIcon } from '@/components/GradientIcon'
 import { expensesApi } from '../api/expensesApi'
+import { ExpenseTemplate } from '../api/expenseTemplatesApi'
+import { useExpenseCategories } from '../hooks/useExpenseCategories'
 import { EditableExpenseRow } from '../types'
 import { notifyExpensesChanged } from '../expensesStore'
 import { toLocalIsoDate } from '../utils/periodRange'
 import { ExpenseCardDeck } from './ExpenseCardDeck'
+import { ExpenseTemplatesBar } from './ExpenseTemplatesBar'
 
 interface Props {
   visible: boolean
@@ -28,6 +31,8 @@ interface Props {
   onSuccess: () => void
   localCurrency: string
   onAddManual?: () => void
+  /** Si se pasa, muestra las plantillas arriba: elegir una abre el alta manual con ella aplicada. */
+  onUseTemplate?: (template: ExpenseTemplate) => void
 }
 
 function todayIso(): string {
@@ -54,7 +59,8 @@ export async function resizeForUpload(uri: string): Promise<string> {
   }
 }
 
-export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrency, onAddManual }: Props) {
+export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrency, onAddManual, onUseTemplate }: Props) {
+  const { categories } = useExpenseCategories()
   const [step, setStep] = useState<'upload' | 'preview'>('upload')
   const [images, setImages] = useState<{ uri: string }[]>([])
   const [rows, setRows] = useState<EditableExpenseRow[]>([])
@@ -182,6 +188,16 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
         {/* ─── STEP: UPLOAD ─── */}
         {step === 'upload' && (
           <ScrollView style={styles.flex} contentContainerStyle={styles.scrollContent}>
+            {/* Lo más rápido para un gasto frecuente: tocar la plantilla y poner el monto. */}
+            {onUseTemplate && (
+              <ExpenseTemplatesBar
+                description=""
+                categoryId=""
+                categories={categories}
+                onApply={onUseTemplate}
+                allowSave={false}
+              />
+            )}
             {images.length === 0 ? (
               <TouchableOpacity style={styles.dropZone} onPress={pickFromGallery}>
                 <View style={styles.dropZoneIcon}>

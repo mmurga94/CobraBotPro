@@ -9,11 +9,17 @@ public interface IPushNotificationService
     /// <param name="categoryId">
     /// Categoría de notificación registrada en la app: define los botones de acción que se muestran.
     /// </param>
+    /// <param name="presentedByApp">
+    /// En Android se manda como push silenciosa (solo datos, con título, texto y categoría adentro) y la
+    /// app arma la notificación: es la única forma de que lleve botones, porque Android pinta él mismo
+    /// las push normales cuando la app está en segundo plano, sin botones. En iOS se manda normal.
+    /// </param>
     Task SendToCurrentUserAsync(
         string title,
         string body,
         object? data = null,
         int? badge = null,
         string? categoryId = null,
+        bool presentedByApp = false,
         CancellationToken cancellationToken = default);
 }

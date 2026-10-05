@@ -12,13 +12,19 @@ const ANDROID_CHANNEL_ID = 'daily-reminder'
 
 // Mostrar la notificación aunque la app esté en foreground. shouldSetBadge aplica a las push
 // de consumos detectados, que sí traen badge; el recordatorio diario no manda ninguno.
+// Las push silenciosas (sin título ni texto) no se muestran: son las de consumos en Android, y la app
+// arma su propia notificación con botones (pendingActions.ts).
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-  }),
+  handleNotification: async notification => {
+    const { title, body } = notification.request.content
+    const visible = !!(title || body)
+    return {
+      shouldShowBanner: visible,
+      shouldShowList: visible,
+      shouldPlaySound: visible,
+      shouldSetBadge: visible,
+    }
+  },
 })
 
 // Habilitado por defecto: el usuario pidió el recordatorio.

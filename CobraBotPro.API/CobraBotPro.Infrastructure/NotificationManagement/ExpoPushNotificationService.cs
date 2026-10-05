@@ -1,6 +1,9 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using CobraBotPro.Application.Services;
+using CobraBotPro.Domain.Entities;
+using CobraBotPro.Domain.Enums;
 using CobraBotPro.Domain.RepositoryInterfaces;
 using Microsoft.Extensions.Logging;
 
@@ -19,6 +22,7 @@ internal class ExpoPushNotificationService(
         object? data = null,
         int? badge = null,
         string? categoryId = null,
+        bool presentedByApp = false,
         CancellationToken cancellationToken = default)
     {
         try
@@ -30,17 +34,7 @@ internal class ExpoPushNotificationService(
                 return;
             }
 
-            var payload = tokens.Select(t => new
-            {
-                to = t.Token,
-                title,
-                body,
-                data,
-                badge,
-                categoryId,
-                sound = "default",
-                channelId = "expenses",
-            });
+            var payload = BuildMessages(tokens, title, body, data, badge, categoryId, presentedByApp);
 
             var response = await httpClient.PostAsJsonAsync(ExpoPushEndpoint, payload, cancellationToken);
             var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -58,6 +52,42 @@ internal class ExpoPushNotificationService(
             // Un fallo de push nunca debe tumbar la ingesta que lo disparó.
             logger.LogError(ex, "Error enviando push notification.");
         }
+    }
+
+    /// <summary>Un mensaje de Expo Push por dispositivo, en el mismo orden que los tokens.</summary>
+    internal static List<object> BuildMessages(
+        IEnumerable<DeviceToken> tokens,
+        string title,
+        string body,
+        object? data,
+        int? badge,
+        string? categoryId,
+        bool presentedByApp)
+    {
+        return tokens.Select(t => t.Platform == DevicePlatform.Android && presentedByApp
+            // Push silenciosa: sin title/body/channelId Expo la manda a FCM como mensaje de datos, que
+            // llega a la app aunque esté cerrada. Alta prioridad para que Android no la demore.
+            ? (object)new { to = t.Token, data = WithPresentation(data, title, body, categoryId), priority = "high" }
+            : new
+            {
+                to = t.Token,
+                title,
+                body,
+                data,
+                badge,
+                categoryId,
+                sound = "default",
+                channelId = "expenses",
+            }).ToList();
+    }
+
+    private static JsonObject WithPresentation(object? data, string title, string body, string? categoryId)
+    {
+        var payload = JsonSerializer.SerializeToNode(data ?? new { }, JsonSerializerOptions.Web)!.AsObject();
+        payload["title"] = title;
+        payload["body"] = body;
+        if (categoryId is not null) payload["categoryId"] = categoryId;
+        return payload;
     }
 
     /// <summary>

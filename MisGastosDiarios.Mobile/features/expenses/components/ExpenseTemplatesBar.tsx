@@ -13,13 +13,15 @@ type Props = {
   categoryId: string
   categories: ExpenseCategory[]
   onApply: (template: ExpenseTemplate) => void
+  /** false: solo para usar plantillas (p. ej. en la pantalla del "+"); se crean desde el alta manual. */
+  allowSave?: boolean
 }
 
 /**
  * Gastos frecuentes pre-guardados (p. ej. taxis que no llegan por correo): tocar uno completa la
  * descripción y la categoría y solo falta el monto. Mantener presionado para borrarlo.
  */
-export function ExpenseTemplatesBar({ description, categoryId, categories, onApply }: Props) {
+export function ExpenseTemplatesBar({ description, categoryId, categories, onApply, allowSave = true }: Props) {
   const { templates, createTemplate, deleteTemplate } = useExpenseTemplates()
   const [isSaving, setIsSaving] = useState(false)
   const [toDelete, setToDelete] = useState<ExpenseTemplate | null>(null)
@@ -52,7 +54,9 @@ export function ExpenseTemplatesBar({ description, categoryId, categories, onApp
       <Text style={styles.label}>Plantillas</Text>
       {templates.length === 0 && (
         <Text style={styles.hint}>
-          Guarda un gasto frecuente (ej. Taxi) para registrarlo después solo con el monto.
+          {allowSave
+            ? 'Guarda un gasto frecuente (ej. Taxi) para registrarlo después solo con el monto.'
+            : 'En "Agregar manualmente" puedes guardar gastos frecuentes (ej. Taxi) para registrarlos solo con el monto.'}
         </Text>
       )}
 
@@ -80,17 +84,19 @@ export function ExpenseTemplatesBar({ description, categoryId, categories, onApp
           )
         })}
 
-        <TouchableOpacity
-          style={[styles.chip, styles.saveChip, !canSave && styles.saveChipDisabled]}
-          onPress={handleSave}
-          disabled={!canSave}
-          activeOpacity={0.7}
-        >
-          {isSaving
-            ? <ActivityIndicator size="small" color="#a78bfa" />
-            : <Ionicons name="bookmark-outline" size={14} color="#a78bfa" />}
-          <Text style={styles.saveChipText}>Guardar como plantilla</Text>
-        </TouchableOpacity>
+        {allowSave && (
+          <TouchableOpacity
+            style={[styles.chip, styles.saveChip, !canSave && styles.saveChipDisabled]}
+            onPress={handleSave}
+            disabled={!canSave}
+            activeOpacity={0.7}
+          >
+            {isSaving
+              ? <ActivityIndicator size="small" color="#a78bfa" />
+              : <Ionicons name="bookmark-outline" size={14} color="#a78bfa" />}
+            <Text style={styles.saveChipText}>Guardar como plantilla</Text>
+          </TouchableOpacity>
+        )}
       </ScrollView>
 
       <ConfirmDialog

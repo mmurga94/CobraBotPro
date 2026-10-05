@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -37,6 +37,8 @@ interface Props {
   expense?: Expense
   /** Alta: muestra un acceso a importar desde foto (el alta manual es lo primero que se abre). */
   onImportFromPhoto?: () => void
+  /** Alta: plantilla elegida en la pantalla del "+", que se aplica al abrir. */
+  initialTemplate?: ExpenseTemplate | null
 }
 
 function todayIso(): string {
@@ -64,7 +66,7 @@ function makeValueFromExpense(e: Expense): ExpenseCardValue {
   }
 }
 
-export function ExpenseFormModal({ visible, onClose, onSuccess, localCurrency, expense, onImportFromPhoto }: Props) {
+export function ExpenseFormModal({ visible, onClose, onSuccess, localCurrency, expense, onImportFromPhoto, initialTemplate }: Props) {
   const isEdit = !!expense
   const { categories } = useExpenseCategories()
   const { superCategories } = useExpenseSuperCategories()
@@ -84,7 +86,7 @@ export function ExpenseFormModal({ visible, onClose, onSuccess, localCurrency, e
   const [showCreateCat, setShowCreateCat] = useState(false)
   const amountInputRef = useRef<TextInput | null>(null)
 
-  function applyTemplate(template: ExpenseTemplate) {
+  function fillFromTemplate(template: ExpenseTemplate) {
     // La categoría pudo haberse borrado: en ese caso la plantilla solo completa la descripción.
     const categoryExists = categories.some(c => c.id === template.categoryId)
     setValue(prev => ({
@@ -92,9 +94,21 @@ export function ExpenseFormModal({ visible, onClose, onSuccess, localCurrency, e
       description: template.description,
       categoryId: categoryExists ? String(template.categoryId) : '',
     }))
+  }
+
+  function applyTemplate(template: ExpenseTemplate) {
+    fillFromTemplate(template)
     // Solo falta el monto.
     amountInputRef.current?.focus()
   }
+
+  useEffect(() => {
+    if (!visible || !initialTemplate) return
+    fillFromTemplate(initialTemplate)
+    // Después de la animación de apertura: antes el input todavía no puede tomar el foco.
+    const timer = setTimeout(() => amountInputRef.current?.focus(), 400)
+    return () => clearTimeout(timer)
+  }, [visible, initialTemplate])
 
   async function handleCreateCategory(
     name: string,

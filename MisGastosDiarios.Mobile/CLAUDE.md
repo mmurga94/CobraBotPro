@@ -99,10 +99,13 @@ constants/
 ## Navegación
 
 - **Al abrir la app ya logueado** (sesión restaurada, no recién logueado) se abre primero el alta
-  manual (`ExpenseFormModal`), porque el uso diario es registrar gastos. También al volver a la app
-  después de 10 min en segundo plano (en Android abrirla desde el ícono casi siempre la reanuda), salvo
-  que esté abierta la revisión rápida de una push. Lo dispara `(tabs)/_layout.tsx`. El alta tiene **plantillas** (`ExpenseTemplatesBar`): gastos
-  frecuentes que completan descripción y categoría, y solo falta el monto.
+  manual (`ExpenseFormModal`), porque el uso diario es registrar gastos. `features/expenses/quickAddLauncher.ts`
+  decide cuándo: cada vez que se monta la UI principal (también si Android recrea la pantalla con el
+  proceso vivo, como al cerrarla desde recientes) y al volver tras 10 min minimizada. No usar una marca
+  de "ya se mostró" a nivel de módulo: el proceso puede sobrevivir a la pantalla.
+- **Plantillas** (`ExpenseTemplatesBar`): gastos frecuentes que completan descripción y categoría, y solo
+  falta el monto. Se crean en el alta manual ("Guardar como plantilla") y se usan ahí o arriba de la
+  pantalla del "+".
 
 - **Tabs** (sin animación de transición): Gastos, Analizar, Agregar, Menú
 - **Stack** (con animación push/pop): categories, login
@@ -141,10 +144,17 @@ El refresco de datos ocurre por dos vías:
 
 ## Push de consumos detectados (Android)
 
-El backend manda una push por consumo con texto y botones según el caso (`categoryId` de la push):
+El backend manda una push por consumo con texto y botones según el caso (`categoryId`):
 duplicado, posible duplicado o con categoría automática → **Descartar · Guardar · Editar**
-(`pending-review`); consumo nuevo sin categoría → **Descartar · Asignar categoría**
-(`pending-uncategorized`). Más de 3 consumos juntos se resumen en una sola push sin botones.
+(`pendingReview`); consumo nuevo sin categoría → **Descartar · Asignar categoría**
+(`pendingUncategorized`). Más de 3 consumos juntos se resumen en una sola push sin botones.
+Los ids de categoría no pueden tener `-` ni `:` (expo-notifications no los soporta).
+
+**En Android la push es silenciosa** (solo datos: título, texto y categoría van dentro de `data`) y la
+app arma la notificación con `scheduleNotificationAsync` desde la tarea de `pendingActions.ts`. Es la
+única forma de tener botones: una push con título la pinta Android solo cuando la app está en segundo
+plano, sin botones y con el tap yendo a MainActivity. Las push silenciosas no se muestran en primer
+plano (handler de `dailyReminder.ts`).
 
 - **Guardar / Descartar** no abren nada: los resuelve `pendingActions.ts`, con la app cerrada vía
   la task de `expo-task-manager` y con la app abierta vía listener.

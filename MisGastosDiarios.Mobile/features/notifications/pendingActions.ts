@@ -5,26 +5,39 @@ import { notifyExpensesChanged } from '@/features/expenses/expensesStore'
 import { pendingExpensesApi } from '@/features/pending/api/pendingExpensesApi'
 import { notifyPendingChanged } from '@/features/pending/pendingStore'
 
-// Botones de las push de consumos detectados. El backend elige la categoría al enviar la push
-// (IngestGmailMessagesHandler): con categoría automática o duplicado → Descartar · Guardar · Editar;
-// consumo nuevo sin categoría → Descartar · Asignar categoría.
+// Notificaciones de consumos detectados, con botones como las de WhatsApp (solo Android).
 //
-// Solo Android: ahí "Guardar" y "Descartar" corren sin abrir la app (con la app cerrada, vía la task
-// de expo-task-manager). iOS no corre JS en background para estas respuestas, así que allá la push
-// queda sin botones y el tap abre /pending.
-const CATEGORY_REVIEW = 'pending-review'
-const CATEGORY_UNCATEGORIZED = 'pending-uncategorized'
+// Android no muestra botones en las push "normales" (con título) cuando la app está en segundo plano:
+// esas las pinta el sistema directamente. Por eso el backend manda a Android una push silenciosa, solo
+// con datos, y la app arma la notificación ella misma (presentPendingNotification), con botones según
+// la categoría que eligió el backend (IngestGmailMessagesHandler):
+// - con categoría automática o duplicado → Descartar · Guardar · Editar
+// - consumo nuevo sin categoría → Descartar · Asignar categoría
+//
+// La tarea de expo-task-manager corre con la app abierta, minimizada y cerrada: arma la notificación
+// cuando llega la push y resuelve "Guardar"/"Descartar" sin abrir nada. iOS no corre JS en background
+// para esto: allá el backend manda la push normal, sin botones, y el tap abre /pending.
+
+// Sin "-" ni ":": expo-notifications advierte que con esos caracteres las categorías pueden no funcionar.
+const CATEGORY_REVIEW = 'pendingReview'
+const CATEGORY_UNCATEGORIZED = 'pendingUncategorized'
 
 const ACTION_SAVE = 'save'
 const ACTION_DISCARD = 'discard'
+
+// Canal de Android de los consumos (lo crea pushToken.ts al registrar el dispositivo).
+const EXPENSES_CHANNEL_ID = 'expenses'
 
 const BACKGROUND_TASK = 'pending-expense-notification-actions'
 
 export type PendingPushData = { action?: string; pendingExpenseId?: number | null }
 
+/** Lo que manda el backend en la push silenciosa: además de los datos, cómo mostrarla. */
+type SilentPendingPush = PendingPushData & { title?: string; body?: string; categoryId?: string | null }
+
 /**
- * Data de la push. Los listeners reciben `data` ya parseado; la task de background recibe el
- * payload crudo de Expo, con el JSON en `dataString`.
+ * Data de la notificación. Los listeners reciben `data` ya parseado; la tarea de background recibe el
+ * payload crudo, con el JSON en `dataString`.
  */
 export function readPendingPushData(content: { data?: unknown; dataString?: unknown }): PendingPushData | undefined {
   if (content.data) return content.data as PendingPushData
@@ -36,7 +49,27 @@ export function readPendingPushData(content: { data?: unknown; dataString?: unkn
   }
 }
 
-// La misma respuesta puede llegar dos veces (task de background + listener, si el proceso seguía
+let categoriesReady: Promise<unknown> = Promise.resolve()
+
+async function presentPendingNotification(push: SilentPendingPush) {
+  // Si la app arrancó solo para esto (estaba cerrada), los botones se registran en este mismo arranque.
+  await categoriesReady.catch(() => {})
+  await Notifications.scheduleNotificationAsync({
+    // Mismo id por consumo: si la push llega dos veces, reemplaza la notificación en vez de duplicarla.
+    identifier: push.pendingExpenseId ? `pending-expense-${push.pendingExpenseId}` : undefined,
+    content: {
+      title: push.title,
+      body: push.body,
+      data: { action: push.action, pendingExpenseId: push.pendingExpenseId ?? null },
+      categoryIdentifier: push.categoryId ?? undefined,
+      sound: 'default',
+    },
+    trigger: { channelId: EXPENSES_CHANNEL_ID },
+  })
+  notifyPendingChanged()
+}
+
+// La misma respuesta puede llegar dos veces (tarea de background + listener, si el proceso seguía
 // vivo): se procesa una sola.
 const handledResponses = new Set<string>()
 
@@ -62,12 +95,12 @@ async function handleBackgroundAction(response: Notifications.NotificationRespon
     await Notifications.dismissNotificationAsync(notification.request.identifier)
     notifyPendingChanged()
   } catch {
-    // La push queda en la bandeja: el usuario puede tocarla y resolverlo en la revisión.
+    // La notificación queda en la bandeja: el usuario puede tocarla y resolverlo en la revisión.
     handledResponses.delete(key)
   }
 }
 
-/** Quita de la bandeja las push de un consumo que ya se resolvió (guardado o descartado). */
+/** Quita de la bandeja las notificaciones de un consumo que ya se resolvió (guardado o descartado). */
 export async function dismissPendingNotifications(pendingExpenseId: number) {
   try {
     const presented = await Notifications.getPresentedNotificationsAsync()
@@ -75,34 +108,48 @@ export async function dismissPendingNotifications(pendingExpenseId: number) {
       .filter(n => readPendingPushData(n.request.content)?.pendingExpenseId === pendingExpenseId)
       .map(n => Notifications.dismissNotificationAsync(n.request.identifier)))
   } catch {
-    // Best-effort: si queda la push, tocarla abre una revisión sin ese consumo.
+    // Best-effort: si queda la notificación, tocarla abre una revisión sin ese consumo.
   }
 }
 
 // Se define en el scope del módulo porque expo-task-manager lo exige: con la app cerrada, Android
-// levanta el bundle en background solo para correr esta task.
+// levanta el bundle en background solo para correr esta tarea.
 TaskManager.defineTask<Notifications.NotificationTaskPayload>(BACKGROUND_TASK, async ({ data }) => {
-  if (data && 'actionIdentifier' in data) await handleBackgroundAction(data)
+  if (!data) return
+
+  // Tocaron un botón de la notificación.
+  if ('actionIdentifier' in data) {
+    await handleBackgroundAction(data)
+    return
+  }
+
+  // Llegó una push. Solo se arma la notificación de las silenciosas de consumos: las demás ya las
+  // muestra el sistema.
+  const push = readPendingPushData(data.data) as SilentPendingPush | undefined
+  if (push?.action === 'review-pending' && push.title) await presentPendingNotification(push)
 })
 
 /**
- * Registra los botones y los handlers de "Guardar"/"Descartar". Se llama al cargar el bundle
- * (index.ts), incluso en background, porque la push puede llegar antes de abrir la app.
+ * Registra los botones y la tarea. Se llama al cargar el bundle (index.ts), incluso en background,
+ * porque la push puede llegar antes de abrir la app.
  */
 export function setupPendingNotificationActions() {
   if (Platform.OS !== 'android') return
 
-  void Notifications.setNotificationCategoryAsync(CATEGORY_REVIEW, [
-    { identifier: ACTION_DISCARD, buttonTitle: 'Descartar', options: { opensAppToForeground: false } },
-    { identifier: ACTION_SAVE, buttonTitle: 'Guardar', options: { opensAppToForeground: false } },
-    { identifier: 'edit', buttonTitle: 'Editar', options: { opensAppToForeground: true } },
-  ])
-  void Notifications.setNotificationCategoryAsync(CATEGORY_UNCATEGORIZED, [
-    { identifier: ACTION_DISCARD, buttonTitle: 'Descartar', options: { opensAppToForeground: false } },
-    { identifier: 'assign-category', buttonTitle: 'Asignar categoría', options: { opensAppToForeground: true } },
+  categoriesReady = Promise.all([
+    Notifications.setNotificationCategoryAsync(CATEGORY_REVIEW, [
+      { identifier: ACTION_DISCARD, buttonTitle: 'Descartar', options: { opensAppToForeground: false } },
+      { identifier: ACTION_SAVE, buttonTitle: 'Guardar', options: { opensAppToForeground: false } },
+      { identifier: 'edit', buttonTitle: 'Editar', options: { opensAppToForeground: true } },
+    ]),
+    Notifications.setNotificationCategoryAsync(CATEGORY_UNCATEGORIZED, [
+      { identifier: ACTION_DISCARD, buttonTitle: 'Descartar', options: { opensAppToForeground: false } },
+      { identifier: 'assignCategory', buttonTitle: 'Asignar categoría', options: { opensAppToForeground: true } },
+    ]),
   ])
 
-  // App cerrada o en background → task. App en primer plano → listener (la task no corre).
+  // App cerrada o en background → tarea. App en primer plano → listener (con la app al frente,
+  // expo-notifications no corre la tarea para los botones).
   void Notifications.registerTaskAsync(BACKGROUND_TASK)
   Notifications.addNotificationResponseReceivedListener(response => void handleBackgroundAction(response))
 }
