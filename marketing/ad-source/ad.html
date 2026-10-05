@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#111827;font-family:"Inter","Segoe UI","Helvetica Neue",Arial,sans-serif;color:#fff}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:radial-gradient(circle at 50% 30%,#1F2937 0%,#111827 60%,#0b0f19 100%)}
+.scene{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0}
+.grad{background:linear-gradient(90deg,#FACC15,#F97316);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo{width:220px;height:220px;border-radius:50%;background:linear-gradient(135deg,#FACC15 0%,#F59E0B 40%,#EA580C 80%,#DC2626 110%);display:flex;align-items:center;justify-content:center;font-size:150px;font-weight:900;color:#fff;box-shadow:0 30px 80px rgba(249,115,22,.45)}
+.h1{font-size:96px;font-weight:900;line-height:1.05;text-align:center;letter-spacing:-2px}
+.h2{font-size:58px;font-weight:800;text-align:center;line-height:1.15}
+.sub{font-size:42px;color:#D1D5DB;text-align:center;line-height:1.35}
+.pill{display:inline-block;padding:14px 34px;border-radius:999px;background:rgba(249,115,22,.15);border:2px solid rgba(249,115,22,.5);color:#FDBA74;font-size:36px;font-weight:700}
+.excuse{position:absolute;background:#fff;color:#111827;font-size:44px;font-weight:600;padding:26px 36px;border-radius:36px 36px 36px 8px;box-shadow:0 20px 50px rgba(0,0,0,.4);white-space:nowrap}
+.excuse small{display:block;font-size:28px;color:#6B7280;font-weight:500;margin-bottom:6px}
+.phone{width:760px;height:1180px;border-radius:80px;background:#0b0f19;border:14px solid #374151;box-shadow:0 40px 120px rgba(0,0,0,.6);position:relative;overflow:hidden}
+.phone .top{height:150px;background:#1F2937;display:flex;align-items:center;gap:24px;padding:40px 40px 0}
+.phone .top .av{width:80px;height:80px;border-radius:50%;flex:none}
+.phone .top b{font-size:38px}.phone .top span{display:block;font-size:26px;color:#9CA3AF;font-weight:400}
+.body{padding:40px;display:flex;flex-direction:column;gap:30px}
+.bubble{max-width:560px;padding:28px 34px;border-radius:34px;font-size:36px;line-height:1.35}
+.me{align-self:flex-end;background:linear-gradient(135deg,#F59E0B,#EA580C);border-bottom-right-radius:8px}
+.bot{align-self:flex-start;background:#374151;border-bottom-left-radius:8px}
+.wa{background:#0b141a}.wa .top{background:#1f2c34}
+.wa .me{background:#005c4b}
+.card{background:#1F2937;border:2px solid #374151;border-radius:36px;padding:34px 40px;font-size:34px}
+.tick{color:#53bdeb;font-size:30px;margin-left:12px}
+.mic{width:220px;height:220px;border-radius:50%;background:linear-gradient(135deg,#FACC15,#EA580C);display:flex;align-items:center;justify-content:center;position:relative}
+.ring{position:absolute;inset:0;border-radius:50%;border:6px solid #F97316}
+.wave{display:flex;gap:14px;align-items:center;height:160px}
+.wave i{display:block;width:18px;border-radius:9px;background:#FDBA74}
+.step{font-size:34px;font-weight:800;color:#F97316;letter-spacing:6px;text-transform:uppercase}
+.kpi{background:#1F2937;border:2px solid #374151;border-radius:36px;padding:36px 44px;width:860px}
+.kpi .l{font-size:32px;color:#9CA3AF}.kpi .v{font-size:84px;font-weight:900}
+.bar{height:26px;border-radius:13px;background:#374151;overflow:hidden;margin-top:20px}.bar div{height:100%;background:linear-gradient(90deg,#FACC15,#F97316)}
+.cta{padding:40px 90px;border-radius:999px;background:linear-gradient(90deg,#FACC15,#F97316);color:#111827;font-size:58px;font-weight:900;box-shadow:0 25px 70px rgba(249,115,22,.5)}
+.notif{position:absolute;left:60px;right:60px;top:80px;background:rgba(31,41,55,.95);border:2px solid #4B5563;border-radius:40px;padding:30px 36px;display:flex;gap:28px;align-items:center;font-size:34px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.notif .ic{width:90px;height:90px;border-radius:24px;flex:none;display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:900}
+.glow{position:absolute;width:900px;height:900px;border-radius:50%;background:radial-gradient(circle,rgba(249,115,22,.35),transparent 65%);pointer-events:none}
+</style></head>
+<body><div id="stage">
+<div class="glow" id="glow"></div>
+
+<!-- S1 hook -->
+<div class="scene" id="s1">
+  <div class="excuse" id="e1" style="left:90px;top:330px"><small>Cliente · 9:12</small>Te pago mañana, sin falta 🙏</div>
+  <div class="excuse" id="e2" style="right:80px;top:560px"><small>Cliente · ayer</small>La próxima semana te deposito</div>
+  <div class="excuse" id="e3" style="left:120px;top:790px"><small>Cliente · hace 3 días</small>Uy, se me pasó 😅</div>
+  <div style="position:absolute;top:1120px;left:0;right:0;text-align:center;padding:0 70px">
+    <div class="h1" id="hook1">¿Cansado de<br>perseguir pagos?</div>
+  </div>
+</div>
+
+<!-- S2 logo -->
+<div class="scene" id="s2" style="gap:50px">
+  <div class="logo" id="logo">$</div>
+  <div class="h1" id="brand" style="font-size:110px">Cobra<span class="grad">Bot</span>Pro</div>
+  <div class="sub" id="tag" style="font-size:48px">Tu asistente IA que cobra por ti</div>
+</div>
+
+<!-- S3 voice -->
+<div class="scene" id="s3" style="gap:60px;justify-content:flex-start;padding-top:170px">
+  <div class="step">Paso 1 · Habla</div>
+  <div class="mic" id="mic"><div class="ring" id="ring1"></div><div class="ring" id="ring2"></div>
+    <svg width="100" height="120" viewBox="0 0 24 24" fill="#fff"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+  </div>
+  <div class="wave" id="wave"></div>
+  <div class="bubble me" id="voiceText" style="align-self:center;font-size:46px;max-width:900px;min-height:140px;text-align:center"></div>
+  <div class="card" id="regCard" style="width:860px;display:flex;align-items:center;gap:30px">
+    <div style="width:90px;height:90px;border-radius:50%;background:#16A34A;display:flex;align-items:center;justify-content:center;font-size:56px;flex:none">✓</div>
+    <div><b style="font-size:40px">Juan García</b><div style="color:#9CA3AF">Deuda registrada · vence viernes</div></div>
+    <div style="margin-left:auto;font-size:48px;font-weight:900;white-space:nowrap" class="grad">S/ 500</div>
+  </div>
+</div>
+
+<!-- S4 AI message -->
+<div class="scene" id="s4" style="gap:50px;justify-content:flex-start;padding-top:150px">
+  <div class="step">Paso 2 · La IA escribe</div>
+  <div class="phone" id="ph4">
+    <div class="top"><div class="logo av" style="width:80px;height:80px;font-size:52px;box-shadow:none">$</div><div><b>Asistente CobraBotPro</b><span id="typingLbl">escribiendo…</span></div></div>
+    <div class="body">
+      <div class="bubble me" id="m4a">Genera un recordatorio para Juan</div>
+      <div class="bubble bot" id="m4b" style="min-height:120px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- S5 WhatsApp -->
+<div class="scene" id="s5" style="gap:50px;justify-content:flex-start;padding-top:150px">
+  <div class="step">Paso 3 · Envía por WhatsApp</div>
+  <div class="phone wa" id="ph5">
+    <div class="top"><div class="av" style="background:#6B7280;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:800">JG</div><div><b>Juan García</b><span>en línea</span></div></div>
+    <div class="body">
+      <div class="bubble me" id="m5a" style="font-size:33px">Hola Juan 👋 Te recuerdo que este viernes vence tu pago de <b>S/ 500</b>. ¡Gracias por tu puntualidad!<span class="tick" id="tk">✓✓</span></div>
+      <div class="bubble bot" id="m5b" style="background:#1f2c34">¡Gracias por avisar! Ya te transferí 💸</div>
+    </div>
+    <div class="notif" id="paid" style="top:auto;bottom:60px;left:40px;right:40px">
+      <div class="ic" style="background:#16A34A">✓</div>
+      <div><b>Pago aplicado</b><div style="color:#9CA3AF;font-size:30px">Juan García · S/ 500.00</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- S6 dashboard -->
+<div class="scene" id="s6" style="gap:40px">
+  <div class="h2" id="d0" style="margin-bottom:30px">Todo en <span class="grad">un solo lugar</span></div>
+  <div class="kpi" id="d1"><div class="l">Cobrado este mes</div><div class="v grad" id="v1">S/ 0</div><div class="bar"><div id="b1"></div></div></div>
+  <div class="kpi" id="d2"><div class="l">Por cobrar</div><div class="v" id="v2">S/ 0</div><div class="bar"><div id="b2" style="background:#6B7280"></div></div></div>
+  <div class="kpi" id="d3" style="display:flex;justify-content:space-between;align-items:center">
+    <div><div class="l">Recordatorios enviados</div><div class="v" id="v3">0</div></div>
+    <div style="font-size:110px">📲</div>
+  </div>
+</div>
+
+<!-- S7 CTA -->
+<div class="scene" id="s7" style="gap:56px;padding:0 70px">
+  <div class="logo" id="logo7" style="width:170px;height:170px;font-size:115px">$</div>
+  <div class="h1" id="c1">Deja de perseguir pagos.<br><span class="grad">Cobra más rápido.</span></div>
+  <div id="c2" style="text-align:center"><span style="font-size:150px;font-weight:900">$9</span><span style="font-size:52px;color:#9CA3AF">/mes</span><div class="sub" style="font-size:38px">Un café al día. Cobros ilimitados.</div></div>
+  <div class="cta" id="c3">Empezar gratis</div>
+  <div class="sub" id="c4" style="font-size:34px;color:#9CA3AF">Sin tarjeta de crédito · Cancela cuando quieras</div>
+  <div class="pill" id="c5">CobraBotPro</div>
+</div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const prog=(t,a,b)=>clamp((t-a)/(b-a));
+const eo=x=>1-Math.pow(1-x,3);
+const back=x=>{const c=1.7;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+function pop(el,t,a,d=0.45,dy=60){const p=prog(t,a,a+d);el.style.opacity=eo(p);el.style.transform=`translateY(${(1-eo(p))*dy}px) scale(${0.85+0.15*back(p)})`}
+function scene(id,t,a,b,f=0.35){const el=$(id);let o=Math.min(prog(t,a,a+f),1-prog(t,b-f,b));el.style.opacity=o;el.style.display=o>0?'flex':'none';return o}
+function type(el,txt,t,a,cps){const n=Math.floor(clamp((t-a)*cps,0,txt.length));el.textContent=txt.slice(0,n)}
+const waveEl=$('wave');for(let i=0;i<22;i++)waveEl.appendChild(document.createElement('i'));
+const fmt=n=>'S/ '+Math.round(n).toLocaleString('es-PE');
+
+window.render=function(t){
+  // background glow drift
+  $('glow').style.left=(90+Math.sin(t*.4)*120)+'px';$('glow').style.top=(300+Math.cos(t*.3)*260)+'px';
+
+  // S1 0-4.2
+  if(scene('s1',t,0,4.2,.3)){
+    pop($('e1'),t,.2);pop($('e2'),t,.8);pop($('e3'),t,1.4);
+    ['e1','e2','e3'].forEach((k,i)=>{const el=$(k);el.style.transform+=` rotate(${Math.sin(t*2+i)*1.5}deg)`});
+    const h=$('hook1');pop(h,t,2.0,.5,80);
+  }
+  // S2 4.2-7.6
+  if(scene('s2',t,4.2,7.6)){
+    const p=prog(t,4.3,5.0);$('logo').style.transform=`scale(${back(p)}) rotate(${(1-eo(p))*-180}deg)`;
+    pop($('brand'),t,4.8);pop($('tag'),t,5.3);
+  }
+  // S3 7.6-13
+  if(scene('s3',t,7.6,13)){
+    const speaking=t>8.1&&t<11.0;
+    [...waveEl.children].forEach((b,i)=>{const h=speaking?30+Math.abs(Math.sin(t*9+i*.9)*Math.sin(t*3.3+i*.4))*130:12;b.style.height=h+'px'});
+    ['ring1','ring2'].forEach((r,i)=>{const ph=((t*1.2+i*.5)%1);$(r).style.transform=`scale(${1+ph*.7})`;$(r).style.opacity=speaking?1-ph:0});
+    type($('voiceText'),'"Juan García me debe S/ 500 para el viernes"',t,8.2,16);
+    $('voiceText').style.opacity=t>8.1?1:0;
+    pop($('regCard'),t,11.2);
+  }
+  // S4 13-18.6
+  if(scene('s4',t,13,18.6)){
+    pop($('ph4'),t,13,.5,120);pop($('m4a'),t,13.6,.4);
+    const msg='Hola Juan 👋 Te recuerdo que este viernes vence tu pago de S/ 500. ¡Gracias por tu puntualidad!';
+    $('m4b').style.opacity=t>14.2?1:0;
+    if(t<14.9){const d=Math.floor(t*4)%4;$('m4b').textContent='•'.repeat(d||1)}
+    else{const ch=[...msg];$('m4b').textContent=ch.slice(0,Math.floor(clamp((t-14.9)*34,0,ch.length))).join('')}
+    $('typingLbl').textContent=t<17.6?'escribiendo…':'en línea';
+  }
+  // S5 18.6-23.2
+  if(scene('s5',t,18.6,23.2)){
+    pop($('ph5'),t,18.6,.5,120);
+    const s=prog(t,19.1,19.6);$('m5a').style.opacity=s;$('m5a').style.transform=`translateX(${(1-eo(s))*300}px)`;
+    $('tk').style.color=t>20.0?'#53bdeb':'#8696a0';
+    pop($('m5b'),t,20.6,.4);
+    const n=prog(t,21.4,21.9);$('paid').style.opacity=n;$('paid').style.transform=`translateY(${(1-back(n))*200}px)`;
+  }
+  // S6 23.2-26.6
+  if(scene('s6',t,23.2,26.6)){
+    pop($('d0'),t,23.2);pop($('d1'),t,23.4);pop($('d2'),t,23.6);pop($('d3'),t,23.8);
+    const c=eo(prog(t,23.6,25.6));
+    $('v1').textContent=fmt(12450*c);$('b1').style.width=(78*c)+'%';
+    $('v2').textContent=fmt(3480*c);$('b2').style.width=(22*c)+'%';
+    $('v3').textContent=Math.round(186*c);
+  }
+  // S7 26.6-30
+  if(scene('s7',t,26.6,30.4,.3)){
+    const p=prog(t,26.6,27.2);$('logo7').style.transform=`scale(${back(p)})`;
+    pop($('c1'),t,26.8);pop($('c2'),t,27.3);pop($('c3'),t,27.8);pop($('c4'),t,28.1);pop($('c5'),t,28.3);
+    if(t>28.3){$('c3').style.transform=`scale(${1+Math.sin((t-28.3)*5)*.03})`}
+  }
+};
+window.render(0);
+</script></body></html>
