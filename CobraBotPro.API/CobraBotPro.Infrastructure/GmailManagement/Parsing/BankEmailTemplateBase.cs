@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using CobraBotPro.Application.Services;
+using CobraBotPro.Domain.Enums;
 
 namespace CobraBotPro.Infrastructure.GmailManagement.Parsing;
 
@@ -77,6 +78,21 @@ internal abstract partial class BankEmailTemplateBase : IBankEmailTemplate
     ];
 
     /// <summary>
+    /// Etiquetas junto a las que viene enmascarada la tarjeta con que se pagó ("Número de Tarjeta de
+    /// Débito ************1234", "Tarjeta: ****1234", "terminada en *1234", y en Interbank "Cuenta
+    /// cargo"). El número se busca solo cerca de ellas: una transferencia también trae enmascarada la
+    /// cuenta del destinatario ("Enviado a Ana **** 1234"), que no es un medio de pago del usuario.
+    /// </summary>
+    private static readonly string[] CardNumberLabels =
+    [
+        "numero de tarjeta", "tarjeta", "terminada en", "cuenta cargo",
+    ];
+
+    private static readonly string[] CreditCardMarkers = ["tarjeta de credito", "tarjeta credito"];
+
+    private static readonly string[] DebitCardMarkers = ["tarjeta de debito", "tarjeta debito"];
+
+    /// <summary>
     /// Etiquetas conocidas del cuerpo. Sirven para cortar el valor de un campo cuando el correo
     /// pone varios pares etiqueta/valor en una misma línea (Yape hace justamente eso).
     /// </summary>
@@ -127,7 +143,43 @@ internal abstract partial class BankEmailTemplateBase : IBankEmailTemplate
         var currency = amount.Value.Currency ?? FindCurrency(text, search) ?? localCurrency;
         var date = FindDate(text, search) ?? receivedAt;
 
-        return new ParsedBankTransaction(true, counterparty, amount.Value.Amount, date, currency, Bank);
+        return new ParsedBankTransaction(true, counterparty, amount.Value.Amount, date, currency, Bank, FindPaymentSource(text, search));
+    }
+
+    /// <summary>
+    /// Con qué se pagó. Por defecto, la tarjeta: el banco más los últimos 4 dígitos, que es lo que la
+    /// distingue de las otras tarjetas del usuario. Si el correo no dice si es de crédito o de débito
+    /// queda como <see cref="PaymentMethodType.Card"/> y el usuario la corrige una vez. Sin número de
+    /// tarjeta no se adivina: el medio de pago es opcional.
+    /// </summary>
+    protected virtual PaymentSource? FindPaymentSource(string text, string search)
+    {
+        if (Occurrences(search, "plin").Any())
+            return new PaymentSource($"{Bank}|plin".ToLowerInvariant(), $"Plin {Bank}", PaymentMethodType.Wallet);
+
+        var last4 = FindCardLast4(text, search);
+        if (last4 is null) return null;
+
+        var (type, label) = ContainsAny(search, CreditCardMarkers) ? (PaymentMethodType.CreditCard, " Crédito")
+            : ContainsAny(search, DebitCardMarkers) ? (PaymentMethodType.DebitCard, " Débito")
+            : (PaymentMethodType.Card, string.Empty);
+
+        return new PaymentSource($"{Bank}|{last4}".ToLowerInvariant(), $"{Bank}{label} ••{last4}", type);
+    }
+
+    private static string? FindCardLast4(string text, string search)
+    {
+        foreach (var label in CardNumberLabels)
+        {
+            foreach (var start in Occurrences(search, label))
+            {
+                var from = start + label.Length;
+                var match = MaskedCardRegex().Match(text[from..Math.Min(text.Length, from + 80)]);
+                if (match.Success) return match.Groups["last4"].Value;
+            }
+        }
+
+        return null;
     }
 
     private ParsedBankTransaction NotAnExpense(DateTime receivedAt, string localCurrency)
@@ -381,6 +433,11 @@ internal abstract partial class BankEmailTemplateBase : IBankEmailTemplate
 
     [GeneratedRegex(@"(?<![\d.,/])(?<amount>\d{1,3}(?:,\d{3})*\.\d{2}|\d+\.\d{2})(?![\d.,/])")]
     private static partial Regex BareAmountRegex();
+
+    // "************1234", "****1234", "**** 1234", "477289******1234", "*1234". Pegado a una letra
+    // no cuenta: "PAYU*1234" es parte del nombre de un comercio.
+    [GeneratedRegex(@"(?<![A-Za-z*])\*+\s?(?<last4>\d{4})(?!\d)")]
+    private static partial Regex MaskedCardRegex();
 
     [GeneratedRegex(@"\b\d{1,2}[/-]\d{1,2}[/-]\d{4}\b")]
     private static partial Regex NumericDateRegex();

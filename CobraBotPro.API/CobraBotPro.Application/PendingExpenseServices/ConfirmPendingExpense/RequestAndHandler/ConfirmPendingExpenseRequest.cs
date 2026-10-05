@@ -14,4 +14,10 @@ public class ConfirmPendingExpenseRequest : IRequest<CommandResponse<Unit>>
     public string? Description { get; init; }
     public DateTime? Date { get; init; }
     public string? Detail { get; init; }
+
+    /// <summary>
+    /// null: no se tocó (p. ej. "Guardar" desde la push) y queda el que vino en el correo.
+    /// 0: el usuario lo quitó en la revisión.
+    /// </summary>
+    public int? PaymentMethodId { get; init; }
 }

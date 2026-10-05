@@ -4,13 +4,16 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View
 import { ExpenseCategory } from '../api/expenseCategoriesApi'
 import { ExpenseTemplate } from '../api/expenseTemplatesApi'
 import { useExpenseTemplates } from '../hooks/useExpenseTemplates'
+import { usePaymentMethods } from '../hooks/usePaymentMethods'
 import { CategoryIcon } from './CategoryIcon'
 import { ConfirmDialog } from './ConfirmDialog'
 
 type Props = {
-  /** Descripción y categoría del gasto que se está cargando: se pueden guardar como plantilla. */
+  /** Descripción, categoría y medio de pago del gasto que se está cargando: se pueden guardar como plantilla. */
   description: string
   categoryId: string
+  /** '' si ninguno. */
+  paymentMethodId?: string
   categories: ExpenseCategory[]
   onApply: (template: ExpenseTemplate) => void
   /** false: solo para usar plantillas (p. ej. en la pantalla del "+"); se crean desde el alta manual. */
@@ -19,22 +22,32 @@ type Props = {
 
 /**
  * Gastos frecuentes pre-guardados (p. ej. taxis que no llegan por correo): tocar uno completa la
- * descripción y la categoría y solo falta el monto. Mantener presionado para borrarlo.
+ * descripción, la categoría y el medio de pago, y solo falta el monto. Mantener presionado para borrarlo.
  */
-export function ExpenseTemplatesBar({ description, categoryId, categories, onApply, allowSave = true }: Props) {
+export function ExpenseTemplatesBar({ description, categoryId, paymentMethodId = '', categories, onApply, allowSave = true }: Props) {
   const { templates, createTemplate, deleteTemplate } = useExpenseTemplates()
+  const paymentMethods = usePaymentMethods()
   const [isSaving, setIsSaving] = useState(false)
   const [toDelete, setToDelete] = useState<ExpenseTemplate | null>(null)
 
   const trimmed = description.trim()
-  const alreadySaved = templates.some(t =>
-    t.description.toLowerCase() === trimmed.toLowerCase() && String(t.categoryId ?? '') === categoryId)
+  // Mismo gasto si coinciden la descripción, la categoría y el medio de pago: "Taxi" en efectivo y
+  // "Taxi" con Yape pueden ser dos plantillas.
+  const isCurrent = (t: ExpenseTemplate) =>
+    t.description.toLowerCase() === trimmed.toLowerCase()
+    && String(t.categoryId ?? '') === categoryId
+    && String(t.paymentMethodId ?? '') === paymentMethodId
+  const alreadySaved = templates.some(isCurrent)
   const canSave = trimmed.length > 0 && !alreadySaved && !isSaving
 
   async function handleSave() {
     setIsSaving(true)
     try {
-      await createTemplate({ description: trimmed, categoryId: categoryId ? parseInt(categoryId) : undefined })
+      await createTemplate({
+        description: trimmed,
+        categoryId: categoryId ? parseInt(categoryId) : undefined,
+        paymentMethodId: paymentMethodId ? parseInt(paymentMethodId) : undefined,
+      })
     } catch {
       // Sin feedback extra: el chip sigue disponible para reintentar.
     } finally {
@@ -68,7 +81,8 @@ export function ExpenseTemplatesBar({ description, categoryId, categories, onApp
       >
         {templates.map(t => {
           const category = categories.find(c => c.id === t.categoryId)
-          const active = t.description.toLowerCase() === trimmed.toLowerCase() && String(t.categoryId ?? '') === categoryId
+          const paymentMethod = paymentMethods.find(m => m.id === t.paymentMethodId)
+          const active = isCurrent(t)
           const color = category?.color ?? '#9ca3af'
           return (
             <TouchableOpacity
@@ -79,7 +93,10 @@ export function ExpenseTemplatesBar({ description, categoryId, categories, onApp
               activeOpacity={0.7}
             >
               {category && <CategoryIcon icon={category.icon} color={category.color} size={16} />}
-              <Text style={[styles.chipText, active && { color }]} numberOfLines={1}>{t.description}</Text>
+              <Text style={[styles.chipText, active && { color }]} numberOfLines={1}>
+                {t.description}
+                {paymentMethod ? <Text style={styles.chipPaymentMethod}> · {paymentMethod.name}</Text> : null}
+              </Text>
             </TouchableOpacity>
           )
         })}
@@ -131,6 +148,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#161D29',
   },
   chipText: { color: '#d1d5db', fontSize: 13, fontWeight: '600', flexShrink: 1 },
+  chipPaymentMethod: { color: '#9ca3af', fontSize: 12, fontWeight: '500' },
   saveChip: { borderStyle: 'dashed', borderColor: '#a78bfa66', backgroundColor: 'transparent' },
   saveChipDisabled: { opacity: 0.4 },
   saveChipText: { color: '#a78bfa', fontSize: 12, fontWeight: '600' },

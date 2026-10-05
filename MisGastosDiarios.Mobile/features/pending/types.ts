@@ -14,6 +14,8 @@ export type PendingExpense = {
   suggestedCategoryName?: string
   suggestedCategoryColor?: string
   suggestedCategoryIcon?: string
+  /** La tarjeta o billetera que dice el correo. */
+  paymentMethodId?: number
 }
 
 export type ConfirmPendingExpenseDto = {
@@ -23,4 +25,6 @@ export type ConfirmPendingExpenseDto = {
   description?: string
   date?: string
   detail?: string
+  /** Sin definir: queda el que vino en el correo. 0: el usuario lo quitó. */
+  paymentMethodId?: number
 }

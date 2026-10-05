@@ -15,6 +15,7 @@ import {
 import { useExpenseCategories } from '../hooks/useExpenseCategories'
 import { useExpenseSuperCategories } from '../hooks/useExpenseSuperCategories'
 import { useCreateCategory } from '../hooks/useCreateCategory'
+import { usePaymentMethods } from '../hooks/usePaymentMethods'
 import { EditableExpenseRow } from '../types'
 import { ALL_IONICONS } from '../utils/allIonicons'
 import { CategoryModal } from './CategoryModal'
@@ -39,6 +40,7 @@ type Props = {
  */
 export function ExpenseCardDeck({ rows: initialRows, localCurrency, onSave, onDiscard, onFinish }: Props) {
   const { categories } = useExpenseCategories()
+  const paymentMethods = usePaymentMethods()
   const { superCategories } = useExpenseSuperCategories()
   const { createCategory, isLoading: isCreatingCat } = useCreateCategory()
 
@@ -347,11 +349,13 @@ export function ExpenseCardDeck({ rows: initialRows, localCurrency, onSave, onDi
               date: currentRow.date,
               categoryId: currentRow.categoryId,
               detail: currentRow.detail,
+              paymentMethodId: currentRow.paymentMethodId,
             }}
             onChange={updateCurrentRow}
             onToggleCategory={setCategory}
             onCreateCategory={() => setShowCreateCat(true)}
             categories={categories}
+            paymentMethods={paymentMethods}
             localCurrency={localCurrency}
             catScrollRef={catScrollRef}
             headerRight={

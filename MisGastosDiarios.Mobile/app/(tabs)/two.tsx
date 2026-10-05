@@ -21,6 +21,7 @@ import { useExpenseSuperCategories } from '@/features/expenses/hooks/useExpenseS
 import { useUserSettings } from '@/features/settings/hooks/useUserSettings'
 import { PeriodNavigator } from '@/features/expenses/components/PeriodNavigator'
 import { CategoryIcon } from '@/features/expenses/components/CategoryIcon'
+import { PAYMENT_METHOD_ICONS } from '@/features/expenses/constants/paymentMethods'
 import { Period, getDateRange, toLocalIsoDate } from '@/features/expenses/utils/periodRange'
 
 function buildMarkedDates(start: string, end: string): Record<string, object> {
@@ -46,6 +47,13 @@ function currencySymbol(code: string) { return CURRENCY_SYMBOLS[code] ?? code }
 function fmt(n: number) { return n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }
 
 type LocalAmounts = Record<string, { total: number; hasUnknown: boolean }>
+
+type GroupBy = 'category' | 'paymentMethod'
+
+// Por medio de pago todas las barras van de un mismo color: son nombres sin orden y la barra ya dice
+// cuánto. Un color por medio no agrega nada, y con más de tres se confunden entre sí.
+const PAYMENT_METHOD_COLOR = '#a78bfa'
+const NO_PAYMENT_METHOD_COLOR = '#6b7280'
 
 type CatTotal = {
   name: string
@@ -197,6 +205,7 @@ export default function AnalyzeScreen() {
   const [rangeEnd, setRangeEnd] = useState('')
   const [expandedSuperCats, setExpandedSuperCats] = useState<Set<string>>(new Set())
   const [showSummary, setShowSummary] = useState(false)
+  const [groupBy, setGroupBy] = useState<GroupBy>('category')
 
   const { localCurrency } = useUserSettings()
   const { superCategories, refetch: refetchSuperCategories } = useExpenseSuperCategories()
@@ -297,7 +306,31 @@ export default function AnalyzeScreen() {
     return [...superItems, ...orphanItems]
   }, [data, superCategories, localCurrency, useSuperCategories])
 
-  const grandTotal = useMemo(() => displayTotals.reduce((s, c) => s + c.localTotal, 0), [displayTotals])
+  const paymentMethodTotals = useMemo((): CatTotal[] => {
+    const map = new Map<number, { name: string; color: string; icon: string; totalByCurrency: Record<string, number>; localAmounts: LocalAmounts }>()
+    for (const e of data) {
+      const key = e.paymentMethodId ?? 0
+      if (!map.has(key)) map.set(key, {
+        name: e.paymentMethodName ?? 'Sin medio de pago',
+        color: e.paymentMethodId ? PAYMENT_METHOD_COLOR : NO_PAYMENT_METHOD_COLOR,
+        icon: e.paymentMethodType ? PAYMENT_METHOD_ICONS[e.paymentMethodType] : 'help-circle-outline',
+        totalByCurrency: {},
+        localAmounts: {},
+      })
+      const entry = map.get(key)!
+      entry.totalByCurrency[e.currency] = (entry.totalByCurrency[e.currency] ?? 0) + e.amount
+      if (e.currency !== localCurrency) accumulateLocalAmounts(entry.localAmounts, e.currency, e.localCurrencyAmount)
+    }
+    return Array.from(map.values()).map(v => ({
+      name: v.name, color: v.color, icon: v.icon, totalByCurrency: v.totalByCurrency, localAmounts: v.localAmounts,
+      localTotal: calcLocalTotal(v.totalByCurrency, v.localAmounts, localCurrency),
+      isSuperCategory: false,
+    })).sort((a, b) => b.localTotal - a.localTotal)
+  }, [data, localCurrency])
+
+  const rows = groupBy === 'category' ? displayTotals : paymentMethodTotals
+
+  const grandTotal = useMemo(() => rows.reduce((s, c) => s + c.localTotal, 0), [rows])
 
   const currencyTotals = useMemo(() =>
     data.reduce<Record<string, number>>((acc, e) => {
@@ -406,8 +439,23 @@ export default function AnalyzeScreen() {
 
           {hasData && (
             <>
+              {/* Ver por categoría o por medio de pago */}
+              <View style={styles.filterRow}>
+                {(['category', 'paymentMethod'] as GroupBy[]).map(g => (
+                  <TouchableOpacity
+                    key={g}
+                    style={[styles.filterBtn, groupBy === g && styles.filterBtnActive]}
+                    onPress={() => setGroupBy(g)}
+                  >
+                    <Text style={[styles.filterText, groupBy === g && styles.filterTextActive]}>
+                      {g === 'category' ? 'Por categoría' : 'Por medio de pago'}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
               {/* Donut chart */}
-              {grandTotal > 0 && (
+              {groupBy === 'category' && grandTotal > 0 && (
                 <DonutChart data={displayTotals} grandTotal={grandTotal} localCurrency={localCurrency} />
               )}
 
@@ -467,7 +515,7 @@ export default function AnalyzeScreen() {
               </TouchableOpacity>
 
               {/* Super category toggle */}
-              {(superCategories.length > 0 || categories.length > 0) && (
+              {groupBy === 'category' && (superCategories.length > 0 || categories.length > 0) && (
                 <TouchableOpacity
                   style={styles.checkboxRow}
                   onPress={() => setUseSuperCategories(v => !v)}
@@ -482,7 +530,7 @@ export default function AnalyzeScreen() {
 
               {/* Category rows */}
               <View style={styles.categoriesList}>
-                {displayTotals.map((cat, i) => {
+                {rows.map((cat, i) => {
                   const pct = grandTotal > 0 ? (cat.localTotal / grandTotal) * 100 : 0
                   const isExpanded = expandedSuperCats.has(cat.name)
                   return (

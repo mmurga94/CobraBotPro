@@ -3,6 +3,7 @@ import { BlurView } from 'expo-blur'
 import { LinearGradient } from 'expo-linear-gradient'
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { GradientIcon } from '@/components/GradientIcon'
+import { PAYMENT_METHOD_ICONS } from '../constants/paymentMethods'
 import { Expense } from '../types'
 import { CategoryIcon } from './CategoryIcon'
 import { currencySymbol } from './ExpenseCardFields'
@@ -60,10 +61,22 @@ export function ExpenseCard({ item, localCurrency, position, onPress, isDeleting
       <View style={styles.middleCol}>
         <Text style={styles.description} numberOfLines={1}>{item.description}</Text>
         {item.detail ? <Text style={styles.detail} numberOfLines={1}>{item.detail}</Text> : null}
-        {item.categoryName ? (
-          <Text style={[styles.categoryName, { color }]} numberOfLines={1}>
-            {item.categoryName}
-          </Text>
+        {item.categoryName || item.paymentMethodName ? (
+          <View style={styles.metaRow}>
+            {item.categoryName ? (
+              <Text style={[styles.categoryName, { color }]} numberOfLines={1}>
+                {item.categoryName}
+              </Text>
+            ) : null}
+            {item.paymentMethodName ? (
+              <View style={styles.paymentMethod}>
+                {item.paymentMethodType ? (
+                  <Ionicons name={PAYMENT_METHOD_ICONS[item.paymentMethodType]} size={10} color="#6b7280" />
+                ) : null}
+                <Text style={styles.paymentMethodName} numberOfLines={1}>{item.paymentMethodName}</Text>
+              </View>
+            ) : null}
+          </View>
         ) : null}
       </View>
       {onPress ? (
@@ -114,9 +127,25 @@ const styles = StyleSheet.create({
     color: '#9ca3af',
     fontSize: 10,
   },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   categoryName: {
     fontSize: 10,
     fontWeight: '500',
+    flexShrink: 1,
+  },
+  paymentMethod: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    flexShrink: 1,
+  },
+  paymentMethodName: {
+    color: '#6b7280',
+    fontSize: 10,
   },
   amount: {
     color: '#ffffff',

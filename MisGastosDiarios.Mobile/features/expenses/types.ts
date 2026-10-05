@@ -10,9 +10,16 @@ export type Expense = {
   currency: string
   detail?: string
   localCurrencyAmount?: number
+  paymentMethodId?: number
+  paymentMethodName?: string
+  paymentMethodType?: PaymentMethodType
 }
 
 export type ExpenseTag = { id: number; name: string; color: string }
+
+export type PaymentMethodType = 'Cash' | 'CreditCard' | 'DebitCard' | 'Card' | 'Account' | 'Wallet'
+
+export type PaymentMethod = { id: number; name: string; type: PaymentMethodType }
 
 export type CreateExpenseDto = {
   amount: number
@@ -22,6 +29,7 @@ export type CreateExpenseDto = {
   currency: string
   detail?: string
   tagIds?: number[]
+  paymentMethodId?: number
 }
 
 export type UpdateExpenseDto = {
@@ -32,6 +40,7 @@ export type UpdateExpenseDto = {
   currency: string
   detail?: string
   tagIds?: number[]
+  paymentMethodId?: number
 }
 
 export type BulkCreateExpenseItem = CreateExpenseDto
@@ -63,6 +72,7 @@ export type EditableExpenseRow = {
   selected: boolean
   detail: string
   tagIds: number[]
+  paymentMethodId?: string // '' o sin definir si ninguno
   isDuplicate?: boolean
   isAutoCategory?: boolean
   posibleDuplicateExpense?: PosibleDuplicateExpense

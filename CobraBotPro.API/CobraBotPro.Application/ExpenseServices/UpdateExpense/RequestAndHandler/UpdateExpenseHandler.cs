@@ -37,7 +37,7 @@ internal class UpdateExpenseHandler(
                 localAmount = request.Amount * exchangeRate.Value;
         }
 
-        expense.Update(request.Amount, request.Description, request.Date, request.CategoryId, currency, request.Detail, exchangeRate, localAmount);
+        expense.Update(request.Amount, request.Description, request.Date, request.CategoryId, request.PaymentMethodId, currency, request.Detail, exchangeRate, localAmount);
 
         expense.Tags.Clear();
         var tags = await tagRepository.GetByIdsAsync(request.TagIds);

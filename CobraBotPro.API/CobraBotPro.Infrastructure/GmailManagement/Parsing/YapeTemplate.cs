@@ -1,3 +1,6 @@
+using CobraBotPro.Application.Services;
+using CobraBotPro.Domain.Enums;
+
 namespace CobraBotPro.Infrastructure.GmailManagement.Parsing;
 
 internal class YapeTemplate : BankEmailTemplateBase
@@ -9,4 +12,7 @@ internal class YapeTemplate : BankEmailTemplateBase
         "yape.pe",
         "yape.com.pe",
     ];
+
+    protected override PaymentSource FindPaymentSource(string text, string search)
+        => new("yape", "Yape", PaymentMethodType.Wallet);
 }

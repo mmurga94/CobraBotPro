@@ -38,7 +38,7 @@ public class ReconcileExpensesHandler(
                 continue;
 
             var localAmount = expense.Amount * exchangeRate.Value;
-            expense.Update(expense.Amount, expense.Description, expense.Date, expense.CategoryId, expense.Currency, expense.Detail, exchangeRate, localAmount);
+            expense.Update(expense.Amount, expense.Description, expense.Date, expense.CategoryId, expense.PaymentMethodId, expense.Currency, expense.Detail, exchangeRate, localAmount);
             reconciledCount++;
         }
 

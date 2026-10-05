@@ -8,4 +8,5 @@ public class CreateExpenseTemplateRequest : IRequest<CommandResponse<CreateExpen
 {
     public string Description { get; init; } = string.Empty;
     public int? CategoryId { get; init; }
+    public int? PaymentMethodId { get; init; }
 }

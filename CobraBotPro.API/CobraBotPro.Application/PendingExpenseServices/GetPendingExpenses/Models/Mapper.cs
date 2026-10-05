@@ -21,5 +21,6 @@ internal static class Mapper
             SuggestedCategoryName = pending.SuggestedCategory?.Name,
             SuggestedCategoryColor = pending.SuggestedCategory?.Color,
             SuggestedCategoryIcon = pending.SuggestedCategory?.Icon,
+            PaymentMethodId = pending.PaymentMethodId,
         };
 }

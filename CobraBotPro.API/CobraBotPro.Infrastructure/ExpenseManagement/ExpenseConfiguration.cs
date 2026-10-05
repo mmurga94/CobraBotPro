@@ -48,6 +48,11 @@ internal class ExpenseConfiguration : IEntityTypeConfiguration<Expense>
         builder.HasIndex(e => e.UserId);
         builder.HasIndex(e => e.Date);
 
+        builder.HasOne(e => e.PaymentMethod)
+            .WithMany()
+            .HasForeignKey(e => e.PaymentMethodId)
+            .OnDelete(DeleteBehavior.SetNull);
+
         builder.HasMany(e => e.Tags)
             .WithMany(t => t.Expenses)
             .UsingEntity(j => j.ToTable("ExpenseTagAssignments"));

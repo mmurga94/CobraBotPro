@@ -14,4 +14,5 @@ public class BulkExpenseItemDto
     public string Currency { get; init; } = "PEN";
     public string? Detail { get; init; }
     public IEnumerable<int>? TagIds { get; init; }
+    public int? PaymentMethodId { get; init; }
 }

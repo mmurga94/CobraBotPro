@@ -1,10 +1,12 @@
 using System.Globalization;
 using System.Text;
+using CobraBotPro.Domain.Enums;
 
 namespace CobraBotPro.Application.ExpenseServices.AskExpenseAnalyst;
 
 /// <param name="LocalAmount">Monto en moneda local; null si está en otra moneda y no tiene tipo de cambio.</param>
-public record AnalystExpense(DateOnly Date, string Description, string? Category, string? SuperCategory, decimal? LocalAmount);
+/// <param name="PaymentMethod">Nombre del medio de pago; null si el gasto no lo tiene (es opcional).</param>
+public record AnalystExpense(DateOnly Date, string Description, string? Category, string? SuperCategory, decimal? LocalAmount, string? PaymentMethod = null);
 
 public record AnalystBudget(string Name, bool IsSuperCategory, decimal Amount);
 
@@ -19,14 +21,20 @@ public record AnalystIncome(DateOnly Date, string Description, decimal Amount);
 public static class ExpenseAnalysisSummary
 {
     public const string NoCategory = "Sin categoría";
+    public const string NoPaymentMethod = "Sin medio de pago";
     private const int TopFrequent = 15;
     private const int TopPatternCategories = 8;
     private static readonly string[] WeekdayNames = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"];
     private const int MaxListedIncomes = 40;
 
-    public static string Context(string localCurrency, DateOnly today, IEnumerable<(string Name, string? SuperCategory)> categories)
+    public static string Context(
+        string localCurrency,
+        DateOnly today,
+        IEnumerable<(string Name, string? SuperCategory)> categories,
+        IEnumerable<(string Name, PaymentMethodType Type)> paymentMethods)
     {
         var categoryNames = categories.Select(c => c.SuperCategory is null ? c.Name : $"{c.Name} [{c.SuperCategory}]").ToList();
+        var paymentMethodNames = paymentMethods.Select(m => $"{m.Name} ({TypeLabel(m.Type)})").ToList();
 
         var sb = new StringBuilder();
         sb.AppendLine($"Moneda local: {localCurrency}. Los montos que devuelven las herramientas están en {localCurrency}.");
@@ -34,6 +42,30 @@ public static class ExpenseAnalysisSummary
         sb.AppendLine(categoryNames.Count == 0
             ? "El usuario todavía no tiene categorías."
             : $"Categorías del usuario (super categoría entre corchetes): {string.Join(", ", categoryNames)}.");
+        if (paymentMethodNames.Count > 0)
+            sb.AppendLine($"Medios de pago del usuario (tipo entre paréntesis): {string.Join(", ", paymentMethodNames)}.");
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// Total por medio de pago. Los gastos sin medio de pago van en su propia línea: es opcional y
+    /// muchos gastos cargados a mano no lo tienen, así que el total de una tarjeta puede estar incompleto.
+    /// </summary>
+    public static string SpendingByPaymentMethod(IReadOnlyList<AnalystExpense> expenses)
+    {
+        var known = Known(expenses);
+
+        var sb = new StringBuilder();
+        AppendUnknownNote(sb, expenses);
+        if (known.Count == 0)
+        {
+            sb.AppendLine("No hay gastos en el período.");
+            return sb.ToString();
+        }
+
+        foreach (var group in known.GroupBy(e => e.PaymentMethod ?? NoPaymentMethod).OrderByDescending(Total))
+            sb.AppendLine($"{group.Key}: {Money(Total(group))} en {group.Count()} gastos");
+        sb.AppendLine($"Total del período: {Money(Total(known))} en {known.Count} gastos");
         return sb.ToString();
     }
 
@@ -122,7 +154,7 @@ public static class ExpenseAnalysisSummary
             ? $"{known.Count} gastos por {Money(Total(known))} en total. Los {max} más grandes:"
             : $"{known.Count} gastos por {Money(Total(known))} en total:");
         foreach (var e in known.OrderByDescending(e => e.LocalAmount).Take(max))
-            sb.AppendLine($"{Day(e.Date)} {e.Description.Trim()}: {Money(e.LocalAmount!.Value)} ({e.Category ?? NoCategory})");
+            sb.AppendLine($"{Day(e.Date)} {e.Description.Trim()}: {Money(e.LocalAmount!.Value)} ({e.Category ?? NoCategory}{(e.PaymentMethod is null ? "" : $", {e.PaymentMethod}")})");
         return sb.ToString();
     }
 
@@ -259,6 +291,16 @@ public static class ExpenseAnalysisSummary
     private static decimal Total(IEnumerable<AnalystExpense> expenses) => expenses.Sum(e => e.LocalAmount!.Value);
 
     private static string Money(decimal amount) => amount.ToString("N2", CultureInfo.InvariantCulture);
+
+    private static string TypeLabel(PaymentMethodType type) => type switch
+    {
+        PaymentMethodType.Cash => "efectivo",
+        PaymentMethodType.CreditCard => "tarjeta de crédito",
+        PaymentMethodType.DebitCard => "tarjeta de débito",
+        PaymentMethodType.Account => "cuenta bancaria",
+        PaymentMethodType.Wallet => "billetera",
+        _ => "tarjeta, sin saber si es de crédito o de débito",
+    };
 
     private static string Day(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 

@@ -31,6 +31,7 @@ const navItems = [
   { label: 'Analizar', icon: 'pie-chart' as const, route: '/(tabs)/two' },
   { label: 'Analista IA', icon: 'magic' as const, route: '/analyst' },
   { label: 'Categorías', icon: 'list' as const, route: '/categories' },
+  { label: 'Medios de pago', icon: 'credit-card' as const, route: '/payment-methods' },
 ];
 
 export default function DrawerMenu({ isOpen, onClose }: DrawerMenuProps) {

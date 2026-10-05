@@ -1,10 +1,12 @@
+using CobraBotPro.Application.Services;
+using CobraBotPro.Domain.Enums;
 using CobraBotPro.Infrastructure.GmailManagement.Parsing;
 using FluentAssertions;
 
 namespace CobraBotPro.Application.Tests.GmailServices;
 
 /// <summary>
-/// Los cuerpos salen de correos reales de BCP, Interbank, BBVA y Yape, pasados por
+/// Los cuerpos salen de correos reales de BCP, Interbank, BBVA, Yape y Diners Club, pasados por
 /// EmailBodyExtractor y con los datos personales reemplazados. La estructura (etiquetas, saltos
 /// de línea, símbolos de moneda, formatos de fecha) se conservó tal cual: es justamente lo que
 /// las plantillas leen.
@@ -60,6 +62,7 @@ public class BankEmailTemplateTests
         result.Description.Should().Be("IKF 000 CIUDAD 00");
         result.Date.Should().Be(new DateTime(2026, 8, 15));
         result.Bank.Should().Be("BCP");
+        result.PaymentSource.Should().Be(new PaymentSource("bcp|0000", "BCP Débito ••0000", PaymentMethodType.DebitCard));
     }
 
     [Fact]
@@ -85,6 +88,8 @@ public class BankEmailTemplateTests
         result.Amount.Should().Be(1500.00m);
         result.Description.Should().Be("Perez Gomez Ana L");
         result.Date.Should().Be(new DateTime(2026, 8, 15));
+        // El "**** 0000" es la cuenta del destinatario, no un medio de pago del usuario.
+        result.PaymentSource.Should().BeNull();
     }
 
     [Fact]
@@ -169,6 +174,8 @@ public class BankEmailTemplateTests
         // El asterisco es parte del nombre del comercio y no debe perderse.
         result.Description.Should().Be("IZI*BODEGA CENTRAL");
         result.Date.Should().Be(new DateTime(2026, 8, 16));
+        // "tu tarjeta terminada en *0000": no dice si es de crédito o de débito.
+        result.PaymentSource.Should().Be(new PaymentSource("bbva|0000", "BBVA ••0000", PaymentMethodType.Card));
     }
 
     [Fact]
@@ -224,6 +231,8 @@ public class BankEmailTemplateTests
         result.Currency.Should().Be("PEN");
         result.Description.Should().Be("SUPERMERCADO SUR");
         result.Date.Should().Be(new DateTime(2026, 8, 17));
+        // Visa Infinite es de crédito, pero el correo no lo dice: el usuario la corrige una vez.
+        result.PaymentSource.Should().Be(new PaymentSource("interbank|0000", "Interbank ••0000", PaymentMethodType.Card));
     }
 
     [Fact]
@@ -288,6 +297,8 @@ public class BankEmailTemplateTests
         result.Amount.Should().Be(31.90m);
         result.Description.Should().Be("CLARO");
         result.Date.Should().Be(new DateTime(2026, 7, 31));
+        // La tarjeta viene en "Cuenta cargo" (477289******0000): misma huella que un consumo con ella.
+        result.PaymentSource!.Key.Should().Be("interbank|0000");
     }
 
     [Fact]
@@ -319,6 +330,7 @@ public class BankEmailTemplateTests
         result.Amount.Should().Be(10.00m);
         result.Description.Should().Be("Juan Perez Lopez");
         result.Date.Should().Be(new DateTime(2026, 8, 10));
+        result.PaymentSource.Should().Be(new PaymentSource("interbank|plin", "Plin Interbank", PaymentMethodType.Wallet));
     }
 
     [Fact]
@@ -373,6 +385,35 @@ public class BankEmailTemplateTests
         result.Amount.Should().Be(28.00m);
         result.Description.Should().Be("Ana Tor");
         result.Date.Should().Be(new DateTime(2026, 8, 16));
+        result.PaymentSource.Should().Be(new PaymentSource("yape", "Yape", PaymentMethodType.Wallet));
+    }
+
+    [Fact]
+    public void DinersClub_Purchase_ReadsMerchantAndAmountFromASentence()
+    {
+        // Sin pares etiqueta/valor: todo viene en una frase. El salto de línea después del
+        // comercio viene así en el HTML del correo y es lo que separa el nombre del país (PE).
+        var result = new DinersClubTemplate().TryParse(
+            "Estimado Socio:",
+            """
+            Notificación de Transacción
+            Estimado Socio:
+            Le informamos que usted realizó un consumo el 05/10/2026 a las 14:22:21 horas en el comercio CHIFA FU WA
+            PE por un importe de S/ 21.00. Si tuviera alguna consulta comuníquese con nosotros al (01)615.1111 o escríbanos a socios@dinersclub.com.pe
+            Descargue la APP Diners Club Perú y disfrute de todos los beneficios que tenemos para usted.
+            Atentamente,
+            DINERS CLUB
+            """,
+            "PEN", Received);
+
+        result.Should().NotBeNull();
+        result!.IsExpense.Should().BeTrue();
+        result.Amount.Should().Be(21.00m);
+        result.Currency.Should().Be("PEN");
+        result.Description.Should().Be("CHIFA FU WA");
+        result.Date.Should().Be(new DateTime(2026, 10, 5));
+        result.Bank.Should().Be("Diners Club");
+        result.PaymentSource.Should().Be(new PaymentSource("diners club", "Diners Club", PaymentMethodType.CreditCard));
     }
 
     [Fact]
@@ -382,6 +423,7 @@ public class BankEmailTemplateTests
         new BbvaTemplate().CanHandle("BBVA <procesos@bbva.com.pe>", "").Should().BeTrue();
         new InterbankTemplate().CanHandle("Servicio al cliente <servicioalcliente@netinterbank.com.pe>", "").Should().BeTrue();
         new YapeTemplate().CanHandle("YAPE Notificaciones <notificaciones@yape.pe>", "").Should().BeTrue();
+        new DinersClubTemplate().CanHandle("Avisos <avisos@dinersenlinea.pe>", "").Should().BeTrue();
     }
 
     [Fact]
@@ -393,5 +435,6 @@ public class BankEmailTemplateTests
         new InterbankTemplate().CanHandle(from, "Oferta").Should().BeFalse();
         new BbvaTemplate().CanHandle(from, "Oferta").Should().BeFalse();
         new YapeTemplate().CanHandle(from, "Oferta").Should().BeFalse();
+        new DinersClubTemplate().CanHandle(from, "Oferta").Should().BeFalse();
     }
 }

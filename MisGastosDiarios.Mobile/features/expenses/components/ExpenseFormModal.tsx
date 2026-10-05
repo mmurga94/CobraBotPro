@@ -19,6 +19,7 @@ import { useUpdateExpense } from '../hooks/useUpdateExpense'
 import { useExpenseCategories } from '../hooks/useExpenseCategories'
 import { useExpenseSuperCategories } from '../hooks/useExpenseSuperCategories'
 import { useCreateCategory } from '../hooks/useCreateCategory'
+import { usePaymentMethods } from '../hooks/usePaymentMethods'
 import { ExpenseTemplate } from '../api/expenseTemplatesApi'
 import { BulkCreateExpenseItem, CreateExpenseDto, Expense, UpdateExpenseDto } from '../types'
 import { ALL_IONICONS } from '../utils/allIonicons'
@@ -52,7 +53,7 @@ function addMonths(dateStr: string, months: number): string {
 }
 
 function makeEmptyValue(localCurrency: string): ExpenseCardValue {
-  return { description: '', amount: '', currency: localCurrency, date: todayIso(), categoryId: '', detail: '' }
+  return { description: '', amount: '', currency: localCurrency, date: todayIso(), categoryId: '', detail: '', paymentMethodId: '' }
 }
 
 function makeValueFromExpense(e: Expense): ExpenseCardValue {
@@ -63,12 +64,14 @@ function makeValueFromExpense(e: Expense): ExpenseCardValue {
     date: e.date.slice(0, 10),
     categoryId: e.categoryId ? String(e.categoryId) : '',
     detail: e.detail ?? '',
+    paymentMethodId: e.paymentMethodId ? String(e.paymentMethodId) : '',
   }
 }
 
 export function ExpenseFormModal({ visible, onClose, onSuccess, localCurrency, expense, onImportFromPhoto, initialTemplate }: Props) {
   const isEdit = !!expense
   const { categories } = useExpenseCategories()
+  const paymentMethods = usePaymentMethods()
   const { superCategories } = useExpenseSuperCategories()
   const { createCategory, isLoading: isCreatingCat } = useCreateCategory()
   const create = useCreateExpense()
@@ -87,12 +90,14 @@ export function ExpenseFormModal({ visible, onClose, onSuccess, localCurrency, e
   const amountInputRef = useRef<TextInput | null>(null)
 
   function fillFromTemplate(template: ExpenseTemplate) {
-    // La categoría pudo haberse borrado: en ese caso la plantilla solo completa la descripción.
+    // La categoría o el medio de pago pudieron haberse borrado: en ese caso quedan vacíos.
     const categoryExists = categories.some(c => c.id === template.categoryId)
+    const paymentMethodExists = paymentMethods.some(p => p.id === template.paymentMethodId)
     setValue(prev => ({
       ...prev,
       description: template.description,
       categoryId: categoryExists ? String(template.categoryId) : '',
+      paymentMethodId: paymentMethodExists ? String(template.paymentMethodId) : '',
     }))
   }
 
@@ -152,6 +157,7 @@ export function ExpenseFormModal({ visible, onClose, onSuccess, localCurrency, e
           currency: value.currency,
           detail: value.detail.trim() || undefined,
           categoryId: value.categoryId ? parseInt(value.categoryId) : undefined,
+          paymentMethodId: value.paymentMethodId ? parseInt(value.paymentMethodId) : undefined,
         }
         await update.updateExpense(expense!.id, dto, () => {
           onSuccess()
@@ -167,6 +173,7 @@ export function ExpenseFormModal({ visible, onClose, onSuccess, localCurrency, e
         currency: value.currency,
         detail: value.detail.trim() || undefined,
         categoryId: value.categoryId ? parseInt(value.categoryId) : undefined,
+        paymentMethodId: value.paymentMethodId ? parseInt(value.paymentMethodId) : undefined,
       }
 
       if (installments) {
@@ -220,6 +227,7 @@ export function ExpenseFormModal({ visible, onClose, onSuccess, localCurrency, e
               <ExpenseTemplatesBar
                 description={value.description}
                 categoryId={value.categoryId}
+                paymentMethodId={value.paymentMethodId}
                 categories={categories}
                 onApply={applyTemplate}
               />
@@ -232,6 +240,7 @@ export function ExpenseFormModal({ visible, onClose, onSuccess, localCurrency, e
                 onToggleCategory={catId => setValue(prev => ({ ...prev, categoryId: catId }))}
                 onCreateCategory={() => setShowCreateCat(true)}
                 categories={categories}
+                paymentMethods={paymentMethods}
                 localCurrency={localCurrency}
                 amountInputRef={amountInputRef}
                 fill={false}

@@ -45,7 +45,7 @@ public class BulkCreateExpensesHandler(
                     localAmount = item.Amount * exchangeRate.Value;
             }
 
-            Expense expense = Expense.Create(item.Amount, item.Description, item.Date, item.CategoryId, currency, item.Detail, exchangeRate, localAmount);
+            Expense expense = Expense.Create(item.Amount, item.Description, item.Date, item.CategoryId, currency, item.Detail, exchangeRate, localAmount, item.PaymentMethodId);
             Expense created = await expenseRepository.CreateExpenseAsync(expense);
             foreach (var id in item.TagIds ?? [])
                 if (tagsById.TryGetValue(id, out var tag)) created.Tags.Add(tag);

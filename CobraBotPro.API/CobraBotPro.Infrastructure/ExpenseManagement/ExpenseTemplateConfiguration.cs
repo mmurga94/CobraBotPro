@@ -27,6 +27,12 @@ internal class ExpenseTemplateConfiguration : IEntityTypeConfiguration<ExpenseTe
             .HasForeignKey(t => t.CategoryId)
             .OnDelete(DeleteBehavior.SetNull);
 
+        // Lo mismo con el medio de pago.
+        builder.HasOne(t => t.PaymentMethod)
+            .WithMany()
+            .HasForeignKey(t => t.PaymentMethodId)
+            .OnDelete(DeleteBehavior.SetNull);
+
         builder.HasIndex(t => t.UserId);
     }
 }

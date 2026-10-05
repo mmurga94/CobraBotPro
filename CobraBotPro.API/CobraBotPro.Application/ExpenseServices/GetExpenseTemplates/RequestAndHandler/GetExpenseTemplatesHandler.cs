@@ -17,6 +17,7 @@ public class GetExpenseTemplatesHandler(IExpenseTemplateRepository templateRepos
             Id = t.Id,
             Description = t.Description,
             CategoryId = t.CategoryId,
+            PaymentMethodId = t.PaymentMethodId,
         });
     }
 }

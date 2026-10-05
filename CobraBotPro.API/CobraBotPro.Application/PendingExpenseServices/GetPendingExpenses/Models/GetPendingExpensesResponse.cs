@@ -17,4 +17,5 @@ public class GetPendingExpensesResponse
     public string? SuggestedCategoryName { get; init; }
     public string? SuggestedCategoryColor { get; init; }
     public string? SuggestedCategoryIcon { get; init; }
+    public int? PaymentMethodId { get; init; }
 }

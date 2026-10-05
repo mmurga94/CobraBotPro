@@ -3,8 +3,10 @@ import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/dat
 import React, { ReactNode, useState } from 'react'
 import { Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import { ExpenseCategory } from '../api/expenseCategoriesApi'
+import { PaymentMethod } from '../types'
 import { toLocalIsoDate } from '../utils/periodRange'
 import { CategoryIcon } from './CategoryIcon'
+import { PaymentMethodPicker } from './PaymentMethodPicker'
 
 const MONTHS_ES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre']
 
@@ -69,6 +71,7 @@ export interface ExpenseCardValue {
   date: string // 'yyyy-mm-dd'
   categoryId: string // '' si ninguna
   detail: string
+  paymentMethodId?: string // '' o sin definir si ninguno
 }
 
 interface Props {
@@ -85,6 +88,8 @@ interface Props {
   belowAmount?: ReactNode
   /** Si se pasa, muestra un chip "+ Nueva" para crear una categoría sin salir del card. */
   onCreateCategory?: () => void
+  /** Si se pasa, muestra el selector de medio de pago (sin sesión, p. ej. en el onboarding, no hay). */
+  paymentMethods?: PaymentMethod[]
   /** true (default): el contenido ocupa toda la altura (card a pantalla completa, p. ej. importar).
    *  false: altura según contenido (para usar dentro de un ScrollView, p. ej. alta manual). */
   fill?: boolean
@@ -102,6 +107,7 @@ export function ExpenseCardFields({
   categoryHint,
   belowAmount,
   onCreateCategory,
+  paymentMethods,
   fill = true,
 }: Props) {
   const [pickerVisible, setPickerVisible] = useState(false)
@@ -237,6 +243,17 @@ export function ExpenseCardFields({
             )}
           </View>
         </ScrollView>
+      )}
+
+      {paymentMethods && paymentMethods.length > 0 && (
+        <>
+          <Text style={[cardStyles.cardLabel, { marginTop: 10 }]}>Medio de pago (opcional)</Text>
+          <PaymentMethodPicker
+            paymentMethods={paymentMethods}
+            selectedId={value.paymentMethodId ?? ''}
+            onSelect={id => onChange('paymentMethodId', id)}
+          />
+        </>
       )}
 
       {/* Detalle */}

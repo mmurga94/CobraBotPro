@@ -20,17 +20,29 @@ public class ExpenseAnalystTools(ExpenseAnalystData data)
         [Description("Cuántos meses revisar contando el mes en curso (1 a 24).")] int months)
         => data.GetFrequentExpensesAsync(months);
 
-    [Description("Gastos individuales de un período, de mayor a menor monto (máximo 30), con la cantidad y el total. Filtra por categoría o por texto de la descripción para ver el detalle de algo.")]
+    [Description("Gastos individuales de un período, de mayor a menor monto (máximo 30), con la cantidad y el total. Filtra por categoría, por medio de pago o por texto de la descripción para ver el detalle de algo.")]
     public Task<string> GetExpenses(
         [Description("Fecha inicial, formato yyyy-MM-dd.")] string from,
         [Description("Fecha final inclusive, formato yyyy-MM-dd.")] string to,
         [Description("Nombre de una categoría del usuario (opcional).")] string? category = null,
-        [Description("Texto a buscar en la descripción del gasto (opcional).")] string? search = null)
+        [Description("Texto a buscar en la descripción del gasto (opcional).")] string? search = null,
+        [Description("Nombre de un medio de pago del usuario, como aparece en el contexto (opcional).")] string? paymentMethod = null)
     {
         if (!TryParseDay(from, out var fromDate) || !TryParseDay(to, out var toDate))
             return Task.FromResult("Fechas inválidas: usa el formato yyyy-MM-dd.");
 
-        return data.GetExpensesAsync(fromDate, toDate, category, search);
+        return data.GetExpensesAsync(fromDate, toDate, category, search, paymentMethod);
+    }
+
+    [Description("Total gastado con cada medio de pago (cada tarjeta, efectivo, Yape...) en un período, con la cantidad de gastos. Úsala para preguntas como '¿cuánto llevo en la Visa este mes?' o '¿cuánto gasto con tarjeta de crédito?'.")]
+    public Task<string> GetSpendingByPaymentMethod(
+        [Description("Fecha inicial, formato yyyy-MM-dd. Para una tarjeta de crédito, el día siguiente a su fecha de corte si la sabes.")] string from,
+        [Description("Fecha final inclusive, formato yyyy-MM-dd.")] string to)
+    {
+        if (!TryParseDay(from, out var fromDate) || !TryParseDay(to, out var toDate))
+            return Task.FromResult("Fechas inválidas: usa el formato yyyy-MM-dd.");
+
+        return data.GetSpendingByPaymentMethodAsync(fromDate, toDate);
     }
 
     [Description("Hábitos de gasto de un período: gasto por día de la semana, entre semana contra fin de semana y, por categoría, cada cuántos días se repite, ticket promedio, gasto por semana y comercios que se repiten. Úsala cuando la pregunta tenga que ver con hábitos, con dónde recortar o con reglas concretas (topes semanales, veces por semana).")]

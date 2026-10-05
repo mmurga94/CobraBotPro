@@ -48,6 +48,7 @@ internal class ExpenseAnalystService(
                 AIFunctionFactory.Create(tools.GetMonthlySpending, "get_monthly_spending"),
                 AIFunctionFactory.Create(tools.GetFrequentExpenses, "get_frequent_expenses"),
                 AIFunctionFactory.Create(tools.GetExpenses, "get_expenses"),
+                AIFunctionFactory.Create(tools.GetSpendingByPaymentMethod, "get_spending_by_payment_method"),
                 AIFunctionFactory.Create(tools.GetSpendingPatterns, "get_spending_patterns"),
                 AIFunctionFactory.Create(tools.GetBudgets, "get_budgets"),
                 AIFunctionFactory.Create(tools.GetIncomes, "get_incomes"),
@@ -113,6 +114,11 @@ internal class ExpenseAnalystService(
           registrado, no asumas cuánto gana.
         - El mes en curso está incompleto: para compararlo con otros, proyéctalo o compáralo a la misma altura
           del mes.
+        - Medios de pago: los consumos que llegan del correo del banco traen la tarjeta o billetera, pero los
+          que el usuario carga a mano pueden no tenerlo. Si una parte importante del período está "Sin medio
+          de pago", dilo antes de dar el total de una tarjeta. Una tarjeta de crédito se cobra por ciclo de
+          facturación, no por mes calendario: para "cuánto voy a pagar", usa las fechas del ciclo si el
+          usuario las dio; si no, responde con el mes y aclara que el estado de cuenta puede cortar en otra fecha.
         - Si un problema de los datos cambia la conclusión (gastos sin categoría, en otra moneda sin tipo de
           cambio, ingresos faltantes), menciónalo en una línea.
 

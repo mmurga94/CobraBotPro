@@ -16,7 +16,7 @@ internal class ExpenseRepository(CobraBotProDbContext dbContext) : IExpenseRepos
 
     public async Task<IEnumerable<Expense>> GetExpensesByUserAsync(DateTime? startDate = null, DateTime? endDate = null)
     {
-        var query = dbContext.Expenses.Include(e => e.Category).Include(e => e.Tags).AsQueryable();
+        var query = dbContext.Expenses.Include(e => e.Category).Include(e => e.PaymentMethod).Include(e => e.Tags).AsQueryable();
 
         if (startDate.HasValue)
             query = query.Where(e => e.Date >= DateTime.SpecifyKind(startDate.Value, DateTimeKind.Utc));

@@ -14,7 +14,8 @@ import { PendingExpense } from '../types'
 /** El consumo tal como lo trae la notificación (lo arma IngestGmailMessagesHandler). */
 export type PendingExpenseSeed = Pick<
   PendingExpense,
-  'id' | 'description' | 'amount' | 'date' | 'currency' | 'detail' | 'isDuplicate' | 'posibleDuplicateExpense' | 'suggestedCategoryId'
+  | 'id' | 'description' | 'amount' | 'date' | 'currency' | 'detail' | 'isDuplicate' | 'posibleDuplicateExpense'
+  | 'suggestedCategoryId' | 'paymentMethodId'
 >
 
 type Props = {
@@ -37,6 +38,7 @@ function toRow(p: PendingExpenseSeed): EditableExpenseRow {
     selected: true,
     detail: p.detail ?? '',
     tagIds: [],
+    paymentMethodId: p.paymentMethodId ? String(p.paymentMethodId) : '',
     isDuplicate: p.isDuplicate,
     posibleDuplicateExpense: p.posibleDuplicateExpense ?? undefined,
     isAutoCategory: !!p.suggestedCategoryId,
@@ -84,6 +86,8 @@ export function PendingReview({ focusId, seed, onFinish }: Props) {
       description: row.description.trim(),
       date: new Date(row.date + 'T00:00:00').toISOString(),
       detail: row.detail.trim() || undefined,
+      // 0 y no undefined: sin definir, el backend deja el que vino en el correo.
+      paymentMethodId: row.paymentMethodId ? parseInt(row.paymentMethodId) : 0,
     })
     resolvedIds.current.add(row.id)
     notifyExpensesChanged()

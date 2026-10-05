@@ -8,4 +8,5 @@ public class ConfirmPendingExpenseDto
     public string? Description { get; init; }
     public DateTime? Date { get; init; }
     public string? Detail { get; init; }
+    public int? PaymentMethodId { get; init; }
 }

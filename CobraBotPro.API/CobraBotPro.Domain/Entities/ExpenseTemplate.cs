@@ -3,8 +3,9 @@ using CobraBotPro.Domain.Common;
 namespace CobraBotPro.Domain.Entities;
 
 /// <summary>
-/// Gasto frecuente pre-guardado (p. ej. "Taxi" en Transporte). Al registrar un gasto desde la
-/// plantilla se completan la descripción y la categoría, y el usuario solo ingresa el monto.
+/// Gasto frecuente pre-guardado (p. ej. "Taxi" en Transporte, en efectivo). Al registrar un gasto
+/// desde la plantilla se completan la descripción, la categoría y el medio de pago, y el usuario
+/// solo ingresa el monto.
 /// </summary>
 public class ExpenseTemplate : IHasUserId
 {
@@ -20,6 +21,10 @@ public class ExpenseTemplate : IHasUserId
 
     public ExpenseCategory? Category { get; set; }
 
-    public static ExpenseTemplate Create(string description, int? categoryId)
-        => new() { Description = description, CategoryId = categoryId };
+    public int? PaymentMethodId { get; private set; }
+
+    public PaymentMethod? PaymentMethod { get; set; }
+
+    public static ExpenseTemplate Create(string description, int? categoryId, int? paymentMethodId = null)
+        => new() { Description = description, CategoryId = categoryId, PaymentMethodId = paymentMethodId };
 }

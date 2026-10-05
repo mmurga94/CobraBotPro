@@ -1,3 +1,5 @@
+using CobraBotPro.Domain.Enums;
+
 namespace CobraBotPro.Application.Services;
 
 /// <summary>
@@ -10,7 +12,15 @@ public record ParsedBankTransaction(
     decimal Amount,
     DateTime Date,
     string Currency,
-    string? Bank);
+    string? Bank,
+    PaymentSource? PaymentSource = null);
+
+/// <summary>
+/// Con qué se pagó, según el correo. <paramref name="Key"/> es la huella que identifica a ese
+/// medio de pago en los correos siguientes (el banco y los últimos 4 dígitos, o la billetera): con
+/// ella la ingesta encuentra el medio de pago del usuario, o lo crea con <paramref name="Name"/>.
+/// </summary>
+public record PaymentSource(string Key, string Name, PaymentMethodType Type);
 
 public interface IBankEmailParserService
 {

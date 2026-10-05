@@ -148,6 +148,7 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
       currency: row.currency,
       categoryId: row.categoryId ? parseInt(row.categoryId) : undefined,
       detail: row.detail.trim() || undefined,
+      paymentMethodId: row.paymentMethodId ? parseInt(row.paymentMethodId) : undefined,
     }])
     notifyExpensesChanged()
   }

@@ -11,7 +11,7 @@ public class CreateExpenseTemplateHandler(IExpenseTemplateRepository templateRep
 {
     public async Task<CommandResponse<CreateExpenseTemplateResponse>> Handle(CreateExpenseTemplateRequest request, CancellationToken cancellationToken)
     {
-        ExpenseTemplate template = ExpenseTemplate.Create(request.Description.Trim(), request.CategoryId);
+        ExpenseTemplate template = ExpenseTemplate.Create(request.Description.Trim(), request.CategoryId, request.PaymentMethodId);
         ExpenseTemplate created = await templateRepository.CreateAsync(template);
         await unitOfWork.SaveChangesAsync();
 

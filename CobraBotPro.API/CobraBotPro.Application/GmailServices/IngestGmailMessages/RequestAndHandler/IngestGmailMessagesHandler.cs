@@ -15,6 +15,7 @@ public class IngestGmailMessagesHandler(
     IBankEmailParserService parserService,
     IPendingExpenseRepository pendingExpenseRepository,
     IExpenseRepository expenseRepository,
+    IPaymentMethodRepository paymentMethodRepository,
     IUserSettingsRepository userSettingsRepository,
     ITokenProtector tokenProtector,
     IPushNotificationService pushNotificationService,
@@ -125,6 +126,10 @@ public class IngestGmailMessagesHandler(
         var created = new List<PendingExpense>();
         var categorySuggestions = CategorySuggestionIndex.Build(recentExpenses);
 
+        // Medios de pago por huella. Se cargan con el primer correo que trae uno, y los que se crean
+        // se suman acá: dos consumos de la misma tarjeta nueva en esta ingesta no la crean dos veces.
+        Dictionary<string, PaymentMethod>? paymentMethodsByKey = null;
+
         foreach (var messageId in messageIds)
         {
             var message = await gmailApiService.GetMessageAsync(accessToken, messageId, cancellationToken);
@@ -138,6 +143,16 @@ public class IngestGmailMessagesHandler(
             var currency = Enum.TryParse<Currency>(parsed.Currency, true, out var parsedCurrency) ? parsedCurrency : localCurrency;
             var suggested = categorySuggestions.Find(parsed.Description);
 
+            PaymentMethod? paymentMethod = null;
+            if (parsed.PaymentSource is { } source)
+            {
+                paymentMethodsByKey ??= (await paymentMethodRepository.GetByUserAsync())
+                    .Where(m => m.MatchKey is not null)
+                    .ToDictionary(m => m.MatchKey!);
+
+                paymentMethod = await FindOrCreatePaymentMethodAsync(source, paymentMethodsByKey);
+            }
+
             var pending = PendingExpense.Create(
                 externalId: messageId,
                 description: parsed.Description,
@@ -145,12 +160,27 @@ public class IngestGmailMessagesHandler(
                 date: DateTime.SpecifyKind(parsed.Date, DateTimeKind.Utc),
                 currency: currency,
                 suggestedCategoryId: suggested?.CategoryId,
-                detail: BuildDetail(parsed.Bank, message.Subject));
+                detail: BuildDetail(parsed.Bank, message.Subject),
+                paymentMethod: paymentMethod);
 
             await pendingExpenseRepository.CreateAsync(pending);
             created.Add(pending);
         }
 
+        return created;
+    }
+
+    /// <summary>
+    /// La primera vez que aparece una tarjeta o billetera se crea sola, con el nombre que arma la
+    /// plantilla. Desde ahí el usuario puede renombrarla o cambiarle el tipo, y los consumos
+    /// siguientes con la misma huella la reusan.
+    /// </summary>
+    private async Task<PaymentMethod> FindOrCreatePaymentMethodAsync(PaymentSource source, Dictionary<string, PaymentMethod> byKey)
+    {
+        if (byKey.TryGetValue(source.Key, out var existing)) return existing;
+
+        var created = await paymentMethodRepository.CreateAsync(PaymentMethod.Create(source.Name, source.Type, source.Key));
+        byKey[source.Key] = created;
         return created;
     }
 
@@ -195,6 +225,7 @@ public class IngestGmailMessagesHandler(
                         currency = pending.Currency.ToString(),
                         detail = pending.Detail,
                         suggestedCategoryId = pending.SuggestedCategoryId,
+                        paymentMethodId = pending.PaymentMethodId,
                         isDuplicate = duplicate.IsDuplicate,
                         posibleDuplicateExpense = duplicate.PosibleDuplicate.ToModel(),
                     },

@@ -50,6 +50,7 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<IExpenseCategoryRepository, ExpenseCategoryRepository>();
         services.AddScoped<IExpenseTagRepository, ExpenseTagRepository>();
         services.AddScoped<IExpenseTemplateRepository, ExpenseTemplateRepository>();
+        services.AddScoped<IPaymentMethodRepository, PaymentMethodRepository>();
         services.AddScoped<IIncomeRepository, IncomeRepository>();
         services.AddScoped<IExpenseSuperCategoryRepository, ExpenseSuperCategoryRepository>();
         services.AddScoped<IOnboardingExperimentRepository, OnboardingExperimentRepository>();
@@ -121,6 +122,7 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<IBankEmailTemplate, InterbankTemplate>();
         services.AddScoped<IBankEmailTemplate, BbvaTemplate>();
         services.AddScoped<IBankEmailTemplate, YapeTemplate>();
+        services.AddScoped<IBankEmailTemplate, DinersClubTemplate>();
         services.AddScoped<LlmBankEmailParser>();
         services.AddScoped<IBankEmailParserService, BankEmailParserService>();
     }

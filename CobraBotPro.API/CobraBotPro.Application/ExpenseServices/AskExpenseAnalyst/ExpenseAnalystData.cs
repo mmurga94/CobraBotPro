@@ -14,6 +14,7 @@ public class ExpenseAnalystData(
     IExpenseCategoryRepository categoryRepository,
     IBudgetRepository budgetRepository,
     IIncomeRepository incomeRepository,
+    IPaymentMethodRepository paymentMethodRepository,
     IUserSettingsRepository userSettingsRepository)
 {
     /// <summary>Tope de meses por consulta: el modelo pide el período, pero no puede traer todo el historial.</summary>
@@ -27,10 +28,12 @@ public class ExpenseAnalystData(
     public async Task<string> GetContextAsync()
     {
         var (userSettings, userCategories) = await LoadUserDataAsync();
+        var paymentMethods = await paymentMethodRepository.GetByUserAsync();
         return ExpenseAnalysisSummary.Context(
             userSettings.LocalCurrency.ToString(),
             today,
-            userCategories.Values.Select(c => (c.Name, c.SuperCategory?.Name)));
+            userCategories.Values.Select(c => (c.Name, c.SuperCategory?.Name)),
+            paymentMethods.Select(m => (m.Name, m.Type)));
     }
 
     public async Task<string> GetMonthlySpendingAsync(int months)
@@ -46,12 +49,13 @@ public class ExpenseAnalystData(
         return ExpenseAnalysisSummary.FrequentExpenses(await LoadExpensesAsync(MonthStart(months), today));
     }
 
-    public async Task<string> GetExpensesAsync(DateOnly from, DateOnly to, string? category, string? search)
+    public async Task<string> GetExpensesAsync(DateOnly from, DateOnly to, string? category, string? search, string? paymentMethod)
     {
         if (from < to.AddMonths(-MaxMonths)) from = to.AddMonths(-MaxMonths);
 
         var expenses = (await LoadExpensesAsync(from, to))
             .Where(e => IsInCategory(e, category))
+            .Where(e => IsPaidWith(e, paymentMethod))
             .Where(e => string.IsNullOrWhiteSpace(search) ||
                         e.Description.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase))
             .ToList();
@@ -70,9 +74,19 @@ public class ExpenseAnalystData(
         return ExpenseAnalysisSummary.SpendingPatterns(expenses, from, to);
     }
 
+    public async Task<string> GetSpendingByPaymentMethodAsync(DateOnly from, DateOnly to)
+    {
+        if (from < to.AddMonths(-MaxMonths)) from = to.AddMonths(-MaxMonths);
+        return ExpenseAnalysisSummary.SpendingByPaymentMethod(await LoadExpensesAsync(from, to));
+    }
+
     private static bool IsInCategory(AnalystExpense expense, string? category)
         => string.IsNullOrWhiteSpace(category) ||
            string.Equals(expense.Category ?? ExpenseAnalysisSummary.NoCategory, category.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsPaidWith(AnalystExpense expense, string? paymentMethod)
+        => string.IsNullOrWhiteSpace(paymentMethod) ||
+           string.Equals(expense.PaymentMethod ?? ExpenseAnalysisSummary.NoPaymentMethod, paymentMethod.Trim(), StringComparison.OrdinalIgnoreCase);
 
     public async Task<string> GetBudgetsAsync()
     {
@@ -110,7 +124,8 @@ public class ExpenseAnalystData(
                 e.Description,
                 category?.Name,
                 category?.SuperCategory?.Name,
-                e.Currency == userSettings.LocalCurrency ? e.Amount : e.LocalCurrencyAmount);
+                e.Currency == userSettings.LocalCurrency ? e.Amount : e.LocalCurrencyAmount,
+                e.PaymentMethod?.Name);
         }).ToList();
     }
 

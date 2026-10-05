@@ -30,6 +30,7 @@ public class ExpenseTemplateController(IMediator mediator) : ControllerBase
         {
             Description = dto.Description,
             CategoryId = dto.CategoryId,
+            PaymentMethodId = dto.PaymentMethodId,
         };
 
         CommandResponse<CreateExpenseTemplateResponse> result = await mediator.Send(request);

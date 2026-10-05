@@ -40,6 +40,7 @@ public class ExpenseController(IMediator mediator, IUserSettingsRepository userS
             Description = dto.Description,
             Date = dto.Date,
             CategoryId = dto.CategoryId,
+            PaymentMethodId = dto.PaymentMethodId,
             Currency = dto.Currency,
             Detail = dto.Detail,
             TagIds = dto.TagIds ?? [],
@@ -65,6 +66,7 @@ public class ExpenseController(IMediator mediator, IUserSettingsRepository userS
             Description = dto.Description,
             Date = dto.Date,
             CategoryId = dto.CategoryId,
+            PaymentMethodId = dto.PaymentMethodId,
             Currency = dto.Currency,
             Detail = dto.Detail,
             TagIds = dto.TagIds ?? [],
@@ -133,7 +135,7 @@ public class ExpenseController(IMediator mediator, IUserSettingsRepository userS
     {
         await mediator.Send(new BulkCreateExpensesRequest
         {
-            Expenses = dto.Expenses.Select(e => new BulkExpenseItem(e.Amount, e.Description, e.Date, e.CategoryId, e.Currency, e.Detail, e.TagIds)),
+            Expenses = dto.Expenses.Select(e => new BulkExpenseItem(e.Amount, e.Description, e.Date, e.CategoryId, e.Currency, e.Detail, e.TagIds, e.PaymentMethodId)),
         });
 
         return Created();

@@ -42,6 +42,7 @@ public class ExpenseAnalystJobsTests
         services.AddSingleton(Mock.Of<IExpenseRepository>());
         services.AddSingleton(Mock.Of<IBudgetRepository>());
         services.AddSingleton(Mock.Of<IIncomeRepository>());
+        services.AddSingleton(Mock.Of<IPaymentMethodRepository>());
         services.AddSingleton(Mock.Of<IUserSettingsRepository>());
         services.AddScoped<ExpenseAnalystData>();
 

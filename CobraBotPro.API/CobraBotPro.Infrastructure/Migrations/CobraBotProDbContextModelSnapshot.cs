@@ -204,6 +204,9 @@ namespace CobraBotPro.Infrastructure.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("numeric(18,4)");
 
+                    b.Property<int?>("PaymentMethodId")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
@@ -212,6 +215,8 @@ namespace CobraBotPro.Infrastructure.Migrations
                     b.HasIndex("CategoryId");
 
                     b.HasIndex("Date");
+
+                    b.HasIndex("PaymentMethodId");
 
                     b.HasIndex("UserId");
 
@@ -337,12 +342,17 @@ namespace CobraBotPro.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<int?>("PaymentMethodId")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
                     b.HasIndex("CategoryId");
+
+                    b.HasIndex("PaymentMethodId");
 
                     b.HasIndex("UserId");
 
@@ -548,6 +558,41 @@ namespace CobraBotPro.Infrastructure.Migrations
                     b.ToTable("PaymentApplications", (string)null);
                 });
 
+            modelBuilder.Entity("CobraBotPro.Domain.Entities.PaymentMethod", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("MatchKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("UserId", "MatchKey")
+                        .IsUnique();
+
+                    b.ToTable("PaymentMethods", (string)null);
+                });
+
             modelBuilder.Entity("CobraBotPro.Domain.Entities.PendingExpense", b =>
                 {
                     b.Property<int>("Id")
@@ -590,6 +635,9 @@ namespace CobraBotPro.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<int?>("PaymentMethodId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Source")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -607,6 +655,8 @@ namespace CobraBotPro.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PaymentMethodId");
 
                     b.HasIndex("SuggestedCategoryId");
 
@@ -822,7 +872,14 @@ namespace CobraBotPro.Infrastructure.Migrations
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("CobraBotPro.Domain.Entities.PaymentMethod", "PaymentMethod")
+                        .WithMany()
+                        .HasForeignKey("PaymentMethodId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Category");
+
+                    b.Navigation("PaymentMethod");
                 });
 
             modelBuilder.Entity("CobraBotPro.Domain.Entities.ExpenseCategory", b =>
@@ -842,7 +899,14 @@ namespace CobraBotPro.Infrastructure.Migrations
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("CobraBotPro.Domain.Entities.PaymentMethod", "PaymentMethod")
+                        .WithMany()
+                        .HasForeignKey("PaymentMethodId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Category");
+
+                    b.Navigation("PaymentMethod");
                 });
 
             modelBuilder.Entity("CobraBotPro.Domain.Entities.Payment", b =>
@@ -877,10 +941,17 @@ namespace CobraBotPro.Infrastructure.Migrations
 
             modelBuilder.Entity("CobraBotPro.Domain.Entities.PendingExpense", b =>
                 {
+                    b.HasOne("CobraBotPro.Domain.Entities.PaymentMethod", "PaymentMethod")
+                        .WithMany()
+                        .HasForeignKey("PaymentMethodId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("CobraBotPro.Domain.Entities.ExpenseCategory", "SuggestedCategory")
                         .WithMany()
                         .HasForeignKey("SuggestedCategoryId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("PaymentMethod");
 
                     b.Navigation("SuggestedCategory");
                 });

@@ -59,6 +59,11 @@ internal class PendingExpenseConfiguration : IEntityTypeConfiguration<PendingExp
             .HasForeignKey(p => p.SuggestedCategoryId)
             .OnDelete(DeleteBehavior.SetNull);
 
+        builder.HasOne(p => p.PaymentMethod)
+            .WithMany()
+            .HasForeignKey(p => p.PaymentMethodId)
+            .OnDelete(DeleteBehavior.SetNull);
+
         // Idempotencia: Pub/Sub reintenta y puede entregar el mismo mensaje varias veces.
         builder.HasIndex(p => new { p.UserId, p.ExternalId }).IsUnique();
         builder.HasIndex(p => new { p.UserId, p.Status });

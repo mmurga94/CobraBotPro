@@ -1,4 +1,5 @@
 using CobraBotPro.Application.ExpenseServices.AskExpenseAnalyst;
+using CobraBotPro.Domain.Enums;
 using FluentAssertions;
 
 namespace CobraBotPro.Application.Tests.ExpenseServices;
@@ -10,10 +11,53 @@ public class ExpenseAnalysisSummaryTests
     [Fact]
     public void Context_ShouldListCategoriesWithTheirSuperCategory()
     {
-        var context = ExpenseAnalysisSummary.Context("PEN", Today, [("Taxi", "Movilidad"), ("Cine", null)]);
+        var context = ExpenseAnalysisSummary.Context("PEN", Today, [("Taxi", "Movilidad"), ("Cine", null)], []);
 
         context.Should().Contain("Hoy es 2026-10-15: día 15 de 31");
         context.Should().Contain("Taxi [Movilidad], Cine.");
+        context.Should().NotContain("Medios de pago");
+    }
+
+    [Fact]
+    public void Context_ShouldListPaymentMethodsWithTheirType()
+    {
+        // El tipo le dice al modelo qué medios son tarjetas de crédito, para sumarlas si se lo piden.
+        var context = ExpenseAnalysisSummary.Context("PEN", Today, [],
+            [("Efectivo", PaymentMethodType.Cash), ("Diners Club", PaymentMethodType.CreditCard), ("BBVA ••0000", PaymentMethodType.Card)]);
+
+        context.Should().Contain(
+            "Medios de pago del usuario (tipo entre paréntesis): Efectivo (efectivo), Diners Club (tarjeta de crédito), " +
+            "BBVA ••0000 (tarjeta, sin saber si es de crédito o de débito).");
+    }
+
+    [Fact]
+    public void SpendingByPaymentMethod_ShouldTotalEachMethodAndKeepTheOnesWithoutApart()
+    {
+        var summary = ExpenseAnalysisSummary.SpendingByPaymentMethod(
+        [
+            new(new DateOnly(2026, 10, 2), "Chifa", "Comida", null, 21m, "Diners Club"),
+            new(new DateOnly(2026, 10, 5), "Supermercado", "Casa", null, 180.5m, "Diners Club"),
+            new(new DateOnly(2026, 10, 6), "Taxi", "Transporte", null, 12m, "Efectivo"),
+            new(new DateOnly(2026, 10, 7), "Menú", "Comida", null, 15m),
+        ]);
+
+        summary.Should().Contain("Diners Club: 201.50 en 2 gastos");
+        summary.Should().Contain("Efectivo: 12.00 en 1 gastos");
+        summary.Should().Contain("Sin medio de pago: 15.00 en 1 gastos");
+        summary.Should().Contain("Total del período: 228.50 en 4 gastos");
+    }
+
+    [Fact]
+    public void ExpenseList_ShouldShowThePaymentMethodWhenThereIsOne()
+    {
+        var summary = ExpenseAnalysisSummary.ExpenseList(
+        [
+            new(new DateOnly(2026, 10, 2), "Chifa", "Comida", null, 21m, "Diners Club"),
+            new(new DateOnly(2026, 10, 3), "Menú", "Comida", null, 15m),
+        ], max: 30);
+
+        summary.Should().Contain("2026-10-02 Chifa: 21.00 (Comida, Diners Club)");
+        summary.Should().Contain("2026-10-03 Menú: 15.00 (Comida)");
     }
 
     [Fact]

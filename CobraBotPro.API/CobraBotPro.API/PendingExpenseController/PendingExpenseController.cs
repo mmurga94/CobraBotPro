@@ -31,6 +31,7 @@ public class PendingExpenseController(IMediator mediator) : ControllerBase
             Description = dto.Description,
             Date = dto.Date,
             Detail = dto.Detail,
+            PaymentMethodId = dto.PaymentMethodId,
         });
 
         if (result.IsFailure)

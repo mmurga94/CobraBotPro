@@ -33,7 +33,7 @@ public class CreateExpenseHandler(
                 localAmount = request.Amount * exchangeRate.Value;
         }
 
-        Expense expense = Expense.Create(request.Amount, request.Description, request.Date, request.CategoryId, currency, request.Detail, exchangeRate, localAmount);
+        Expense expense = Expense.Create(request.Amount, request.Description, request.Date, request.CategoryId, currency, request.Detail, exchangeRate, localAmount, request.PaymentMethodId);
         Expense created = await expenseRepository.CreateExpenseAsync(expense);
 
         if (request.TagIds.Any())

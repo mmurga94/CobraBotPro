@@ -1,7 +1,7 @@
 import { apiClient } from '@/lib/apiClient'
 
-export type ExpenseTemplate = { id: number; description: string; categoryId?: number }
-export type CreateExpenseTemplateDto = { description: string; categoryId?: number }
+export type ExpenseTemplate = { id: number; description: string; categoryId?: number; paymentMethodId?: number }
+export type CreateExpenseTemplateDto = { description: string; categoryId?: number; paymentMethodId?: number }
 
 export const expenseTemplatesApi = {
   getTemplates: (): Promise<ExpenseTemplate[]> =>

@@ -16,6 +16,7 @@ App mobile de gestión de gastos personales. Es la versión mobile de CobraBotPr
 | Categorías de gastos | ✅ |
 | Super Categorías (agrupan categorías) | ✅ |
 | Tags de gastos | ✅ |
+| Medios de pago (opcional por gasto; los de los correos del banco se crean solos, Efectivo siempre está; totales en Analizar, filtro en Gastos, en plantillas y en el Analista IA) | ✅ |
 | Moneda local y conversión | ✅ |
 | Autenticación (Supabase) | ✅ |
 
@@ -49,13 +50,14 @@ app/                        # Expo Router pages (file-based routing)
   (tabs)/
     _layout.tsx             # Tab navigator (Gastos, Analizar, Agregar, Menú) + monta los modales de alta
     index.tsx               # Tab "Gastos" - lista de gastos
-    two.tsx                 # Tab "Analizar" - análisis por categoría
+    two.tsx                 # Tab "Analizar" - análisis por categoría o por medio de pago
     add.tsx                 # Stub <View/>: el tab "Agregar" no navega, abre el modal Importar
     menu.tsx                # Stub <View/>: el tab "Menú" no navega, abre el DrawerMenu
   _layout.tsx               # Root layout, auth guard, Stack navigator
   categories.tsx            # Pantalla de categorías y super categorías
   analyst.tsx               # Analista IA: chat sobre los gastos del usuario
   incomes.tsx               # Ingresos del mes, con gastos y "te queda"
+  payment-methods.tsx       # Medios de pago: renombrar o corregir el tipo de los detectados, agregar otros
   pending.tsx               # Revisión de consumos detectados en el correo (mismo mazo de cards)
   login.tsx                 # Pantalla de login
 features/
@@ -100,8 +102,8 @@ constants/
   decide cuándo: cada vez que se monta la UI principal (también si Android recrea la pantalla con el
   proceso vivo, como al cerrarla desde recientes) y al volver tras 10 min minimizada. No usar una marca
   de "ya se mostró" a nivel de módulo: el proceso puede sobrevivir a la pantalla.
-- **Plantillas** (`ExpenseTemplatesBar`): gastos frecuentes que completan descripción y categoría, y solo
-  falta el monto. Se crean en el alta manual ("Guardar como plantilla") y se usan ahí o arriba de la
+- **Plantillas** (`ExpenseTemplatesBar`): gastos frecuentes que completan descripción, categoría y medio de
+  pago, y solo falta el monto. Se crean en el alta manual ("Guardar como plantilla") y se usan ahí o arriba de la
   pantalla del "+".
 
 - **Tabs** (sin animación de transición): Gastos, Analizar, Agregar, Menú
@@ -205,11 +207,14 @@ antepone `EXPO_PUBLIC_API_BASE_URL` (sin prefijo `/api`). Endpoints usados:
 - Categorías: `GET/POST/PUT /expense-categories`, `DELETE /expense-categories/{id}`
 - Super categorías: `GET/POST/PUT /expense-super-categories`, `DELETE /expense-super-categories/{id}`
 - Tags: `GET /expense-tags`
+- Medios de pago: `GET/POST /payment-methods`, `PUT/DELETE /payment-methods/{id}`. El GET crea "Efectivo"
+  si falta. Los gastos y pendientes llevan `paymentMethodId` opcional; al confirmar un pendiente, sin
+  `paymentMethodId` queda el que vino en el correo y `0` lo quita
 - Plantillas: `GET/POST /expense-templates`, `DELETE /expense-templates/{id}`
 - Ingresos: `GET /incomes` (con `?startDate&endDate`), `POST /incomes`, `PUT /incomes/{id}`,
   `DELETE /incomes/{id}` (siempre en moneda local)
 - Analista IA: `POST /expense-analyst/chat` (se manda la conversación completa; `gpt-6.1-sol` por la
-  Responses API consulta gastos, hábitos, presupuestos e ingresos con herramientas y elige el período,
+  Responses API consulta gastos, hábitos, presupuestos, ingresos y medios de pago con herramientas y elige el período,
   hasta 24 meses). Cada pregunta lleva un `requestId`: el backend la analiza fuera del request
   (`ExpenseAnalystJobs`) y guarda la respuesta 1 hora; cada llamada espera hasta ~25 s y si no terminó
   responde `pending`, y la app vuelve a preguntar con el mismo id. Así, si el usuario sale de la app y

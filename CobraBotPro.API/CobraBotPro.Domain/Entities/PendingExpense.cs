@@ -35,6 +35,11 @@ public class PendingExpense : IHasUserId
 
     public ExpenseCategory? SuggestedCategory { get; set; }
 
+    /// <summary>La tarjeta o billetera con que se pagó, si el correo lo dice.</summary>
+    public int? PaymentMethodId { get; private set; }
+
+    public PaymentMethod? PaymentMethod { get; set; }
+
     /// <summary>
     /// Fragmento del correo original, para que el usuario pueda verificar de dónde salió el monto.
     /// </summary>
@@ -54,7 +59,8 @@ public class PendingExpense : IHasUserId
         Currency currency,
         int? suggestedCategoryId = null,
         string? detail = null,
-        PendingExpenseSource source = PendingExpenseSource.Email)
+        PendingExpenseSource source = PendingExpenseSource.Email,
+        PaymentMethod? paymentMethod = null)
         => new()
         {
             ExternalId = externalId,
@@ -63,6 +69,9 @@ public class PendingExpense : IHasUserId
             Date = date,
             Currency = currency,
             SuggestedCategoryId = suggestedCategoryId,
+            // Por navegación y no por id: puede ser un medio de pago recién creado en esta misma
+            // ingesta, que todavía no tiene id. EF completa la FK al guardar.
+            PaymentMethod = paymentMethod,
             Detail = detail,
             Source = source,
             Status = PendingExpenseStatus.Pending,

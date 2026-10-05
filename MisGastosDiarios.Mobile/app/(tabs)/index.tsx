@@ -2,10 +2,12 @@ import { CategoryIcon } from '@/features/expenses/components/CategoryIcon'
 import { ExpenseCard, CardPosition, formatDayLabel } from '@/features/expenses/components/ExpenseCard'
 import { ExpenseFormModal } from '@/features/expenses/components/ExpenseFormModal'
 import { PeriodNavigator } from '@/features/expenses/components/PeriodNavigator'
+import { PAYMENT_METHOD_ICONS } from '@/features/expenses/constants/paymentMethods'
 import { useDeleteExpense } from '@/features/expenses/hooks/useDeleteExpense'
 import { useExpenseCategories } from '@/features/expenses/hooks/useExpenseCategories'
 import { useExpenses } from '@/features/expenses/hooks/useExpenses'
 import { useExpenseSuperCategories } from '@/features/expenses/hooks/useExpenseSuperCategories'
+import { usePaymentMethods } from '@/features/expenses/hooks/usePaymentMethods'
 import { Expense } from '@/features/expenses/types'
 import { Period, getDateRange, toLocalIsoDate } from '@/features/expenses/utils/periodRange'
 import { useUserSettings } from '@/features/settings/hooks/useUserSettings'
@@ -170,6 +172,9 @@ export default function ExpensesScreen() {
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null)
   const [showCategoryDropdown, setShowCategoryDropdown] = useState(false)
   const [showDateDropdown, setShowDateDropdown] = useState(false)
+  const [selectedPaymentMethodIds, setSelectedPaymentMethodIds] = useState<number[]>([])
+  const [selectedNoPaymentMethod, setSelectedNoPaymentMethod] = useState(false)
+  const [showPaymentMethodDropdown, setShowPaymentMethodDropdown] = useState(false)
   const [summaryExpanded, setSummaryExpanded] = useState(false)
 
   function toggleId(ids: number[], id: number): number[] {
@@ -191,6 +196,7 @@ export default function ExpensesScreen() {
   const { localCurrency } = useUserSettings()
   const { categories, refetch: refetchCategories } = useExpenseCategories()
   const { superCategories, refetch: refetchSuperCategories } = useExpenseSuperCategories()
+  const paymentMethods = usePaymentMethods()
 
   const [startDate, endDate] = useMemo(() => {
     if (period === 'custom' && customStart && customEnd) return [customStart, customEnd]
@@ -210,7 +216,7 @@ export default function ExpensesScreen() {
     return categories.filter(c => !idsInSuperCats.has(c.id))
   }, [categories, superCategories])
 
-  const filteredData = useMemo(() => {
+  const categoryFilteredData = useMemo(() => {
     if (!useSuperCategories) {
       if (selectedCategoryIds.length > 0 || selectedNoCategory)
         return data.filter(e =>
@@ -235,6 +241,16 @@ export default function ExpensesScreen() {
       (selectedNoCategory && e.categoryId == null)
     )
   }, [data, useSuperCategories, selectedCategoryIds, selectedSuperCategoryIds, selectedOrphanCategoryIds, selectedNoCategory, superCategories])
+
+  const filteredData = useMemo(() => {
+    if (selectedPaymentMethodIds.length === 0 && !selectedNoPaymentMethod) return categoryFilteredData
+    return categoryFilteredData.filter(e =>
+      (e.paymentMethodId != null && selectedPaymentMethodIds.includes(e.paymentMethodId)) ||
+      (selectedNoPaymentMethod && e.paymentMethodId == null)
+    )
+  }, [categoryFilteredData, selectedPaymentMethodIds, selectedNoPaymentMethod])
+
+  const paymentMethodFilterCount = selectedPaymentMethodIds.length + (selectedNoPaymentMethod ? 1 : 0)
 
   const sections = useMemo(() => {
     if (sortBy === 'amount') {
@@ -398,6 +414,21 @@ export default function ExpensesScreen() {
                   {dateTriggerLabel}
                 </Text>
                 <Ionicons name="chevron-down" size={16} color={period !== 'month' ? '#4ade80' : '#9ca3af'} />
+              </TouchableOpacity>
+
+              {/* Solo el ícono: con tres filtros de ancho completo no entran las etiquetas. */}
+              <TouchableOpacity
+                style={[styles.paymentMethodTrigger, paymentMethodFilterCount > 0 && styles.dropdownTriggerActive]}
+                onPress={() => setShowPaymentMethodDropdown(true)}
+                activeOpacity={0.7}
+                accessibilityLabel="Filtrar por medio de pago"
+              >
+                <GradientIcon name="card-outline" size={16} />
+                {paymentMethodFilterCount > 0 && (
+                  <View style={styles.filterBadge}>
+                    <Text style={styles.filterBadgeText}>{paymentMethodFilterCount}</Text>
+                  </View>
+                )}
               </TouchableOpacity>
             </View>
 
@@ -657,6 +688,62 @@ export default function ExpensesScreen() {
         </Pressable>
       </Modal>
 
+      {/* Bottom sheet: filtro de medios de pago */}
+      <Modal
+        visible={showPaymentMethodDropdown}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setShowPaymentMethodDropdown(false)}
+      >
+        <Pressable style={styles.sheetBackdrop} onPress={() => setShowPaymentMethodDropdown(false)}>
+          <Pressable style={styles.sheet} onPress={e => e.stopPropagation()}>
+            <View style={styles.sheetHandle} />
+            <Text style={styles.sheetTitle}>Medios de pago</Text>
+
+            <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.categoryRow} showsVerticalScrollIndicator={false}>
+              <TouchableOpacity
+                style={[styles.categoryChip, selectedNoPaymentMethod && styles.categoryChipActive]}
+                onPress={() => setSelectedNoPaymentMethod(v => !v)}
+              >
+                <Ionicons name="help-circle-outline" size={18} color={selectedNoPaymentMethod ? '#4ade80' : '#9ca3af'} />
+                <Text style={[styles.categoryChipText, selectedNoPaymentMethod && styles.categoryChipTextActive]}>
+                  Sin medio de pago
+                </Text>
+              </TouchableOpacity>
+
+              {paymentMethods.map(m => {
+                const active = selectedPaymentMethodIds.includes(m.id)
+                return (
+                  <TouchableOpacity
+                    key={m.id}
+                    style={[styles.categoryChip, active && styles.categoryChipActive]}
+                    onPress={() => setSelectedPaymentMethodIds(ids => toggleId(ids, m.id))}
+                  >
+                    <Ionicons name={PAYMENT_METHOD_ICONS[m.type]} size={18} color={active ? '#4ade80' : '#9ca3af'} />
+                    <Text style={[styles.categoryChipText, active && styles.categoryChipTextActive]}>{m.name}</Text>
+                  </TouchableOpacity>
+                )
+              })}
+            </ScrollView>
+
+            <View style={styles.sheetFooter}>
+              <TouchableOpacity
+                style={styles.sheetSecondaryBtn}
+                onPress={() => {
+                  setSelectedPaymentMethodIds([])
+                  setSelectedNoPaymentMethod(false)
+                }}
+              >
+                <Text style={styles.sheetSecondaryText}>Limpiar</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.sheetPrimaryBtn} onPress={() => setShowPaymentMethodDropdown(false)}>
+                <Text style={styles.sheetPrimaryText}>Listo</Text>
+              </TouchableOpacity>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
       {/* Bottom sheet: filtro de fecha */}
       <Modal
         visible={showDateDropdown}
@@ -807,6 +894,27 @@ const styles = StyleSheet.create({
   dropdownTriggerActive: {
     borderColor: '#16a34a',
   },
+  paymentMethodTrigger: {
+    width: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#374151',
+  },
+  filterBadge: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    minWidth: 16,
+    height: 16,
+    paddingHorizontal: 4,
+    borderRadius: 8,
+    backgroundColor: '#16a34a',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  filterBadgeText: { color: '#ffffff', fontSize: 10, fontWeight: '700' },
   dropdownTriggerLabel: {
     color: '#e5e7eb',
     fontSize: 9,

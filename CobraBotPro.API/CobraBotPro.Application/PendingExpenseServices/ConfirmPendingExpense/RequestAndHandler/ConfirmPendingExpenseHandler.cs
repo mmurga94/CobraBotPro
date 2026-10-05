@@ -29,6 +29,12 @@ public class ConfirmPendingExpenseHandler(
             Description = request.Description ?? pending.Description,
             Date = request.Date ?? pending.Date,
             CategoryId = request.CategoryId ?? pending.SuggestedCategoryId,
+            PaymentMethodId = request.PaymentMethodId switch
+            {
+                null => pending.PaymentMethodId,
+                0 => null,
+                var id => id,
+            },
             Currency = pending.Currency.ToString(),
             Detail = request.Detail ?? pending.Detail,
             TagIds = request.TagIds,

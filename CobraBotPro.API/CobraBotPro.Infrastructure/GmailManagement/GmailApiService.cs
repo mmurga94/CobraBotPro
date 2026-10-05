@@ -17,7 +17,7 @@ internal class GmailApiService(IConfiguration configuration, ILogger<GmailApiSer
     // Remitentes reales de los correos de notificación. Solo se usa como plan B cuando el
     // historyId guardado quedó viejo para Gmail y hay que recuperar por listado.
     private const string DefaultBankSendersQuery =
-        "from:(notificacionesbcp.com.pe OR viabcp.com OR netinterbank.com.pe OR bbva.com.pe OR yape.pe) newer_than:7d";
+        "from:(notificacionesbcp.com.pe OR viabcp.com OR netinterbank.com.pe OR bbva.com.pe OR yape.pe OR dinersenlinea.pe) newer_than:7d";
 
     private readonly string pubSubTopic = configuration["Google:PubSubTopic"] is { } topic && !string.IsNullOrWhiteSpace(topic)
         ? topic
