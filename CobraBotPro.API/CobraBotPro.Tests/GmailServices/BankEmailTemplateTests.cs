@@ -389,6 +389,51 @@ public class BankEmailTemplateTests
     }
 
     [Fact]
+    public void Yape_FooterIsCutAlthoughTheSubjectContainsOneOfItsMarkers()
+    {
+        // El asunto contiene "Por tu seguridad, te notificaremos", que es marcador de pie. Si eso
+        // apagara el recorte, el "comercio" del texto legal le ganaría a "Nombre del Beneficiario"
+        // y la descripción sería el resto del párrafo: con más de 500 caracteres no entra en la
+        // columna y falla la ingesta entera. El pie es ilustrativo; lo que importa es ese "comercio".
+        var result = new YapeTemplate().TryParse(
+            "Por tu seguridad, te notificaremos por cada yapeo que realices",
+            """
+            *¡Hola, Nombre Ape*!*
+            *¡Acabas de yapear exitosamente!*
+            *Monto de yapeo**
+            S/ 28.00
+            Yapero Nombre Ape* Tu número de celular XXXXXXXXX000 Fecha y Hora de la operación 16 agosto 2026 - 11:42 p. m. Celular del Beneficiario XXXXXXXXX000 Nombre del Beneficiario Ana Tor* Nº de operación 30568019
+            ¿No reconoces esta operación? Comunícate de inmediato al (01) 311-9898. Ahora puedes yapear en cualquier comercio que tenga el QR de Yape, pagar tus servicios de luz, agua, teléfono e internet, recargar tu celular, comprar entradas para conciertos y partidos, pedir un crédito al toque y enviar dinero a tus contactos de otros bancos y billeteras, todo sin efectivo, sin comisiones y en segundos. Yape es un servicio del Banco de Crédito del Perú, entidad supervisada por la Superintendencia de Banca, Seguros y AFP, y los yapeos están sujetos a los límites vigentes y a los términos y condiciones publicados en yape.com.pe y en la app.
+            """,
+            "PEN", Received);
+
+        result.Should().NotBeNull();
+        result!.IsExpense.Should().BeTrue();
+        result.Amount.Should().Be(28.00m);
+        result.Description.Should().Be("Ana Tor");
+    }
+
+    [Fact]
+    public void Yape_CounterpartyReadInTheMiddleOfAParagraph_FallsBackToTheLlm()
+    {
+        // Un texto que la plantilla no conoce (sin marcador de pie) trae "comercio" en medio de una
+        // línea larga. Lo que sigue no es un nombre: mejor que el correo lo lea el LLM que guardar
+        // el párrafo como descripción.
+        var result = new YapeTemplate().TryParse(
+            "Yapeo realizado",
+            """
+            *¡Acabas de yapear exitosamente!*
+            *Monto de yapeo**
+            S/ 28.00
+            Nombre del Beneficiario Ana Tor* Nº de operación 30568019
+            ¡Nuevo! Ahora puedes yapear en cualquier comercio que tenga el QR de Yape, pagar tus servicios favoritos y recargar tu celular sin efectivo, sin comisiones y en segundos.
+            """,
+            "PEN", Received);
+
+        result.Should().BeNull();
+    }
+
+    [Fact]
     public void DinersClub_Purchase_ReadsMerchantAndAmountFromASentence()
     {
         // Sin pares etiqueta/valor: todo viene en una frase. El salto de línea después del
