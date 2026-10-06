@@ -83,18 +83,32 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:#000614;font-fam
 .opt .oic{width:150px;height:150px;border-radius:40px;flex:none;display:flex;align-items:center;justify-content:center;font-size:80px;background:#a78bfa1a;border:2px solid #a78bfa66}
 .opt strong{display:block;font-size:54px;color:#fff;margin-bottom:10px}.opt span{font-size:34px;color:#c4b5fd;line-height:1.35}
 .step{font-size:34px;font-weight:700;color:#c4b5fd;padding:14px 32px;border-radius:999px;border:2px solid #a78bfa66;background:#a78bfa1a;margin-bottom:-30px}
+@font-face{font-family:Caveat;src:url(caveat.woff2) format('woff2');font-weight:400 700}
+.note{position:relative;width:860px;margin-top:60px;background:#fef9c3;border-radius:26px;padding:40px 60px 30px 120px;color:#1e3a8a;font-family:Caveat,cursive;font-weight:700;box-shadow:0 40px 100px rgba(0,0,0,.6);background-image:linear-gradient(90deg,transparent 88px,#f8717188 88px,#f8717188 92px,transparent 92px)}
+.note .ntitle{font-size:74px;color:#111827;margin-bottom:6px}
+.nl{display:flex;justify-content:space-between;font-size:64px;line-height:1.25;border-bottom:3px solid #93c5fd88;overflow:hidden;white-space:nowrap}
+.nl s{color:#6b7280;text-decoration-color:#dc2626;text-decoration-thickness:4px}
+.scrib{position:absolute;right:40px;bottom:30px;width:360px;height:110px}
 </style></head>
 <body><div id="stage">
 <div class="blob" id="bA" style="width:900px;height:700px;background:radial-gradient(circle,rgba(96,165,250,.30),transparent 65%)"></div>
 <div class="blob" id="bB" style="width:800px;height:800px;background:radial-gradient(circle,rgba(167,139,250,.26),transparent 65%)"></div>
 
 <!-- S1 hook -->
-<div class="scene center" id="s1">
-  <div class="receipt" id="r1" style="left:80px;top:200px"><b>CAFÉ 24H</b><div class="r"><span>Latte</span><span>12.00</span></div><div class="r"><span>Croissant</span><span>8.50</span></div><div class="t"><span>TOTAL</span><span>S/20.50</span></div></div>
-  <div class="receipt" id="r2" style="right:90px;top:310px"><b>DELIVERY</b><div class="r"><span>Pizza</span><span>45.90</span></div><div class="t"><span>TOTAL</span><span>S/45.90</span></div></div>
-  <div class="receipt" id="r3" style="left:170px;top:620px"><b>TAXI APP</b><div class="r"><span>Viaje</span><span>18.40</span></div><div class="t"><span>TOTAL</span><span>S/18.40</span></div></div>
-  <div class="receipt" id="r4" style="right:140px;top:760px"><b>SUPERMERCADO</b><div class="r"><span>Varios</span><span>132.70</span></div><div class="t"><span>TOTAL</span><span>S/132.70</span></div></div>
-  <div class="cap" style="top:1180px"><div class="h1" id="hook">Anotar gastos<br>es un fastidio.</div></div>
+<div class="scene" id="s1" style="justify-content:flex-start;padding-top:260px">
+  <div class="h1" id="hookA" style="font-size:110px">Anotar gastos…</div>
+  <div class="note" id="note">
+    <div class="ntitle">Gastos de octubre ✏️</div>
+    <div class="nl" id="l0"><span>Taxi</span><span>18.40</span></div>
+    <div class="nl" id="l1"><span>Café</span><span>12.00</span></div>
+    <div class="nl" id="l2"><span>Súper</span><span>132.70</span></div>
+    <div class="nl" id="l3"><span>Almuerzo</span><span><s>15</s> <s>18</s> ¿20?</span></div>
+    <div class="nl" id="l4"><span>Delivery</span><span>45.90</span></div>
+    <div class="nl" id="l5"><span>Uber</span><span style="color:#dc2626">¿¿??</span></div>
+    <div class="nl" id="l6" style="color:#dc2626"><span>¿Y el miércoles qué compré?</span></div>
+    <div class="nl" id="l7" style="color:#dc2626;border:none"><span>TOTAL:</span><span>??? 🤯</span></div>
+  </div>
+  <div class="h1" id="hookB" style="font-size:110px;margin-top:70px">es un <span style="color:#f87171">fastidio.</span> 😩</div>
 </div>
 
 <!-- S2 brand -->
@@ -161,7 +175,7 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:#000614;font-fam
 <!-- S4 gmail push -->
 <div class="scene top" id="s4" style="padding-top:80px">
   <div class="step" id="st4">Opción 2 · Correo del banco</div>
-  <div class="h2" id="t4">Tus consumos del banco <span class="grad">llegan solos</span></div>
+  <div class="h2" id="t4">Tus consumos del banco<br><span class="grad">se registran solos</span></div>
   <div class="phone" id="p4"><div class="scr"><div class="lock">
     <div class="clock">13:24</div><div class="date">lunes, 5 de octubre</div>
     <div class="notif" id="n1"><img src="logo.png"><div style="flex:1"><div class="app"><span>CERDITO</span><span>ahora</span></div><b>Nuevo consumo</b><p>S/ 23.40 en Uber. Categoría automática: Transporte.</p></div></div>
@@ -279,17 +293,13 @@ const money=n=>Math.round(n).toLocaleString('en-US');
 
 // timeline
 const T={s1:[0,3.4],s2:[3.4,6.2],s3:[6.2,12.4],s4:[12.4,16.8],s5:[16.8,22.2],s6:[22.2,27.0],s7:[27.0,31.0],s8:[31.0,33.6],s9:[33.6,37.5]};
-window.DURATION=40;
+window.DURATION=41;
 
 const renderBase=function(t){
   $('bA').style.left=(-200+Math.sin(t*.35)*200)+'px';$('bA').style.top=(-100+Math.cos(t*.25)*250)+'px';
   $('bB').style.left=(400+Math.cos(t*.3)*180)+'px';$('bB').style.top=(900+Math.sin(t*.28)*300)+'px';
 
-  if(scene('s1',t,...T.s1,.3)){
-    ['r1','r2','r3','r4'].forEach((k,i)=>{const a=.1+i*.3,p=prog(t,a,a+.5),el=$(k);
-      el.style.opacity=eo(p);el.style.transform=`translateY(${(1-back(p))*-500}px) rotate(${[-8,6,-4,9][i]+Math.sin(t*1.5+i)*2}deg)`});
-    pop($('hook'),t,1.4,.5,80);
-  }
+  if(scene('s1',t,...T.s1,.3)){}
   if(scene('s2',t,...T.s2)){
     const p=prog(t,3.5,4.2);$('icon2').style.transform=`scale(${back(p)}) rotate(${(1-eo(p))*-25}deg) translateY(${Math.sin(t*3)*8}px)`;
     pop($('name2'),t,3.9);pop($('tag2'),t,4.4);
@@ -343,10 +353,21 @@ const renderBase=function(t){
   }
 };
 window.render=function(t){
-  // new 3s "two options" scene inserted at 6.2; everything after shifts by 3s
-  const o=scene('s2b',t,6.2,9.2);
-  if(o){pop($('o0'),t,6.3);pop($('o1'),t,6.7,.45,0,`translateX(${(1-eo(prog(t,6.7,7.15)))*-300}px)`);pop($('o2'),t,7.3,.45,0,`translateX(${(1-eo(prog(t,7.3,7.75)))*300}px)`)}
-  renderBase(t<6.2?t:t<9.2?6.2:t-3);
+  // hook 0-4.4 drawn here; base timeline shifted +1s, then the 3s "two options" scene at 7.2
+  const h=scene('s1',t,0,4.4,.3);
+  if(h){
+    pop($('hookA'),t,.1,.45,60);
+    const n=prog(t,.3,.8);$('note').style.opacity=eo(n);
+    const shake=t>2.9&&t<3.6?Math.sin(t*60)*8*(1-prog(t,2.9,3.6)):0;
+    $('note').style.transform=`translateY(${(1-eo(n))*150}px) rotate(${-2+(1-eo(n))*-6}deg) translateX(${shake}px)`;
+    for(let i=0;i<8;i++){const a=.7+i*.27,el=$('l'+i),p=prog(t,a,a+.25);el.style.clipPath=`inset(0 ${(1-p)*100}% 0 0)`}
+    
+    pop($('hookB'),t,3.0,.45,80);
+  }
+  const o=scene('s2b',t,7.2,10.2);
+  if(o){pop($('o0'),t,7.3);pop($('o1'),t,7.7,.45,0,`translateX(${(1-eo(prog(t,7.7,8.15)))*-300}px)`);pop($('o2'),t,8.3,.45,0,`translateX(${(1-eo(prog(t,8.3,8.75)))*300}px)`)}
+  renderBase(t<4.4?0:t<7.2?t-1:t<10.2?6.2:t-4);
+  $('s1').style.opacity=h;$('s1').style.display=h>0?'flex':'none';
   $('bA').style.left=(-200+Math.sin(t*.35)*200)+'px';$('bA').style.top=(-100+Math.cos(t*.25)*250)+'px';
   $('bB').style.left=(400+Math.cos(t*.3)*180)+'px';$('bB').style.top=(900+Math.sin(t*.28)*300)+'px';
 };

@@ -1,5 +1,5 @@
 import math, random, struct, wave
-SR, DUR, BPM = 44100, 40.0, 104
+SR, DUR, BPM = 44100, 41.0, 104
 N = int(SR * DUR)
 L = [0.0] * N
 beat = 60 / BPM
@@ -35,7 +35,7 @@ while t < DUR:
 # drums: start full groove after the hook (4s)
 for i in range(int(DUR / beat)):
     bt = i * beat
-    if bt >= 3.4:
+    if bt >= 4.4:
         add(bt, lambda x: math.sin(2*math.pi*(50 + 120*math.exp(-x*30))*x) * math.exp(-x*9), .3, .5)  # kick
         add(bt + beat/2, lambda x: random.uniform(-1, 1) * math.exp(-x*60), .06, .08)  # hat
         if i % 2 == 1:
@@ -47,15 +47,18 @@ def pop(t, f=880):
 def chime(t):
     for d, f in ((0, 1046.5), (.09, 1568), (.18, 2093)):
         add(t + d, lambda x, f=f: math.sin(2*math.pi*f*x) * math.exp(-x*6), .8, .13)
-for t in (.1, .4, .7, 1.0): pop(t, 600)
-pop(6.7, 700); pop(7.3, 900)
-D = 3.0  # everything after the 'two options' scene shifts by 3s
+# pencil scratches for each handwritten line, then a 'thud' when the note shakes
+for i in range(8):
+    add(.7+i*.27, lambda x: random.uniform(-1,1)*math.exp(-x*9)*(.6+.4*math.sin(x*180)), .22, .12)
+add(2.9, lambda x: math.sin(2*math.pi*(70+60*math.exp(-x*20))*x)*math.exp(-x*7), .5, .6)
+pop(7.7, 700); pop(8.3, 900)
+D = 4.0  # base timeline shift (+1s longer hook, +3s 'two options' scene)
 add(8.5+D, lambda x: random.uniform(-1,1)*math.exp(-x*25), .25, .3)
 for t in (8.8, 12.6, 17.0, 22.4, 27.2): pop(t+D, 500)
 add(10.7+D, lambda x: random.uniform(-1,1)*math.exp(-x*12)*math.sin(x*40), .35, .25)
 pop(13.6+D, 1100); pop(14.6+D, 1100); pop(20.6+D, 800); pop(23.1+D, 900)
 for i in range(5): pop(31.2+D+i*.18, 900+i*120)
-chime(3.6); chime(11.0+D); chime(29.4+D); chime(34.4+D)
+chime(4.6); chime(11.0+D); chime(29.4+D); chime(34.4+D)
 # fade in/out + normalize
 peak = max(abs(v) for v in L) or 1
 out = bytearray()
