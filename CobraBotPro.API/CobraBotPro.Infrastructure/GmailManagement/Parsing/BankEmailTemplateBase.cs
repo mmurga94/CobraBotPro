@@ -49,6 +49,12 @@ internal abstract partial class BankEmailTemplateBase : IBankEmailTemplate
         "entre mis cuentas", "pago a tu tarjeta",
     ];
 
+    /// <summary>
+    /// Un comercio o una persona son unas pocas palabras. Un valor más largo no es un nombre: es la
+    /// etiqueta leída en medio de un párrafo.
+    /// </summary>
+    private const int MaxCounterpartyLength = 100;
+
     /// <summary>A quién se le pagó. Sin esto no hay gasto que registrar.</summary>
     private static readonly string[] CounterpartyLabels =
     [
@@ -117,7 +123,7 @@ internal abstract partial class BankEmailTemplateBase : IBankEmailTemplate
     {
         // La lectura recorre el texto por '\n'. EmailBodyExtractor ya normaliza los saltos de línea, pero la
         // plantilla no depende de eso (p. ej. los tests en un checkout de Windows traen CRLF).
-        var text = StripFooter($"{subject}\n{body}".ReplaceLineEndings("\n"));
+        var text = $"{subject}\n{StripFooter(body)}".ReplaceLineEndings("\n");
         var search = ToSearchable(text);
 
         if (ContainsAny(search, NonExpenseMarkers))
@@ -136,6 +142,10 @@ internal abstract partial class BankEmailTemplateBase : IBankEmailTemplate
                 ? null
                 : NotAnExpense(receivedAt, localCurrency);
         }
+
+        // La etiqueta apareció en un texto que no se recortó (un pie o una promoción nuevos) y el valor
+        // se comió el resto de la línea. La plantilla no entiende este correo: que lo resuelva el LLM.
+        if (counterparty.Length > MaxCounterpartyLength) return null;
 
         var amount = FindAmount(text, search);
         if (amount is null) return null;
@@ -188,16 +198,21 @@ internal abstract partial class BankEmailTemplateBase : IBankEmailTemplate
     private static bool ContainsAny(string search, string[] markers)
         => markers.Any(m => search.Contains(m, StringComparison.Ordinal));
 
-    private static string StripFooter(string text)
+    /// <summary>
+    /// El pie se busca solo en el cuerpo. El asunto de Yape ("Por tu seguridad, te notificaremos por
+    /// cada yapeo que realices") contiene un marcador: si se buscara también ahí, el pie "empezaría" en
+    /// la posición 0, no se recortaría nada y las etiquetas se leerían también en el texto legal.
+    /// </summary>
+    private static string StripFooter(string body)
     {
-        var search = ToSearchable(text);
+        var search = ToSearchable(body);
         var cut = FooterMarkers
             .Select(m => search.IndexOf(m, StringComparison.Ordinal))
             .Where(i => i >= 0)
-            .DefaultIfEmpty(-1)
+            .DefaultIfEmpty(body.Length)
             .Min();
 
-        return cut > 0 ? text[..cut] : text;
+        return body[..cut];
     }
 
     /// <summary>
