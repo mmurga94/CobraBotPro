@@ -34,6 +34,12 @@ public class BankEmailIngestor(
     private const string ReviewCategory = "pendingReview";               // Descartar · Guardar · Editar
     private const string UncategorizedCategory = "pendingUncategorized"; // Descartar · Asignar categoría
 
+    // Lo que viene del correo tiene que entrar en las columnas: si no, SaveChanges falla y la fuente
+    // reintenta el mismo correo sin fin (Gmail lo vuelve a listar; el reenvío lo vuelve a entregar).
+    // El detalle usa el largo de Expense.Detail, menor que el del pendiente: es adonde va al confirmarlo.
+    private const int MaxDescriptionLength = 500;
+    private const int MaxDetailLength = 200;
+
     /// <summary>
     /// Parsea los correos y agrega al unit of work un pendiente por cada consumo. No guarda: la fuente
     /// persiste lo suyo en la misma transacción (p. ej. el historyId de Gmail) y después llama a
@@ -79,12 +85,12 @@ public class BankEmailIngestor(
 
             var pending = PendingExpense.Create(
                 externalId: message.Id,
-                description: parsed.Description,
+                description: Truncate(parsed.Description, MaxDescriptionLength),
                 amount: parsed.Amount,
                 date: DateTime.SpecifyKind(parsed.Date, DateTimeKind.Utc),
                 currency: currency,
                 suggestedCategoryId: suggested?.CategoryId,
-                detail: BuildDetail(parsed.Bank, message.Subject),
+                detail: Truncate(BuildDetail(parsed.Bank, message.Subject), MaxDetailLength),
                 paymentMethod: paymentMethod);
 
             await pendingExpenseRepository.CreateAsync(pending);
@@ -195,6 +201,13 @@ public class BankEmailIngestor(
 
     private static string BuildDetail(string? bank, string subject)
         => string.IsNullOrWhiteSpace(bank) ? subject : $"{bank} · {subject}";
+
+    // Sin partir un emoji al medio: medio par sustituto no se puede guardar.
+    private static string Truncate(string value, int maxLength)
+    {
+        if (value.Length <= maxLength) return value;
+        return value[..(char.IsHighSurrogate(value[maxLength - 1]) ? maxLength - 1 : maxLength)];
+    }
 
     private static string CurrencySymbol(Currency currency) => currency switch
     {
