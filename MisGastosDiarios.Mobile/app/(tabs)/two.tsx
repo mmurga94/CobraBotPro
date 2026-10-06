@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react'
+import React, { useCallback, useState } from 'react'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
@@ -9,9 +9,7 @@ import { SegmentedControl } from '@/features/analysis/components/Choices'
 import { HabitsView } from '@/features/analysis/components/HabitsView'
 import { SummaryView } from '@/features/analysis/components/SummaryView'
 import { TrendsView } from '@/features/analysis/components/TrendsView'
-import { useExpenseHistory } from '@/features/analysis/hooks/useExpenseHistory'
-import { toAnalysisExpenses } from '@/features/analysis/utils/analytics'
-import { toLocalIsoDate } from '@/features/expenses/utils/periodRange'
+import { useExpenseAnalysis } from '@/features/analysis/hooks/useExpenseAnalysis'
 import { useUserSettings } from '@/features/settings/hooks/useUserSettings'
 
 type AnalysisView = 'summary' | 'trends' | 'habits'
@@ -21,18 +19,12 @@ export default function AnalyzeScreen() {
   const router = useRouter()
   const [view, setView] = useState<AnalysisView>('summary')
   const { localCurrency } = useUserSettings()
-  const history = useExpenseHistory()
+  // Tendencias, hábitos e insights, ya calculados en el backend.
+  const analysis = useExpenseAnalysis()
 
-  // La historia (13 meses) se revalida al volver al tab, como el resto de las pantallas: editar o
-  // borrar un gasto en Gastos no avisa a nadie.
-  useFocusEffect(useCallback(() => { history.refetch() }, [history.refetch]))
-
-  const today = toLocalIsoDate(new Date())
-  const analysis = useMemo(() => toAnalysisExpenses(history.data, localCurrency), [history.data, localCurrency])
-  const summaryHistory = useMemo(
-    () => ({ items: analysis.items, from: history.from, loaded: history.loaded }),
-    [analysis, history.from, history.loaded],
-  )
+  // Se revalida al volver al tab, como el resto de las pantallas: editar o borrar un gasto en Gastos
+  // no avisa a nadie.
+  useFocusEffect(useCallback(() => { analysis.refetch() }, [analysis.refetch]))
 
   const openCategory = useCallback(
     (key: string) => router.push({ pathname: '/category-analysis', params: { key } }),
@@ -81,34 +73,20 @@ export default function AnalyzeScreen() {
           {view === 'summary' && (
             <SummaryView
               localCurrency={localCurrency}
-              today={today}
-              history={summaryHistory}
+              insights={analysis.data?.insights ?? []}
               onOpenCategory={openCategory}
               onOpenHabits={() => setView('habits')}
             />
           )}
           {view === 'trends' && (
-            <TrendsView
-              localCurrency={localCurrency}
-              today={today}
-              items={analysis.items}
-              unknownCount={analysis.unknownCount}
-              loaded={history.loaded}
-              onOpenCategory={openCategory}
-            />
+            <TrendsView localCurrency={localCurrency} analysis={analysis.data} onOpenCategory={openCategory} />
           )}
           {view === 'habits' && (
-            <HabitsView
-              localCurrency={localCurrency}
-              today={today}
-              items={analysis.items}
-              loaded={history.loaded}
-              onOpenCategory={openCategory}
-            />
+            <HabitsView localCurrency={localCurrency} analysis={analysis.data} onOpenCategory={openCategory} />
           )}
 
-          {!history.loaded && history.error && view !== 'summary' && (
-            <Text style={styles.errorText}>{history.error}</Text>
+          {!analysis.data && analysis.error && view !== 'summary' && (
+            <Text style={styles.errorText}>{analysis.error}</Text>
           )}
         </ScrollView>
       </View>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -7,22 +7,17 @@ import { CategoryIcon } from '@/features/expenses/components/CategoryIcon'
 import { cardStyles, GlassCard, HighlightCard, SectionTitle } from './AnalysisCards'
 import { ChipGroup } from './Choices'
 import { FrequencyDots, HeatLegend, SpendingHeatmap, WeekdayChart } from './HabitCharts'
-import {
-  AnalysisExpense, HeatCell, MIN_DAYS_FOR_FREQUENCY, WEEKDAY_NAMES, addMonths, categoryFrequencies, dailyHeatmap,
-  daysBetween, fixedPayments, halfMonthSplit, inRange, largeExpenseThreshold, monthEnd, monthRange, monthStart,
-  monthlyTotals, repeatedExpenses, shortDate, weekStats, weekdayOf, withoutLarge,
-} from '../utils/analytics'
+import { ExpenseAnalysis, HabitsPeriod, HeatCell } from '../types'
 import { compactMoney, money } from '../utils/format'
-
-type HabitRange = 'month' | 'lastMonth' | '3m' | '6m'
+import { shortDate, WEEKDAY_NAMES, weekdayOf } from '../utils/labels'
 
 const VISIBLE_FREQUENCIES = 8
+// Con menos días no se puede decir cada cuánto (el backend no manda la etiqueta).
+const MIN_DAYS_FOR_FREQUENCY = 7
 
 type Props = {
   localCurrency: string
-  today: string
-  items: AnalysisExpense[]
-  loaded: boolean
+  analysis: ExpenseAnalysis | null
   onOpenCategory: (key: string) => void
 }
 
@@ -30,39 +25,11 @@ type Props = {
  * Hábitos de gasto: entre semana contra fin de semana, día de la semana, calendario, cada cuánto se
  * gasta en cada categoría, quincenas y lo que se repite. Los rangos de meses son meses completos.
  */
-export function HabitsView({ localCurrency, today, items, loaded, onOpenCategory }: Props) {
-  const [range, setRange] = useState<HabitRange>('3m')
+export function HabitsView({ localCurrency, analysis, onOpenCategory }: Props) {
+  const [range, setRange] = useState<HabitsPeriod>('ThreeMonths')
   const [picked, setPicked] = useState<HeatCell | null>(null)
 
-  const currentMonth = today.slice(0, 7)
-  const lastMonth = addMonths(currentMonth, -1)
-  const firstDate = useMemo(() => items.reduce((min, e) => (e.date < min ? e.date : min), today), [items, today])
-
-  const span = useMemo(() => {
-    const months = range === 'month' ? [] : range === 'lastMonth' ? [lastMonth] : monthRange(lastMonth, range === '3m' ? 3 : 6)
-    let from = range === 'month' ? monthStart(currentMonth) : monthStart(months[0])
-    const to = range === 'month' ? today : monthEnd(lastMonth)
-    // Antes del primer gasto registrado no hay datos: contar esos días bajaría todos los promedios.
-    if (from < firstDate) from = firstDate
-    return { from, to, months, days: from <= to ? daysBetween(from, to) : 0 }
-  }, [range, currentMonth, lastMonth, today, firstDate])
-
-  const threshold = useMemo(() => largeExpenseThreshold(monthlyTotals(items, monthRange(lastMonth, 6))), [items, lastMonth])
-  const inWindow = useMemo(() => (span.days > 0 ? inRange(items, span.from, span.to) : []), [items, span])
-  const { kept, large } = useMemo(() => withoutLarge(inWindow, threshold), [inWindow, threshold])
-  const week = useMemo(() => weekStats(kept, span.from, span.to), [kept, span])
-  const heat = useMemo(() => dailyHeatmap(inWindow, span.from, span.to), [inWindow, span])
-  const frequencies = useMemo(() => categoryFrequencies(inWindow, span.from, span.to), [inWindow, span])
-  const split = useMemo(() => (span.months.length > 0 ? halfMonthSplit(kept, span.months) : null), [kept, span])
-  // Los pagos fijos van aparte (siempre de los últimos 3 meses): en "lo que más se repite" quedarían
-  // al fondo, porque se repiten una sola vez por mes.
-  const fixed = useMemo(() => fixedPayments(items, lastMonth), [items, lastMonth])
-  const repeated = useMemo(() => {
-    const fixedNames = new Set(fixed.map(g => g.description.toLowerCase()))
-    return repeatedExpenses(inWindow, 10).filter(r => !fixedNames.has(r.description.toLowerCase())).slice(0, 5)
-  }, [inWindow, fixed])
-
-  if (!loaded) {
+  if (!analysis) {
     return (
       <View style={styles.centered}>
         <ActivityIndicator size="large" color="#a78bfa" />
@@ -74,10 +41,10 @@ export function HabitsView({ localCurrency, today, items, loaded, onOpenCategory
     <ChipGroup
       stretch
       options={[
-        { value: 'month', label: 'Este mes' },
-        { value: 'lastMonth', label: 'Mes pasado' },
-        { value: '3m', label: '3 meses' },
-        { value: '6m', label: '6 meses' },
+        { value: 'CurrentMonth' as const, label: 'Este mes' },
+        { value: 'LastMonth' as const, label: 'Mes pasado' },
+        { value: 'ThreeMonths' as const, label: '3 meses' },
+        { value: 'SixMonths' as const, label: '6 meses' },
       ]}
       value={range}
       onChange={r => {
@@ -87,7 +54,8 @@ export function HabitsView({ localCurrency, today, items, loaded, onOpenCategory
     />
   )
 
-  if (inWindow.length === 0) {
+  const habits = analysis.habits.find(h => h.period === range)
+  if (!habits || habits.expenseCount === 0) {
     return (
       <View style={styles.container}>
         {rangeChips}
@@ -99,17 +67,18 @@ export function HabitsView({ localCurrency, today, items, loaded, onOpenCategory
     )
   }
 
+  const { week, large, heatmap, halfMonth, repeated } = habits
+  const fixed = analysis.fixedPayments
   const ratio = week.weekdayAverage > 0 ? week.weekendAverage / week.weekdayAverage : null
   const maxAverage = Math.max(week.weekdayAverage, week.weekendAverage, 1)
   const priciestDay = week.perWeekday.reduce((best, d, i) => (d.average > week.perWeekday[best].average ? i : best), 0)
-  const largest = large.reduce<AnalysisExpense | null>((a, e) => (!a || e.amount > a.amount ? e : a), null)
-  const visibleFrequencies = frequencies.slice(0, VISIBLE_FREQUENCIES)
+  const visibleFrequencies = habits.frequencies.slice(0, VISIBLE_FREQUENCIES)
 
   return (
     <View style={styles.container}>
       {rangeChips}
       <Text style={[cardStyles.note, styles.caption]}>
-        {shortDate(span.from)} – {shortDate(span.to)} · {span.days} {span.days === 1 ? 'día' : 'días'}
+        {shortDate(habits.from)} – {shortDate(habits.to)} · {habits.days} {habits.days === 1 ? 'día' : 'días'}
       </Text>
 
       {(week.weekdayAverage > 0 || week.weekendAverage > 0) && (
@@ -154,10 +123,10 @@ export function HabitsView({ localCurrency, today, items, loaded, onOpenCategory
               </View>
             </View>
           </View>
-          {largest && threshold != null && (
+          {large && (
             <Text style={styles.weekNote}>
-              Sin contar {large.length === 1 ? 'un gasto grande y aislado' : `${large.length} gastos grandes y aislados`} (más
-              de {money(threshold, localCurrency)}, como {largest.description}), que mueven el promedio del día en que caen.
+              Sin contar {large.count === 1 ? 'un gasto grande y aislado' : `${large.count} gastos grandes y aislados`} (desde{' '}
+              {money(large.threshold, localCurrency)}, como {large.largest}), que mueven el promedio del día en que caen.
             </Text>
           )}
         </HighlightCard>
@@ -186,14 +155,14 @@ export function HabitsView({ localCurrency, today, items, loaded, onOpenCategory
                 : 'Toca un día para ver cuánto gastaste'}
             </Text>
           </View>
-          {heat.noSpendDays > 0 && (
+          {heatmap.noSpendDays > 0 && (
             <View style={styles.noSpendBadge}>
-              <Text style={styles.noSpendText}>{heat.noSpendDays} {heat.noSpendDays === 1 ? 'día' : 'días'} sin gastos</Text>
+              <Text style={styles.noSpendText}>{heatmap.noSpendDays} {heatmap.noSpendDays === 1 ? 'día' : 'días'} sin gastos</Text>
             </View>
           )}
         </View>
         <View style={styles.chartSpacing}>
-          <SpendingHeatmap weeks={heat.weeks} selected={picked?.date ?? null} onSelect={setPicked} />
+          <SpendingHeatmap weeks={heatmap.weeks} selected={picked?.date ?? null} onSelect={setPicked} />
         </View>
         <View style={styles.heatFooter}>
           <HeatLegend />
@@ -232,27 +201,27 @@ export function HabitsView({ localCurrency, today, items, loaded, onOpenCategory
           )
         })}
       </GlassCard>
-      {span.days < MIN_DAYS_FOR_FREQUENCY && (
+      {habits.days < MIN_DAYS_FOR_FREQUENCY && (
         <Text style={[cardStyles.note, styles.caption]}>Con menos de una semana todavía no se puede decir cada cuánto.</Text>
       )}
 
-      {split && (
+      {halfMonth && (
         <GlassCard style={styles.paddedCard}>
           <Text style={styles.cardTitle}>Quincenas</Text>
           <Text style={cardStyles.label}>
-            {split.firstShare >= 0.5
-              ? `El ${Math.round(split.firstShare * 100)}% de tu gasto del mes cae del 1 al 15`
-              : `El ${Math.round((1 - split.firstShare) * 100)}% de tu gasto del mes cae del 16 a fin de mes`}
+            {halfMonth.firstShare >= 0.5
+              ? `El ${Math.round(halfMonth.firstShare * 100)}% de tu gasto del mes cae del 1 al 15`
+              : `El ${Math.round((1 - halfMonth.firstShare) * 100)}% de tu gasto del mes cae del 16 a fin de mes`}
           </Text>
           <View style={styles.halfBar}>
-            <LinearGradient colors={['#60a5fa', '#818cf8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flex: split.firstShare }} />
-            <View style={{ flex: 1 - split.firstShare, backgroundColor: 'rgba(167,139,250,0.45)' }} />
+            <LinearGradient colors={['#60a5fa', '#818cf8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flex: halfMonth.firstShare }} />
+            <View style={{ flex: 1 - halfMonth.firstShare, backgroundColor: 'rgba(167,139,250,0.45)' }} />
           </View>
           <View style={styles.halfLabels}>
-            <Text style={styles.splitLabel}>1–15 · <Text style={styles.splitValue}>{money(split.first, localCurrency)} al mes</Text></Text>
-            <Text style={styles.splitLabel}>16–fin · <Text style={styles.splitValue}>{money(split.second, localCurrency)}</Text></Text>
+            <Text style={styles.splitLabel}>1–15 · <Text style={styles.splitValue}>{money(halfMonth.first, localCurrency)} al mes</Text></Text>
+            <Text style={styles.splitLabel}>16–fin · <Text style={styles.splitValue}>{money(halfMonth.second, localCurrency)}</Text></Text>
           </View>
-          {large.length > 0 && <Text style={cardStyles.note}>Sin los gastos grandes y aislados.</Text>}
+          {large && <Text style={cardStyles.note}>Sin los gastos grandes y aislados.</Text>}
         </GlassCard>
       )}
 

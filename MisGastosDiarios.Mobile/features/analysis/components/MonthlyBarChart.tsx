@@ -3,10 +3,19 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import Svg, { Defs, Line, LinearGradient as SvgLinearGradient, Path, Rect, Stop } from 'react-native-svg'
 import { DELTA_COLORS } from './DeltaBadge'
 import { percent, withAlpha } from '../utils/format'
-import { MonthBar } from '../utils/monthBars'
+
+export type ChartBar = {
+  label: string
+  /** null: el mes es anterior a los primeros registros (no es que no gastó). */
+  value: number | null
+  /** Contra el mes anterior; null si no hay con qué comparar. */
+  change: number | null
+  isCurrent?: boolean
+  accessibilityLabel: string
+}
 
 type Props = {
-  bars: MonthBar[]
+  bars: ChartBar[]
   /** Cierre estimado del mes en curso: se dibuja punteado arriba de su barra. */
   projected?: number | null
   average?: number | null

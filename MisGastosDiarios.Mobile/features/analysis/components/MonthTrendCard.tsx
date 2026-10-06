@@ -2,15 +2,16 @@ import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { cardStyles, GlassCard } from './AnalysisCards'
 import { DeltaBadge } from './DeltaBadge'
-import { MonthlyBarChart } from './MonthlyBarChart'
-import { addMonths, change, monthShort, paceVsPreviousMonth } from '../utils/analytics'
+import { ChartBar, MonthlyBarChart } from './MonthlyBarChart'
+import { MonthBar, Pace } from '../types'
 import { compactMoney, money, percent, withAlpha } from '../utils/format'
-import { buildMonthBars, defaultBarIndex, monthTitle } from '../utils/monthBars'
+import { monthShort, monthTitle } from '../utils/labels'
 
 type Props = {
-  chart: ReturnType<typeof buildMonthBars>
+  bars: MonthBar[]
+  average: number | null
   /** Ritmo del mes en curso contra el anterior al mismo día. */
-  pace: ReturnType<typeof paceVsPreviousMonth>
+  pace: Pace
   projection: number | null
   today: string
   localCurrency: string
@@ -19,22 +20,26 @@ type Props = {
   height?: number
 }
 
+/** Selección inicial: el último mes completo con datos (si no hay, el mes en curso). */
+function defaultIndex(bars: MonthBar[]): number {
+  const lastComplete = bars.length - 2
+  return lastComplete >= 0 && bars[lastComplete].total != null ? lastComplete : bars.length - 1
+}
+
 /**
  * Tarjeta del gasto mes a mes: arriba el mes elegido (cuánto, contra el anterior y contra el promedio,
- * o la proyección si es el mes en curso) y abajo las barras. Arranca en el último mes completo.
+ * o la proyección si es el mes en curso) y abajo las barras.
  */
-export function MonthTrendCard({ chart, pace, projection, today, localCurrency, color, height = 160 }: Props) {
+export function MonthTrendCard({ bars, average, pace, projection, today, localCurrency, color, height = 160 }: Props) {
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null)
 
-  const index = selectedMonth ? chart.months.indexOf(selectedMonth) : -1
-  const selectedIndex = index >= 0 && chart.bars[index].value != null ? index : defaultBarIndex(chart.bars)
-  const selected = chart.months[selectedIndex]
-  const bar = chart.bars[selectedIndex]
-  const value = bar.value ?? 0
-  const isCurrent = selected === today.slice(0, 7)
-  const vsAverage = !isCurrent && chart.average ? change(value, chart.average) : null
+  const index = selectedMonth ? bars.findIndex(b => b.month === selectedMonth) : -1
+  const selectedIndex = index >= 0 && bars[index].total != null ? index : defaultIndex(bars)
+  const bar = bars[selectedIndex]
+  const value = bar.total ?? 0
+  const vsAverage = !bar.isCurrent && average ? (value - average) / average : null
 
-  const note = isCurrent
+  const note = bar.isCurrent
     ? projection != null ? `Proyección al cierre ~${money(projection, localCurrency)}` : 'Mes en curso'
     : vsAverage === null
       ? ' '
@@ -42,15 +47,24 @@ export function MonthTrendCard({ chart, pace, projection, today, localCurrency, 
         ? 'Igual a tu promedio'
         : `${percent(vsAverage)} ${vsAverage > 0 ? 'sobre' : 'bajo'} tu promedio`
 
+  const chartBars: ChartBar[] = bars.map(b => ({
+    label: monthShort(b.month),
+    value: b.total,
+    change: b.change,
+    isCurrent: b.isCurrent,
+    accessibilityLabel: `${monthTitle(b.month, today)}: ${money(b.total ?? 0, localCurrency)}`,
+  }))
+  const previousMonth = selectedIndex > 0 ? bars[selectedIndex - 1].month : null
+
   return (
     <GlassCard style={styles.card}>
       <View style={styles.header}>
         <View style={styles.headerTexts}>
-          <Text style={cardStyles.label}>{monthTitle(selected, today)}{isCurrent ? ' · en curso' : ''}</Text>
+          <Text style={cardStyles.label}>{monthTitle(bar.month, today)}{bar.isCurrent ? ' · en curso' : ''}</Text>
           <Text style={styles.amount}>{money(value, localCurrency)}</Text>
           <Text style={cardStyles.note}>{note}</Text>
         </View>
-        {isCurrent ? (
+        {bar.isCurrent ? (
           <DeltaBadge
             size="md"
             change={pace.change}
@@ -58,16 +72,16 @@ export function MonthTrendCard({ chart, pace, projection, today, localCurrency, 
             suffix={pace.change !== null ? `vs ${monthShort(pace.previousMonth)} al día ${pace.day}` : undefined}
           />
         ) : (
-          <DeltaBadge size="md" change={bar.change} suffix={`vs ${monthShort(addMonths(selected, -1))}`} />
+          <DeltaBadge size="md" change={bar.change} suffix={previousMonth ? `vs ${monthShort(previousMonth)}` : undefined} />
         )}
       </View>
       <MonthlyBarChart
-        bars={chart.bars}
+        bars={chartBars}
         projected={projection}
-        average={chart.average}
-        averageLabel={chart.average != null ? `prom. ${compactMoney(chart.average, localCurrency)}` : undefined}
+        average={average}
+        averageLabel={average != null ? `prom. ${compactMoney(average, localCurrency)}` : undefined}
         selectedIndex={selectedIndex}
-        onSelect={i => setSelectedMonth(chart.months[i])}
+        onSelect={i => setSelectedMonth(bars[i].month)}
         color={color}
         height={height}
       />

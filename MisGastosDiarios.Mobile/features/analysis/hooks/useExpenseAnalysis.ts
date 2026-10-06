@@ -1,27 +1,19 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import { expensesApi } from '@/features/expenses/api/expensesApi'
 import { subscribeExpensesChanged } from '@/features/expenses/expensesStore'
-import { Expense } from '@/features/expenses/types'
-import { toLocalIsoDate } from '@/features/expenses/utils/periodRange'
 import { onClearPersistedCaches } from '@/lib/persistedCache'
+import { analysisApi } from '../api/analysisApi'
+import { ExpenseAnalysis } from '../types'
 
-/** Meses que trae el análisis: el mes en curso y los 12 anteriores (12 meses completos para comparar). */
-export const HISTORY_MONTHS = 13
-
-type HistoryState = {
-  data: Expense[]
-  /** Rango pedido (incluye el mes en curso entero, por las cuotas con fecha futura). */
-  from: string
-  to: string
-  loaded: boolean
+type AnalysisState = {
+  data: ExpenseAnalysis | null
   isLoading: boolean
   error: string | null
 }
 
-const initial: HistoryState = { data: [], from: '', to: '', loaded: false, isLoading: false, error: null }
+const initial: AnalysisState = { data: null, isLoading: false, error: null }
 
-// Caché en memoria compartida por el tab Analizar y el detalle de categoría: al ir y volver se ve al
-// instante y se revalida por detrás.
+// Caché en memoria del tab Analizar (tendencias, hábitos e insights, ya calculados en el backend): al
+// ir y volver se ve al instante y se revalida por detrás.
 let state = initial
 const listeners = new Set<() => void>()
 let inFlight = false
@@ -29,27 +21,19 @@ let refetchQueued = false
 // Sube al cerrar sesión: la respuesta de un fetch que salió antes es del usuario anterior.
 let generation = 0
 
-function setState(patch: Partial<HistoryState>) {
+function setState(patch: Partial<AnalysisState>) {
   state = { ...state, ...patch }
   listeners.forEach(listener => listener())
-}
-
-function historyRange(): [string, string] {
-  const now = new Date()
-  const from = new Date(now.getFullYear(), now.getMonth() - (HISTORY_MONTHS - 1), 1)
-  const to = new Date(now.getFullYear(), now.getMonth() + 1, 0)
-  return [toLocalIsoDate(from), toLocalIsoDate(to)]
 }
 
 function revalidate() {
   if (inFlight) return
   inFlight = true
   const requested = generation
-  const [from, to] = historyRange()
   setState({ isLoading: true, error: null })
-  expensesApi.getExpenses(from, to)
+  analysisApi.getAnalysis()
     .then(data => {
-      if (requested === generation) setState({ data, from, to, loaded: true })
+      if (requested === generation) setState({ data })
     })
     .catch(e => {
       if (requested === generation) setState({ error: e instanceof Error ? e.message : String(e) })
@@ -68,10 +52,10 @@ function revalidate() {
 // cambio, así que se encola otro. Si nadie abrió Analizar todavía, no hace falta traer nada.
 subscribeExpensesChanged(() => {
   if (inFlight) refetchQueued = true
-  else if (state.loaded) revalidate()
+  else if (state.data) revalidate()
 })
 
-// Al cerrar sesión: los gastos son de ese usuario.
+// Al cerrar sesión: los datos son de ese usuario.
 onClearPersistedCaches(() => {
   generation++
   refetchQueued = false
@@ -85,12 +69,12 @@ function subscribe(listener: () => void) {
   }
 }
 
-/** Gastos del mes en curso y los 12 anteriores, para tendencias, hábitos e insights. */
-export function useExpenseHistory() {
+/** Tendencias de 6 y 12 meses, hábitos de cada rango, insights y pagos fijos (GET /expense-analysis). */
+export function useExpenseAnalysis() {
   const snapshot = useSyncExternalStore(subscribe, () => state)
 
   useEffect(() => {
-    if (!state.loaded) revalidate()
+    if (!state.data) revalidate()
   }, [])
 
   return { ...snapshot, refetch: revalidate }

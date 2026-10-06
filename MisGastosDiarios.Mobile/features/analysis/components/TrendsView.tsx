@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { GradientIcon } from '@/components/GradientIcon'
@@ -8,49 +8,24 @@ import { ChipGroup } from './Choices'
 import { DeltaBadge } from './DeltaBadge'
 import { Sparkline } from './HabitCharts'
 import { MonthTrendCard } from './MonthTrendCard'
-import {
-  AnalysisExpense, addMonths, capitalize, categoryTrends, monthName, monthRange, monthShort, paceVsPreviousMonth,
-  projectMonthEnd,
-} from '../utils/analytics'
+import { ExpenseAnalysis } from '../types'
 import { money } from '../utils/format'
-import { buildMonthBars } from '../utils/monthBars'
+import { capitalize, monthName, monthShort } from '../utils/labels'
 
 const VISIBLE_CATEGORIES = 8
 
 type Props = {
   localCurrency: string
-  today: string
-  items: AnalysisExpense[]
-  unknownCount: number
-  loaded: boolean
+  analysis: ExpenseAnalysis | null
   onOpenCategory: (key: string) => void
 }
 
 /** Cómo viene el gasto mes a mes (6 o 12 meses) y cada categoría contra su promedio. */
-export function TrendsView({ localCurrency, today, items, unknownCount, loaded, onOpenCategory }: Props) {
+export function TrendsView({ localCurrency, analysis, onOpenCategory }: Props) {
   const [range, setRange] = useState<6 | 12>(6)
   const [showAll, setShowAll] = useState(false)
 
-  const currentMonth = today.slice(0, 7)
-  const lastMonth = addMonths(currentMonth, -1)
-  const firstMonth = useMemo(
-    () => items.reduce((min, e) => (e.monthKey < min ? e.monthKey : min), currentMonth),
-    [items, currentMonth],
-  )
-
-  const chart = useMemo(
-    () => buildMonthBars(items, today, range, firstMonth, localCurrency),
-    [items, today, range, firstMonth, localCurrency],
-  )
-  const projection = useMemo(() => projectMonthEnd(items, today), [items, today])
-  const pace = useMemo(() => paceVsPreviousMonth(items, today), [items, today])
-
-  const trends = useMemo(
-    () => categoryTrends(items, monthRange(currentMonth, range).filter(m => m >= firstMonth), currentMonth),
-    [items, currentMonth, range, firstMonth],
-  )
-
-  if (!loaded) {
+  if (!analysis) {
     return (
       <View style={styles.centered}>
         <ActivityIndicator size="large" color="#a78bfa" />
@@ -58,7 +33,8 @@ export function TrendsView({ localCurrency, today, items, unknownCount, loaded, 
     )
   }
 
-  if (items.length === 0) {
+  const trends = analysis.trends.find(t => t.months === range)
+  if (!trends || trends.bars.every(b => !b.total)) {
     return (
       <View style={styles.centered}>
         <Ionicons name="trending-up-outline" size={48} color="#374151" />
@@ -67,9 +43,8 @@ export function TrendsView({ localCurrency, today, items, unknownCount, loaded, 
     )
   }
 
-  const highest = chart.complete.length > 0 ? chart.complete.reduce((a, x) => (x.value > a.value ? x : a)) : null
-  const lowest = chart.complete.length > 0 ? chart.complete.reduce((a, x) => (x.value < a.value ? x : a)) : null
-  const visibleTrends = showAll ? trends : trends.slice(0, VISIBLE_CATEGORIES)
+  const lastComplete = trends.bars[trends.bars.length - 2]?.month
+  const visible = showAll ? trends.categories : trends.categories.slice(0, VISIBLE_CATEGORIES)
 
   return (
     <View style={styles.container}>
@@ -81,19 +56,23 @@ export function TrendsView({ localCurrency, today, items, unknownCount, loaded, 
 
       <HighlightCard>
         <Text style={cardStyles.label}>Promedio mensual · últimos {range} meses</Text>
-        {chart.average != null ? (
+        {trends.average != null ? (
           <>
-            <Text style={styles.bigAmount}>{money(chart.average, localCurrency)}</Text>
+            <Text style={styles.bigAmount}>{money(trends.average, localCurrency)}</Text>
             <Separator />
             <View style={styles.statsRow}>
-              <View style={styles.stat}>
-                <Text style={cardStyles.smallLabel}>Mes más alto</Text>
-                <Text style={styles.statValue}>{capitalize(monthShort(highest!.month))} · {money(highest!.value, localCurrency)}</Text>
-              </View>
-              <View style={styles.stat}>
-                <Text style={cardStyles.smallLabel}>Mes más bajo</Text>
-                <Text style={styles.statValue}>{capitalize(monthShort(lowest!.month))} · {money(lowest!.value, localCurrency)}</Text>
-              </View>
+              {trends.highest && (
+                <View style={styles.stat}>
+                  <Text style={cardStyles.smallLabel}>Mes más alto</Text>
+                  <Text style={styles.statValue}>{capitalize(monthShort(trends.highest.month))} · {money(trends.highest.total, localCurrency)}</Text>
+                </View>
+              )}
+              {trends.lowest && (
+                <View style={styles.stat}>
+                  <Text style={cardStyles.smallLabel}>Mes más bajo</Text>
+                  <Text style={styles.statValue}>{capitalize(monthShort(trends.lowest.month))} · {money(trends.lowest.total, localCurrency)}</Text>
+                </View>
+              )}
             </View>
           </>
         ) : (
@@ -102,17 +81,21 @@ export function TrendsView({ localCurrency, today, items, unknownCount, loaded, 
       </HighlightCard>
 
       <MonthTrendCard
-        chart={chart}
-        pace={pace}
-        projection={projection}
-        today={today}
+        bars={trends.bars}
+        average={trends.average}
+        pace={analysis.pace}
+        projection={analysis.projection}
+        today={analysis.today}
         localCurrency={localCurrency}
         height={170}
       />
 
-      <SectionTitle title="Por categoría" subtitle={`${capitalize(monthName(lastMonth))} contra su promedio`} />
+      <SectionTitle
+        title="Por categoría"
+        subtitle={lastComplete ? `${capitalize(monthName(lastComplete))} contra su promedio` : undefined}
+      />
       <GlassCard>
-        {visibleTrends.map((trend, i) => (
+        {visible.map((trend, i) => (
           <TouchableOpacity
             key={trend.key}
             style={[cardStyles.row, i > 0 && cardStyles.rowBorder]}
@@ -133,16 +116,16 @@ export function TrendsView({ localCurrency, today, items, unknownCount, loaded, 
             <GradientIcon name="chevron-forward" size={14} />
           </TouchableOpacity>
         ))}
-        {trends.length > VISIBLE_CATEGORIES && (
+        {trends.categories.length > VISIBLE_CATEGORIES && (
           <TouchableOpacity style={[styles.showAll, cardStyles.rowBorder]} onPress={() => setShowAll(v => !v)} activeOpacity={0.7}>
-            <Text style={styles.showAllText}>{showAll ? 'Ver menos' : `Ver todas (${trends.length})`}</Text>
+            <Text style={styles.showAllText}>{showAll ? 'Ver menos' : `Ver todas (${trends.categories.length})`}</Text>
           </TouchableOpacity>
         )}
       </GlassCard>
 
       <Text style={[cardStyles.note, styles.footer]}>
         El mes en curso no entra en los promedios. Toca una categoría para ver su historial y sus hábitos.
-        {unknownCount > 0 ? ` ${unknownCount} gasto(s) en otra moneda sin tipo de cambio no se cuentan.` : ''}
+        {analysis.unknownCount > 0 ? ` ${analysis.unknownCount} gasto(s) en otra moneda sin tipo de cambio no se cuentan.` : ''}
       </Text>
     </View>
   )

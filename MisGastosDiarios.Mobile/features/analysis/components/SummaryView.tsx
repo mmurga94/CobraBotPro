@@ -20,12 +20,10 @@ import { ChipGroup } from './Choices'
 import { DeltaBadge } from './DeltaBadge'
 import { DonutChart } from './DonutChart'
 import { InsightsCarousel } from './InsightsCarousel'
-import {
-  AnalysisExpense, NO_CATEGORY_COLOR, NO_CATEGORY_NAME, addMonths, average, buildInsights, capitalize, categoryKey,
-  change, comparisonRanges, daysInMonth, inRange, monthName, monthRange, monthShort, monthlyTotals, projectMonthEnd,
-  sum, totalsByKey,
-} from '../utils/analytics'
+import { useSpendingComparison } from '../hooks/useAnalysisRequest'
+import { GroupComparison, Insight } from '../types'
 import { money } from '../utils/format'
+import { capitalize, daysInMonth, monthName, monthShort } from '../utils/labels'
 
 function buildMarkedDates(start: string, end: string): Record<string, object> {
   if (!start) return {}
@@ -48,6 +46,8 @@ type GroupBy = 'category' | 'paymentMethod'
 // Por medio de pago todas las barras van de un mismo color: son nombres sin orden y la barra ya dice
 // cuánto. Un color por medio no agrega nada, y con más de tres se confunden entre sí.
 const PAYMENT_METHOD_COLOR = '#a78bfa'
+const NO_CATEGORY_NAME = 'Sin categoría'
+const NO_CATEGORY_COLOR = '#6b7280'
 
 /** Fila del reparto: una categoría, una super categoría (con sus categorías) o un medio de pago. */
 type Row = {
@@ -156,15 +156,14 @@ function AmountLines({ row, localCurrency }: { row: Row; localCurrency: string }
 
 type Props = {
   localCurrency: string
-  today: string
-  /** Historia de 13 meses para comparar contra el período anterior y armar los insights. */
-  history: { items: AnalysisExpense[]; from: string; loaded: boolean }
+  /** Los del mes en curso (GET /expense-analysis); se muestran solo al mirar este mes. */
+  insights: Insight[]
   onOpenCategory: (key: string) => void
   onOpenHabits: () => void
 }
 
 /** Resumen de un período: total y cómo viene contra el anterior, insights del mes y reparto por categoría o medio de pago. */
-export function SummaryView({ localCurrency, today, history, onOpenCategory, onOpenHabits }: Props) {
+export function SummaryView({ localCurrency, insights, onOpenCategory, onOpenHabits }: Props) {
   const [period, setPeriod] = useState<Period>('month')
   const [periodOffset, setPeriodOffset] = useState(0)
   const [customStart, setCustomStart] = useState('')
@@ -185,12 +184,15 @@ export function SummaryView({ localCurrency, today, history, onOpenCategory, onO
   }, [period, periodOffset, customStart, customEnd])
 
   const { data, isLoading, error, refetch } = useExpenses(startDate, endDate)
+  // Contra el período anterior (mes o semana, cortado al mismo día si está en curso): lo calcula el backend.
+  const { data: comparison, refetch: refetchComparison } = useSpendingComparison(period, startDate, endDate)
 
   useFocusEffect(
     useCallback(() => {
       refetch()
       refetchSuperCategories()
-    }, [refetch, refetchSuperCategories])
+      refetchComparison()
+    }, [refetch, refetchSuperCategories, refetchComparison])
   )
 
   const rows = useMemo(
@@ -217,65 +219,33 @@ export function SummaryView({ localCurrency, today, history, onOpenCategory, onO
     return { total: local + foreign, hasUnknown }
   }, [data, localCurrency])
 
-  // Contra el período anterior, con la historia (que llega hasta 12 meses atrás).
-  const comparison = useMemo(() => {
-    if (!history.loaded) return null
-    const ranges = comparisonRanges(period, startDate, endDate, today)
-    if (!ranges || ranges.previous[0] < history.from) return null
+  // Cada gasto suma en su categoría ('cat:<id>' o 'none') y en su super categoría ('super:<id>'), así
+  // que sirve con o sin super categorías y para las categorías de adentro.
+  const groups = useMemo(
+    () => new Map<string, GroupComparison>(comparison?.groups.map(g => [g.key, g]) ?? []),
+    [comparison],
+  )
 
-    const superOf = new Map<number, number>()
-    if (useSuperCategories) for (const sc of superCategories) for (const c of sc.categories) superOf.set(c.id, sc.id)
-    const rowKey = (e: AnalysisExpense) =>
-      e.categoryId != null && superOf.has(e.categoryId) ? `super:${superOf.get(e.categoryId)}` : categoryKey(e)
-    const [cFrom, cTo] = ranges.current
-    const [pFrom, pTo] = ranges.previous
-    return {
-      ranges,
-      current: sum(inRange(history.items, cFrom, cTo)),
-      previous: sum(inRange(history.items, pFrom, pTo)),
-      currentByRow: totalsByKey(history.items, cFrom, cTo, rowKey),
-      previousByRow: totalsByKey(history.items, pFrom, pTo, rowKey),
-      currentByCategory: totalsByKey(history.items, cFrom, cTo, categoryKey),
-      previousByCategory: totalsByKey(history.items, pFrom, pTo, categoryKey),
-    }
-  }, [history, period, startDate, endDate, today, superCategories, useSuperCategories])
-
-  const viewedMonth = startDate.slice(0, 7)
-  const previousMonth = addMonths(viewedMonth, -1)
   const isMonth = period === 'month'
   const partial = comparison?.ranges.partial ?? false
-  const day = Number(today.slice(8, 10))
+  const previousMonth = comparison?.ranges.previousFrom ?? startDate
+  // Día del mes hasta el que se compara (hoy, si el mes está en curso).
+  const day = comparison ? Number(comparison.ranges.currentTo.slice(8, 10)) : 0
+  const monthDays = daysInMonth(startDate)
+  const projection = comparison?.projection ?? null
+  const monthlyAverage = comparison?.monthlyAverage ?? null
 
   const compareLabel = !comparison ? '' : isMonth
     ? `vs ${monthShort(previousMonth)}${partial ? ` al día ${day}` : ''}`
     : partial ? 'vs semana pasada' : 'vs semana anterior'
 
-  const projection = useMemo(
-    () => (isMonth && partial && history.loaded ? projectMonthEnd(history.items, today) : null),
-    [isMonth, partial, history, today],
-  )
+  const visibleInsights = isMonth && periodOffset === 0 ? insights : []
 
-  // Promedio de los meses con gastos de los 6 que terminan en el mes mirado (si están en la historia).
-  const monthlyAverage = useMemo(() => {
-    if (!isMonth || partial || !history.loaded) return null
-    const months = monthRange(viewedMonth, 6).filter(m => m >= history.from.slice(0, 7))
-    const totals = monthlyTotals(history.items, months).filter(t => t > 0)
-    return totals.length >= 2 ? average(totals) : null
-  }, [isMonth, partial, history, viewedMonth])
-
-  const insights = useMemo(
-    () => (isMonth && periodOffset === 0 && history.loaded
-      ? buildInsights({ items: history.items, today, money: n => money(n, localCurrency) })
-      : []),
-    [isMonth, periodOffset, history, today, localCurrency],
-  )
-
-  function rowDelta(key: string, child = false) {
-    if (!comparison) return null
-    const current = (child ? comparison.currentByCategory : comparison.currentByRow).get(key) ?? 0
-    const previous = (child ? comparison.previousByCategory : comparison.previousByRow).get(key) ?? 0
-    if (previous > 0) return { change: change(current, previous), isNew: false }
-    return current > 0 ? { change: null, isNew: true } : null
+  function rowDelta(key: string) {
+    const group = groups.get(key)
+    if (!group) return null
+    if (group.previous > 0) return { change: group.change, isNew: false }
+    return group.isNew ? { change: null, isNew: true } : null
   }
 
   function toggleExpanded(key: string) {
@@ -336,13 +306,13 @@ export function SummaryView({ localCurrency, today, history, onOpenCategory, onO
           <HighlightCard>
             <View style={styles.totalHeader}>
               <Text style={cardStyles.label}>
-                {isMonth && partial ? `Total de gastos · día ${day} de ${daysInMonth(viewedMonth)}` : 'Total de gastos'}
+                {isMonth && partial ? `Total de gastos · día ${day} de ${monthDays}` : 'Total de gastos'}
               </Text>
               {comparison && (
                 <DeltaBadge
                   size="md"
-                  change={change(comparison.current, comparison.previous)}
-                  isNew={comparison.previous === 0 && comparison.current > 0}
+                  change={comparison.change}
+                  isNew={comparison.isNew}
                   suffix={isMonth ? `vs ${monthShort(previousMonth)}` : partial ? 'vs sem. pasada' : 'vs sem. anterior'}
                 />
               )}
@@ -388,9 +358,9 @@ export function SummaryView({ localCurrency, today, history, onOpenCategory, onO
                     </View>
                   )}
                 </View>
-                {isMonth && partial && projection != null && day < daysInMonth(viewedMonth) && (
+                {isMonth && partial && projection != null && day < monthDays && (
                   <Text style={[cardStyles.note, styles.cardNote]}>
-                    La proyección suma lo que llevas y lo que sueles gastar del {day + 1} al {daysInMonth(viewedMonth)}.
+                    La proyección suma lo que llevas y lo que sueles gastar del {day + 1} al {monthDays}.
                   </Text>
                 )}
               </>
@@ -417,13 +387,13 @@ export function SummaryView({ localCurrency, today, history, onOpenCategory, onO
             )}
           </HighlightCard>
 
-          {insights.length > 0 && (
+          {visibleInsights.length > 0 && (
             <>
               <View style={styles.insightsHeader}>
                 <GradientIcon name="sparkles-outline" size={16} />
                 <Text style={styles.insightsTitle}>Lo que notamos</Text>
               </View>
-              <InsightsCarousel insights={insights} onOpenCategory={onOpenCategory} onOpenHabits={onOpenHabits} />
+              <InsightsCarousel insights={visibleInsights} onOpenCategory={onOpenCategory} onOpenHabits={onOpenHabits} />
             </>
           )}
 
@@ -500,7 +470,7 @@ export function SummaryView({ localCurrency, today, history, onOpenCategory, onO
                     <View style={styles.children}>
                       {row.children?.map(child => {
                         const childPct = grandTotal > 0 ? (child.localTotal / grandTotal) * 100 : 0
-                        const childDelta = rowDelta(child.key, true)
+                        const childDelta = rowDelta(child.key)
                         return (
                           <TouchableOpacity key={child.key} style={styles.childRow} onPress={() => onOpenCategory(child.key)} activeOpacity={0.7}>
                             <View style={styles.catTop}>

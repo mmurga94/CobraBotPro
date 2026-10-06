@@ -11,7 +11,7 @@ App mobile de gestión de gastos personales. Es la versión mobile de CobraBotPr
 | Consumos automáticos desde el correo del banco (Gmail) | ✅ |
 | Push notifications de consumos detectados | ✅ |
 | Analista IA de gastos (chat: cómo mejorar, dónde recortar, metas de ahorro) | ✅ |
-| Analizar: resumen del período (contra el anterior al mismo día, proyección de cierre, insights), tendencias de 6/12 meses, hábitos (finde vs semana, día de la semana, calendario, cada cuánto —"interdiario"—, quincenas, lo que se repite, pagos fijos) y detalle por categoría | ✅ |
+| Analizar: resumen del período (contra el anterior al mismo día, proyección de cierre, insights), tendencias de 6/12 meses, hábitos (finde vs semana, día de la semana, calendario, cada cuánto —"interdiario"—, quincenas, lo que se repite, pagos fijos) y detalle por categoría. Los números los calcula el backend | ✅ |
 | "¿Puedo gastar?": consulta rápida, responde sí / con tope / no y hasta cuánto | ✅ |
 | Ahorro total (ahorro inicial + ingresos − gastos de cada mes) y metas de ahorro; el analista los ve | ✅ |
 | Plantillas de gastos frecuentes | ✅ |
@@ -83,8 +83,9 @@ features/
     hooks/useUserSettings.ts
   gmail/                    # Conectar/desconectar la cuenta de Gmail del banco (OAuth vía backend)
   analyst/                  # Analista IA: api, useAnalystChat (conversación fuera de la pantalla y guardada en el teléfono), burbujas
-  analysis/                 # Tab Analizar: useExpenseHistory (13 meses), cálculos puros en utils/analytics.ts
-                            #   (sin React: comparaciones, proyección, hábitos, insights), vistas y gráficos
+  analysis/                 # Tab Analizar: solo muestra lo que calcula el backend. useExpenseAnalysis (GET
+                            #   /expense-analysis), useAnalysisRequest (comparación del Resumen y detalle de
+                            #   categoría), types.ts (el JSON), vistas y gráficos; utils/ solo formatea
   incomes/                  # Ingresos: api, useIncomes, incomesStore, sugerencias desde el historial
   goals/                    # Metas de ahorro: api, useSavingsGoals, goalsStore, GoalCard, GoalFormModal
   savings/                  # Ahorro total: api, useSavings (se recalcula al cambiar gastos/ingresos),
@@ -134,10 +135,12 @@ Cada feature tiene hooks caseros con `useState`/`useEffect` y un `refetch` local
 (`useExpenses`, `useExpenseCategories`, etc.). La única caché global es `lib/persistedCache.ts`,
 que usan categorías y plantillas: comparte los datos entre pantallas y los persiste en
 AsyncStorage (se muestran al instante y se revalidan en segundo plano; se borra en `signOut`).
-Analizar usa además `features/analysis/hooks/useExpenseHistory.ts`: los gastos del mes en curso y los 12
-anteriores en memoria (no en AsyncStorage), compartidos por el tab y el detalle de categoría; se revalidan
-al enfocar y con `notifyExpensesChanged()`, y se borran en `signOut`. Todo lo de tendencias, hábitos e
-insights se calcula en el teléfono con esos gastos (no hay endpoint de análisis).
+Analizar no calcula nada: tendencias, hábitos, insights, comparaciones y proyecciones vienen hechos del
+backend (`ExpenseServices/Analysis/SpendingAnalysis.cs`, el mismo motor que usa el Analista IA), así que
+una regla nueva no necesita un build de la app. `features/analysis/hooks/useExpenseAnalysis.ts` guarda la
+respuesta de `GET /expense-analysis` en memoria (no en AsyncStorage): se ve al instante al volver al tab, se
+revalida al enfocar y con `notifyExpensesChanged()`, y se borra en `signOut`. La comparación del Resumen y
+el detalle de categoría se piden según el período o la categoría (`useAnalysisRequest.ts`).
 
 El refresco de datos ocurre por dos vías:
 
@@ -247,6 +250,15 @@ antepone `EXPO_PUBLIC_API_BASE_URL` (sin prefijo `/api`). Endpoints usados:
   **ahorro inicial**; desde `startDate` (incluida) hasta hoy se suman sus ingresos y se restan sus gastos
   (las cuotas con fecha futura todavía no). Se guarda en `UserSettings`. El analista lo ve en `get_savings`
   junto con las metas.
+- Analizar (todo en moneda local; los gastos en otra moneda sin tipo de cambio no se cuentan):
+  - `GET /expense-analysis`: tendencias de 6 y 12 meses (`trends`), hábitos de cada rango (`habits`: este mes,
+    mes pasado, 3 y 6 meses completos), insights del mes, ritmo contra el mes pasado al mismo día, proyección
+    de cierre y pagos fijos.
+  - `GET /expense-analysis/comparison?period=Month|Week&startDate&endDate`: el mes o la semana del Resumen
+    contra el anterior (cortado al mismo día si está en curso), por categoría y super categoría, con la
+    proyección (mes en curso) o el promedio mensual (mes cerrado).
+  - `GET /expense-analysis/category?key=cat:<id>|super:<id>|none`: el detalle de una categoría (404 si ya no
+    existe).
 - Settings: `GET /usersettings`
 - Gmail: `GET /gmail/status`, `POST /gmail/connect/start`, `DELETE /gmail/connect`, `POST /gmail/sync`
 - Pendientes: `GET /pending-expenses`, `POST /pending-expenses/{id}/confirm`,

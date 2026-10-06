@@ -2,23 +2,23 @@ import { Ionicons } from '@expo/vector-icons'
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { CategoryIcon } from '@/features/expenses/components/CategoryIcon'
 import { GlassCard } from './AnalysisCards'
-import { Insight } from '../utils/analytics'
+import { Insight } from '../types'
 
 function InsightIcon({ insight }: { insight: Insight }) {
-  if (insight.color && insight.kind === 'frequency') {
+  if (insight.color && insight.kind === 'Frequency') {
     return <CategoryIcon icon={insight.icon} color={insight.color} size={30} />
   }
   const [name, color] = ((): [keyof typeof Ionicons.glyphMap, string] => {
     switch (insight.kind) {
-      case 'pace':
-        return insight.tone === 'good' ? ['trending-down', '#4ade80'] : insight.tone === 'bad' ? ['trending-up', '#fb923c'] : ['swap-horizontal', '#a78bfa']
-      case 'rise':
+      case 'Pace':
+        return insight.tone === 'Good' ? ['trending-down', '#4ade80'] : insight.tone === 'Bad' ? ['trending-up', '#fb923c'] : ['swap-horizontal', '#a78bfa']
+      case 'Rise':
         return ['trending-up', '#fb923c']
-      case 'drop':
+      case 'Drop':
         return ['trending-down', '#4ade80']
-      case 'noSpend':
+      case 'NoSpend':
         return ['leaf-outline', '#4ade80']
-      case 'fixed':
+      case 'Fixed':
         return ['repeat', '#a78bfa']
       default:
         return ['calendar-outline', '#a78bfa']
@@ -56,7 +56,7 @@ export function InsightsCarousel({ insights, onOpenCategory, onOpenHabits }: {
             <TouchableOpacity onPress={() => onOpenCategory(insight.categoryKey!)} hitSlop={8} style={styles.linkWrap}>
               <Text style={styles.link}>Ver {insight.categoryName ?? 'categoría'} →</Text>
             </TouchableOpacity>
-          ) : insight.kind === 'weekend' || insight.kind === 'fixed' ? (
+          ) : insight.kind === 'Weekend' || insight.kind === 'Fixed' ? (
             <TouchableOpacity onPress={onOpenHabits} hitSlop={8} style={styles.linkWrap}>
               <Text style={styles.link}>Ver hábitos →</Text>
             </TouchableOpacity>
