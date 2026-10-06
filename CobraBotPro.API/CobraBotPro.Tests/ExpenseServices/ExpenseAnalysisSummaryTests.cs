@@ -175,7 +175,26 @@ public class ExpenseAnalysisSummaryTests
 
         var summary = ExpenseAnalysisSummary.SpendingPatterns(eatingOut, SeptemberStart, SeptemberEnd);
 
-        summary.Should().Contain("Comida fuera: 300.00 en 15 gastos, en 15 de 30 días (1 de cada 2.0 días), ticket promedio 20.00");
+        // La misma etiqueta que muestra el tab Analizar, junto al dato exacto.
+        summary.Should().Contain("Comida fuera: 300.00 en 15 gastos, en 15 de 30 días (interdiario, 1 de cada 2.0 días), ticket promedio 20.00");
+    }
+
+    [Fact]
+    public void SpendingPatterns_ShouldLeaveLargeIsolatedExpensesOutOfTheWeekdayAverages()
+    {
+        // El alquiler del martes 1 subiría el promedio de los martes; con el tope (como en el tab Analizar) queda fuera.
+        var summary = ExpenseAnalysisSummary.SpendingPatterns(
+        [
+            new(new DateOnly(2026, 9, 1), "Alquiler", "Casa", null, 1200m),
+            new(new DateOnly(2026, 9, 5), "Bar", "Salidas", null, 100m),  // sábado
+            new(new DateOnly(2026, 9, 7), "Café", "Salidas", null, 40m),  // lunes
+        ], SeptemberStart, SeptemberEnd, largeExpenseThreshold: 500m);
+
+        summary.Should().Contain("Sin 1 gasto(s) grande(s) y aislado(s) (desde 500.00, como Alquiler)");
+        summary.Should().Contain("mar 0.00 · 0.00");
+        summary.Should().Contain("entre semana 40.00 (1.82 por día) · fin de semana 100.00 (12.50 por día)");
+        // Por categoría no se saca nada: el alquiler sigue en su categoría.
+        summary.Should().Contain("Casa: 1,200.00 en 1 gastos");
     }
 
     [Fact]

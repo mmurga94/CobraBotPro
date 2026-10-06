@@ -1,5 +1,6 @@
 using System.Text;
 using CobraBotPro.Application.Common;
+using CobraBotPro.Application.ExpenseServices.Analysis;
 using CobraBotPro.Application.SavingsServices.Common;
 using CobraBotPro.Domain.Entities;
 using CobraBotPro.Domain.RepositoryInterfaces;
@@ -9,6 +10,7 @@ namespace CobraBotPro.Application.ExpenseServices.AskExpenseAnalyst;
 /// <summary>
 /// Datos que consulta el analista con sus herramientas (ExpenseAnalystTools): el modelo decide qué
 /// mirar y de cuántos meses. Devuelve texto ya agregado (ver <see cref="ExpenseAnalysisSummary"/>).
+/// También carga los gastos del tab Analizar, así la pantalla y el analista parten de los mismos datos.
 /// Scoped: los settings y las categorías se cargan una vez por pregunta aunque haya varias consultas.
 /// </summary>
 public class ExpenseAnalystData(
@@ -33,6 +35,10 @@ public class ExpenseAnalystData(
     private readonly DateOnly today = PeruClock.Today;
     private UserSettings? settings;
     private Dictionary<int, ExpenseCategory>? categories;
+    private decimal? largeExpenseThreshold;
+    private bool largeExpenseThresholdLoaded;
+
+    public DateOnly Today => today;
 
     public async Task<string> GetContextAsync()
     {
@@ -80,7 +86,9 @@ public class ExpenseAnalystData(
         if (from > to) return "El período no tiene días hasta hoy.";
 
         var expenses = (await LoadExpensesAsync(from, to)).Where(e => IsInCategory(e, category)).ToList();
-        return ExpenseAnalysisSummary.SpendingPatterns(expenses, from, to);
+        // Dentro de una categoría no se saca nada: si es el alquiler, sus gastos grandes son lo que hay que ver.
+        var threshold = string.IsNullOrWhiteSpace(category) ? await GetLargeExpenseThresholdAsync() : null;
+        return ExpenseAnalysisSummary.SpendingPatterns(expenses, from, to, threshold);
     }
 
     public async Task<string> GetSpendingByPaymentMethodAsync(DateOnly from, DateOnly to)
@@ -149,7 +157,8 @@ public class ExpenseAnalystData(
         sb.AppendLine("GASTO POR MES");
         sb.AppendLine(ExpenseAnalysisSummary.MonthlySpending(expenses, today, SpendCheckMonths));
         sb.AppendLine($"HÁBITOS DE LOS ÚLTIMOS {SpendCheckPatternDays} DÍAS");
-        sb.AppendLine(ExpenseAnalysisSummary.SpendingPatterns(expenses.Where(e => e.Date >= patternsFrom).ToList(), patternsFrom, today));
+        sb.AppendLine(ExpenseAnalysisSummary.SpendingPatterns(
+            expenses.Where(e => e.Date >= patternsFrom).ToList(), patternsFrom, today, await GetLargeExpenseThresholdAsync()));
         sb.AppendLine("PRESUPUESTOS");
         sb.AppendLine(ExpenseAnalysisSummary.Budgets(budgets, expenses.Where(e => e.Date >= MonthStart(1)).ToList()));
         sb.AppendLine("INGRESOS");
@@ -160,6 +169,33 @@ public class ExpenseAnalystData(
     }
 
     private DateOnly MonthStart(int months) => new DateOnly(today.Year, today.Month, 1).AddMonths(-(months - 1));
+
+    /// <summary>Gastos del tab Analizar: los que tienen monto en moneda local y cuántos quedaron fuera por no tenerlo.</summary>
+    public async Task<(List<AnalystExpense> Known, int UnknownCount)> LoadAnalysisExpensesAsync(DateOnly from, DateOnly to)
+    {
+        var expenses = await LoadExpensesAsync(from, to);
+        var known = SpendingAnalysis.Known(expenses);
+        return (known, expenses.Count - known.Count);
+    }
+
+    public async Task<string> GetLocalCurrencyAsync() => (await LoadUserDataAsync()).Settings.LocalCurrency.ToString();
+
+    public async Task<IReadOnlyCollection<ExpenseCategory>> GetCategoriesAsync() => (await LoadUserDataAsync()).Categories.Values;
+
+    /// <summary>
+    /// Lo que cuenta como gasto grande y aislado (el 20 % de un mes típico de los últimos 6 completos),
+    /// igual que en el tab Analizar.
+    /// </summary>
+    private async Task<decimal?> GetLargeExpenseThresholdAsync()
+    {
+        if (largeExpenseThresholdLoaded) return largeExpenseThreshold;
+        var lastMonth = SpendingAnalysis.MonthStart(today).AddMonths(-1);
+        var months = SpendingAnalysis.MonthRange(lastMonth, 6);
+        var expenses = await LoadExpensesAsync(months[0], SpendingAnalysis.MonthEnd(lastMonth));
+        largeExpenseThreshold = SpendingAnalysis.LargeExpenseThreshold(SpendingAnalysis.MonthlyTotals(expenses, months));
+        largeExpenseThresholdLoaded = true;
+        return largeExpenseThreshold;
+    }
 
     private async Task<List<AnalystExpense>> LoadExpensesAsync(DateOnly from, DateOnly to)
     {
@@ -176,7 +212,11 @@ public class ExpenseAnalystData(
                 category?.Name,
                 category?.SuperCategory?.Name,
                 e.Currency == userSettings.LocalCurrency ? e.Amount : e.LocalCurrencyAmount,
-                e.PaymentMethod?.Name);
+                e.PaymentMethod?.Name,
+                category?.Id,
+                category?.Color,
+                category?.Icon,
+                category?.SuperCategoryId);
         }).ToList();
     }
 

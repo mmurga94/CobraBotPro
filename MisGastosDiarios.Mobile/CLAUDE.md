@@ -11,6 +11,7 @@ App mobile de gestión de gastos personales. Es la versión mobile de CobraBotPr
 | Consumos automáticos desde el correo del banco (Gmail) | ✅ |
 | Push notifications de consumos detectados | ✅ |
 | Analista IA de gastos (chat: cómo mejorar, dónde recortar, metas de ahorro) | ✅ |
+| Analizar: resumen del período (contra el anterior al mismo día, proyección de cierre, insights), tendencias de 6/12 meses, hábitos (finde vs semana, día de la semana, calendario, cada cuánto —"interdiario"—, quincenas, lo que se repite, pagos fijos) y detalle por categoría. Los números los calcula el backend | ✅ |
 | "¿Puedo gastar?": consulta rápida, responde sí / con tope / no y hasta cuánto | ✅ |
 | Ahorro total (ahorro inicial + ingresos − gastos de cada mes) y metas de ahorro; el analista los ve | ✅ |
 | Plantillas de gastos frecuentes | ✅ |
@@ -52,12 +53,13 @@ app/                        # Expo Router pages (file-based routing)
   (tabs)/
     _layout.tsx             # Tab navigator (Gastos, Analizar, Agregar, Menú) + monta los modales de alta
     index.tsx               # Tab "Gastos" - lista de gastos
-    two.tsx                 # Tab "Analizar" - análisis por categoría o por medio de pago
+    two.tsx                 # Tab "Analizar": Resumen · Tendencias · Hábitos (vistas en features/analysis)
     add.tsx                 # Stub <View/>: el tab "Agregar" no navega, abre el modal Importar
     menu.tsx                # Stub <View/>: el tab "Menú" no navega, abre el DrawerMenu
   _layout.tsx               # Root layout, auth guard, Stack navigator
   categories.tsx            # Pantalla de categorías y super categorías
-  analyst.tsx               # Analista IA: chat sobre los gastos del usuario
+  analyst.tsx               # Analista IA: chat sobre los gastos del usuario (`?question=` deja la pregunta escrita)
+  category-analysis.tsx     # Detalle de `?key=cat:<id>|super:<id>|none`: 6 o 12 meses, mes a mes, hábitos, dónde
   incomes.tsx               # Ingresos del mes, con gastos y "te queda"
   payment-methods.tsx       # Medios de pago: renombrar o corregir el tipo de los detectados, agregar otros
   goals.tsx                 # "Ahorro y metas": ahorro total arriba y las metas con su progreso
@@ -81,6 +83,9 @@ features/
     hooks/useUserSettings.ts
   gmail/                    # Conectar/desconectar la cuenta de Gmail del banco (OAuth vía backend)
   analyst/                  # Analista IA: api, useAnalystChat (conversación fuera de la pantalla y guardada en el teléfono), burbujas
+  analysis/                 # Tab Analizar: solo muestra lo que calcula el backend. useExpenseAnalysis (GET
+                            #   /expense-analysis), useAnalysisRequest (comparación del Resumen y detalle de
+                            #   categoría), types.ts (el JSON), vistas y gráficos; utils/ solo formatea
   incomes/                  # Ingresos: api, useIncomes, incomesStore, sugerencias desde el historial
   goals/                    # Metas de ahorro: api, useSavingsGoals, goalsStore, GoalCard, GoalFormModal
   savings/                  # Ahorro total: api, useSavings (se recalcula al cambiar gastos/ingresos),
@@ -130,6 +135,12 @@ Cada feature tiene hooks caseros con `useState`/`useEffect` y un `refetch` local
 (`useExpenses`, `useExpenseCategories`, etc.). La única caché global es `lib/persistedCache.ts`,
 que usan categorías y plantillas: comparte los datos entre pantallas y los persiste en
 AsyncStorage (se muestran al instante y se revalidan en segundo plano; se borra en `signOut`).
+Analizar no calcula nada: tendencias, hábitos, insights, comparaciones y proyecciones vienen hechos del
+backend (`ExpenseServices/Analysis/SpendingAnalysis.cs`, el mismo motor que usa el Analista IA), así que
+una regla nueva no necesita un build de la app. `features/analysis/hooks/useExpenseAnalysis.ts` guarda la
+respuesta de `GET /expense-analysis` en memoria (no en AsyncStorage): se ve al instante al volver al tab, se
+revalida al enfocar y con `notifyExpensesChanged()`, y se borra en `signOut`. La comparación del Resumen y
+el detalle de categoría se piden según el período o la categoría (`useAnalysisRequest.ts`).
 
 El refresco de datos ocurre por dos vías:
 
@@ -239,6 +250,15 @@ antepone `EXPO_PUBLIC_API_BASE_URL` (sin prefijo `/api`). Endpoints usados:
   **ahorro inicial**; desde `startDate` (incluida) hasta hoy se suman sus ingresos y se restan sus gastos
   (las cuotas con fecha futura todavía no). Se guarda en `UserSettings`. El analista lo ve en `get_savings`
   junto con las metas.
+- Analizar (todo en moneda local; los gastos en otra moneda sin tipo de cambio no se cuentan):
+  - `GET /expense-analysis`: tendencias de 6 y 12 meses (`trends`), hábitos de cada rango (`habits`: este mes,
+    mes pasado, 3 y 6 meses completos), insights del mes, ritmo contra el mes pasado al mismo día, proyección
+    de cierre y pagos fijos.
+  - `GET /expense-analysis/comparison?period=Month|Week&startDate&endDate`: el mes o la semana del Resumen
+    contra el anterior (cortado al mismo día si está en curso), por categoría y super categoría, con la
+    proyección (mes en curso) o el promedio mensual (mes cerrado).
+  - `GET /expense-analysis/category?key=cat:<id>|super:<id>|none`: el detalle de una categoría (404 si ya no
+    existe).
 - Settings: `GET /usersettings`
 - Gmail: `GET /gmail/status`, `POST /gmail/connect/start`, `DELETE /gmail/connect`, `POST /gmail/sync`
 - Pendientes: `GET /pending-expenses`, `POST /pending-expenses/{id}/confirm`,
@@ -248,7 +268,7 @@ antepone `EXPO_PUBLIC_API_BASE_URL` (sin prefijo `/api`). Endpoints usados:
 ## Tema visual
 
 App dark-first. No usar Tailwind ni clases CSS: StyleSheet inline. El estilo actual (Gastos, Presupuesto,
-Analista IA) es:
+Analizar, Analista IA) es:
 
 - Fondo de pantalla: `LinearGradient` `['#000614', '#071734']` en diagonal.
 - Pantallas del Stack: header con flecha `FontAwesome arrow-left` `#9ca3af`, título blanco 18 bold y
@@ -260,6 +280,9 @@ Analista IA) es:
 - Acción principal: `#0A84FF`. Inputs: fondo `#161D29`, borde `#212835`.
 - Texto: `#e5e7eb` principal, `#9ca3af` secundario, `#6b7280` terciario.
 - Hojas (bottom sheets): radio 20 con manija `#4b5563` de 36×4.
+- Opciones elegidas (período, rango de meses, vista): pill violeta (`#a78bfa1a` / `#a78bfa66` / `#c4b5fd`).
+- Variaciones de gasto (Analizar): más gasto en naranja `#fb923c`, menos en verde `#4ade80`, siempre con
+  flecha (↑/↓), no solo el color.
 
-Algunas pantallas viejas (p. ej. el cuerpo de Analizar) todavía usan el estilo anterior gris
-(`#1f2937`, botones verdes `#16a34a`).
+Algunas pantallas viejas todavía usan el estilo anterior gris (`#1f2937`, botones verdes `#16a34a`),
+p. ej. los filtros del tab Gastos.

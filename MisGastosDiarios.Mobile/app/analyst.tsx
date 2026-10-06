@@ -3,7 +3,7 @@ import { FlatList, Keyboard, Platform, StyleSheet, Text, TextInput, TouchableOpa
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { LinearGradient } from 'expo-linear-gradient'
 import { FontAwesome, Ionicons } from '@expo/vector-icons'
-import { useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { AnalystEmptyState } from '@/features/analyst/components/AnalystEmptyState'
 import { ChatBubble, ErrorBubble, ThinkingBubble } from '@/features/analyst/components/ChatBubble'
 import { useAnalystChat } from '@/features/analyst/hooks/useAnalystChat'
@@ -35,7 +35,9 @@ export default function AnalystScreen() {
   const insets = useSafeAreaInsets()
   const keyboardHeight = useKeyboardHeight()
   const { messages, isThinking, error, unanswered, send, retry, reset } = useAnalystChat()
-  const [input, setInput] = useState('')
+  // Desde el detalle de una categoría llega la pregunta escrita; se manda cuando el usuario quiere.
+  const { question } = useLocalSearchParams<{ question?: string }>()
+  const [input, setInput] = useState(question ?? '')
   const listRef = useRef<FlatList | null>(null)
 
   const canSend = input.trim().length > 0 && !isThinking

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using CobraBotPro.Application.ExpenseServices.Analysis;
 using CobraBotPro.Application.SavingsServices.Common;
 using CobraBotPro.Domain.Enums;
 
@@ -7,7 +8,18 @@ namespace CobraBotPro.Application.ExpenseServices.AskExpenseAnalyst;
 
 /// <param name="LocalAmount">Monto en moneda local; null si está en otra moneda y no tiene tipo de cambio.</param>
 /// <param name="PaymentMethod">Nombre del medio de pago; null si el gasto no lo tiene (es opcional).</param>
-public record AnalystExpense(DateOnly Date, string Description, string? Category, string? SuperCategory, decimal? LocalAmount, string? PaymentMethod = null);
+/// <param name="CategoryId">Para el tab Analizar (agrupar y abrir el detalle); el analista usa los nombres.</param>
+public record AnalystExpense(
+    DateOnly Date,
+    string Description,
+    string? Category,
+    string? SuperCategory,
+    decimal? LocalAmount,
+    string? PaymentMethod = null,
+    int? CategoryId = null,
+    string? CategoryColor = null,
+    string? CategoryIcon = null,
+    int? SuperCategoryId = null);
 
 public record AnalystBudget(string Name, bool IsSuperCategory, decimal Amount);
 
@@ -257,8 +269,11 @@ public static class ExpenseAnalysisSummary
     /// Hábitos de gasto en el período: por día de la semana, semana contra fin de semana y, por
     /// categoría, cada cuántos días se repite, el ticket promedio y el gasto por semana. Es lo que
     /// permite consejos sobre hábitos ("comes fuera 1 de cada 2 días") en vez de repetir totales.
+    /// Los números salen de <see cref="SpendingAnalysis"/>, los mismos del tab Analizar: con
+    /// <paramref name="largeExpenseThreshold"/>, el gasto por día de la semana va sin los gastos grandes
+    /// y aislados (como el alquiler), que mueven el promedio del día en que caen.
     /// </summary>
-    public static string SpendingPatterns(IReadOnlyList<AnalystExpense> expenses, DateOnly from, DateOnly to)
+    public static string SpendingPatterns(IReadOnlyList<AnalystExpense> expenses, DateOnly from, DateOnly to, decimal? largeExpenseThreshold = null)
     {
         var known = Known(expenses);
         var sb = new StringBuilder();
@@ -269,18 +284,21 @@ public static class ExpenseAnalysisSummary
             return sb.ToString();
         }
 
-        var days = to.DayNumber - from.DayNumber + 1;
-        var weekdayCounts = new int[7];
-        for (var day = from; day <= to; day = day.AddDays(1)) weekdayCounts[MondayIndex(day)]++;
+        var days = SpendingAnalysis.DaysBetween(from, to);
 
         sb.AppendLine($"PERÍODO: {Day(from)} a {Day(to)} ({days} días). Los gastos tienen fecha pero no hora.");
         sb.AppendLine();
         sb.AppendLine("TODO EL GASTO POR DÍA DE LA SEMANA (total · promedio por día)");
-        var byWeekday = new decimal[7];
-        foreach (var e in known) byWeekday[MondayIndex(e.Date)] += e.LocalAmount!.Value;
+        var (kept, large) = SpendingAnalysis.WithoutLarge(known, largeExpenseThreshold);
+        if (large.Count > 0)
+        {
+            var largest = large.MaxBy(e => e.LocalAmount)!;
+            sb.AppendLine($"Sin {large.Count} gasto(s) grande(s) y aislado(s) (desde {Money(largeExpenseThreshold!.Value)}, como {largest.Description.Trim()}): mueven el promedio del día en que caen.");
+        }
+        var week = SpendingAnalysis.GetWeekStats(kept, from, to);
         sb.AppendLine(string.Join(" | ", Enumerable.Range(0, 7)
-            .Select(i => $"{WeekdayNames[i]} {Money(byWeekday[i])} · {Money(PerDay(byWeekday[i], weekdayCounts[i]))}")));
-        sb.AppendLine(WeekSplit(known, weekdayCounts));
+            .Select(i => $"{WeekdayNames[i]} {Money(week.PerWeekday[i].Total)} · {Money(week.PerWeekday[i].Average)}")));
+        sb.AppendLine(WeekSplit(week));
 
         sb.AppendLine();
         sb.AppendLine("POR CATEGORÍA (las de mayor gasto)");
@@ -293,12 +311,16 @@ public static class ExpenseAnalysisSummary
             var items = group.ToList();
             var total = Total(items);
             var activeDays = items.Select(e => e.Date).Distinct().Count();
-            var frequency = activeDays == days ? "todos los días" : $"1 de cada {Ratio(days, activeDays)} días";
+            // La misma etiqueta del tab Analizar ("interdiario") junto al dato exacto.
+            var (_, label) = SpendingAnalysis.Frequency(activeDays, days);
+            var frequency = activeDays == days
+                ? "todos los días"
+                : label is null ? $"1 de cada {Ratio(days, activeDays)} días" : $"{label}, 1 de cada {Ratio(days, activeDays)} días";
             sb.AppendLine($"{group.Key}: {Money(total)} en {items.Count} gastos, en {activeDays} de {days} días ({frequency}), ticket promedio {Money(total / items.Count)}");
-            sb.AppendLine($"  {WeekSplit(items, weekdayCounts)}");
+            sb.AppendLine($"  {WeekSplit(SpendingAnalysis.GetWeekStats(items, from, to))}");
 
             var busiestWeek = items
-                .GroupBy(e => e.Date.AddDays(-MondayIndex(e.Date)))
+                .GroupBy(e => e.Date.AddDays(-SpendingAnalysis.MondayIndex(e.Date)))
                 .Select(w => (Start: w.Key, Total: Total(w)))
                 .MaxBy(w => w.Total);
             sb.AppendLine($"  por semana: promedio {Money(total / (days / 7m))}, la más alta {Money(busiestWeek.Total)} (semana del {Day(busiestWeek.Start)})");
@@ -317,18 +339,12 @@ public static class ExpenseAnalysisSummary
     }
 
     /// <summary>Total y promedio por día entre semana contra fin de semana (sábado y domingo).</summary>
-    private static string WeekSplit(IReadOnlyList<AnalystExpense> expenses, int[] weekdayCounts)
+    private static string WeekSplit(WeekStats week)
     {
-        var weekendTotal = Total(expenses.Where(e => MondayIndex(e.Date) >= 5));
-        var weekTotal = Total(expenses) - weekendTotal;
-        var weekendDays = weekdayCounts[5] + weekdayCounts[6];
-        var weekDays = weekdayCounts.Sum() - weekendDays;
-        return $"entre semana {Money(weekTotal)} ({Money(PerDay(weekTotal, weekDays))} por día) · fin de semana {Money(weekendTotal)} ({Money(PerDay(weekendTotal, weekendDays))} por día)";
+        var weekTotal = week.PerWeekday.Take(5).Sum(d => d.Total);
+        var weekendTotal = week.PerWeekday[5].Total + week.PerWeekday[6].Total;
+        return $"entre semana {Money(weekTotal)} ({Money(week.WeekdayAverage)} por día) · fin de semana {Money(weekendTotal)} ({Money(week.WeekendAverage)} por día)";
     }
-
-    private static int MondayIndex(DateOnly date) => ((int)date.DayOfWeek + 6) % 7;
-
-    private static decimal PerDay(decimal total, int days) => days == 0 ? 0 : total / days;
 
     private static string Ratio(int days, int activeDays) => ((decimal)days / activeDays).ToString("0.0", CultureInfo.InvariantCulture);
 
