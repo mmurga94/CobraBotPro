@@ -9,6 +9,10 @@ internal class BankEmailParserService(
     LlmBankEmailParser llmParser,
     ILogger<BankEmailParserService> logger) : IBankEmailParserService
 {
+    public IReadOnlyList<string> SenderDomains { get; } = templates.SelectMany(t => t.SenderDomains).Distinct().ToList();
+
+    public bool IsKnownSender(string from) => templates.Any(t => t.CanHandle(from, string.Empty));
+
     public async Task<ParsedBankTransaction?> ParseAsync(
         string from,
         string subject,

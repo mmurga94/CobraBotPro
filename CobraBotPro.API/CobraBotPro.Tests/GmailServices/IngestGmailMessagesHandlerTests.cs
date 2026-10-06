@@ -1,4 +1,5 @@
 using CobraBotPro.Application.GmailServices.IngestGmailMessages.RequestAndHandler;
+using CobraBotPro.Application.PendingExpenseServices.Common;
 using CobraBotPro.Application.Services;
 using CobraBotPro.Domain.Entities;
 using CobraBotPro.Domain.Enums;
@@ -59,7 +60,7 @@ public class IngestGmailMessagesHandlerTests
         {
             // El cuerpo es el id, para que cada correo devuelva su propio resultado del parser.
             gmail.Setup(s => s.GetMessageAsync(It.IsAny<string>(), id, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(new GmailMessage(id, "procesos@bbva.com.pe", "Consumo", id, DateTime.UtcNow));
+                .ReturnsAsync(new EmailMessage(id, "procesos@bbva.com.pe", "Consumo", id, DateTime.UtcNow));
 
             parser.Setup(p => p.ParseAsync(It.IsAny<string>(), It.IsAny<string>(), id, It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new ParsedBankTransaction(true, "IZI*BODEGA CENTRAL", 10m, DateTime.UtcNow.Date, "PEN", "BBVA", source));
@@ -98,15 +99,20 @@ public class IngestGmailMessagesHandlerTests
         var expenses = new Mock<IExpenseRepository>();
         expenses.Setup(r => r.GetExpensesByUserAsync(It.IsAny<DateTime?>(), It.IsAny<DateTime?>())).ReturnsAsync([]);
 
-        return new IngestGmailMessagesHandler(
-            connections.Object,
-            oauth.Object,
-            gmail.Object,
+        var ingestor = new BankEmailIngestor(
             parser.Object,
             pendingRepository.Object,
             expenses.Object,
             paymentMethodRepository.Object,
             Mock.Of<IUserSettingsRepository>(),
+            Mock.Of<IPushNotificationService>());
+
+        return new IngestGmailMessagesHandler(
+            connections.Object,
+            oauth.Object,
+            gmail.Object,
+            pendingRepository.Object,
+            ingestor,
             tokenProtector.Object,
             Mock.Of<IPushNotificationService>(),
             Mock.Of<IUnitOfWork>(),

@@ -4,7 +4,7 @@ internal class BbvaTemplate : BankEmailTemplateBase
 {
     public override string Bank => "BBVA";
 
-    protected override string[] SenderDomains =>
+    public override string[] SenderDomains =>
     [
         "bbva.com.pe",
         "bbva.pe",

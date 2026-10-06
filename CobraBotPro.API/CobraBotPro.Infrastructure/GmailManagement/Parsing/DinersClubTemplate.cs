@@ -12,7 +12,7 @@ internal class DinersClubTemplate : BankEmailTemplateBase
 {
     public override string Bank => "Diners Club";
 
-    protected override string[] SenderDomains =>
+    public override string[] SenderDomains =>
     [
         "dinersenlinea.pe",
     ];

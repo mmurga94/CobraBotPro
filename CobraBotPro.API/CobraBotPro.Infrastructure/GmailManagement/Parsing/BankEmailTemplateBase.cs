@@ -14,7 +14,7 @@ internal abstract partial class BankEmailTemplateBase : IBankEmailTemplate
 {
     public abstract string Bank { get; }
 
-    protected abstract string[] SenderDomains { get; }
+    public abstract string[] SenderDomains { get; }
 
     /// <summary>
     /// Dónde empieza el pie de página legal. Todo lo que sigue es texto fijo con palabras como

@@ -119,7 +119,7 @@ internal class GmailApiService(IConfiguration configuration, ILogger<GmailApiSer
         return response.Messages?.Select(m => m.Id).ToList() ?? [];
     }
 
-    public async Task<GmailMessage?> GetMessageAsync(string accessToken, string messageId, CancellationToken cancellationToken = default)
+    public async Task<EmailMessage?> GetMessageAsync(string accessToken, string messageId, CancellationToken cancellationToken = default)
     {
         using var service = CreateService(accessToken);
 
@@ -145,7 +145,7 @@ internal class GmailApiService(IConfiguration configuration, ILogger<GmailApiSer
             ? DateTimeOffset.FromUnixTimeMilliseconds(message.InternalDate.Value).UtcDateTime
             : DateTime.UtcNow;
 
-        return new GmailMessage(message.Id, from, subject, body, receivedAt);
+        return new EmailMessage(message.Id, from, subject, body, receivedAt);
     }
 
     private static string HeaderValue(IList<MessagePartHeader> headers, string name)

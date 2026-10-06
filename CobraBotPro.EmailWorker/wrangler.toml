@@ -1,0 +1,8 @@
+name = "cerdito-email"
+main = "src/index.js"
+compatibility_date = "2026-09-01"
+
+[vars]
+# Endpoint de la API que procesa los correos. El secreto compartido NO va acá:
+#   npx wrangler secret put WEBHOOK_SECRET   (el mismo valor que EmailForwarding:WebhookSecret en la API)
+API_URL = "https://api.cerdito.duckdns.org/api/webhooks/inbound-email"

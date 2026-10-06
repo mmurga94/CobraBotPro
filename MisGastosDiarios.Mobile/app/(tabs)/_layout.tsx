@@ -11,7 +11,7 @@ import { ExpenseFormModal } from '@/features/expenses/components/ExpenseFormModa
 import { ImportFromPhotoModal } from '@/features/expenses/components/ImportFromPhotoModal';
 import { subscribeQuickAddRequests, takeQuickAddRequest } from '@/features/expenses/quickAddLauncher';
 import { useAuth } from '@/features/auth/AuthContext';
-import { hasUnhandledPendingTap } from '@/features/notifications/usePushNotifications';
+import { hasUnhandledNotificationTap } from '@/features/notifications/usePushNotifications';
 import { usePendingCount } from '@/features/pending/hooks/usePendingCount';
 import { useUserSettings } from '@/features/settings/hooks/useUserSettings';
 
@@ -51,8 +51,8 @@ export default function TabLayout() {
       const reason = takeQuickAddRequest();
       if (!reason) return;
       // Recién logueado (login u onboarding en esta ejecución) no se interrumpe la primera vista, ni se
-      // tapa la revisión del consumo si la app se abrió tocando su notificación.
-      if (reason === 'launch' && (!sessionRestored || hasUnhandledPendingTap())) return;
+      // tapa la pantalla que abrió el toque de una notificación (la revisión del consumo o el reenvío).
+      if (reason === 'launch' && (!sessionRestored || hasUnhandledNotificationTap())) return;
       // Tampoco se tapa una importación por foto a medias.
       if (importOpenRef.current) return;
       setCreateOpen(true);

@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using CobraBotPro.Infrastructure.EmailForwardingManagement;
 using CobraBotPro.Infrastructure.GmailManagement;
 using CobraBotPro.Infrastructure.SubscriptionManagement;
 using Microsoft.AspNetCore.Authorization;
@@ -15,6 +16,7 @@ public class WebhookController(
     LemonSqueezyWebhookService webhookService,
     RevenueCatWebhookService revenueCatWebhookService,
     GmailWebhookService gmailWebhookService,
+    InboundEmailWebhookService inboundEmailWebhookService,
     WebhookSignatureValidator signatureValidator,
     IConfiguration configuration,
     ILogger<WebhookController> logger) : ControllerBase
@@ -204,6 +206,37 @@ public class WebhookController(
         }
 
         return Ok();
+    }
+
+    // Correo que llegó a la dirección de reenvío de un usuario (token@dominio). Lo entrega el Worker de
+    // Cloudflare Email Routing: el correo crudo en el cuerpo y el destinatario del sobre en un header.
+    [HttpPost("inbound-email")]
+    public async Task<IActionResult> InboundEmail(CancellationToken cancellationToken)
+    {
+        var expectedSecret = configuration["EmailForwarding:WebhookSecret"];
+        if (string.IsNullOrEmpty(expectedSecret))
+        {
+            logger.LogError("EmailForwarding:WebhookSecret not configured.");
+            return Unauthorized(new { error = "Webhook secret not configured" });
+        }
+
+        if (!ConstantTimeEquals(Request.Headers["X-Webhook-Secret"].ToString(), expectedSecret))
+        {
+            logger.LogWarning("Invalid inbound email webhook secret.");
+            return Unauthorized(new { error = "Invalid secret" });
+        }
+
+        var recipient = Request.Headers["X-Envelope-To"].ToString();
+        if (string.IsNullOrWhiteSpace(recipient))
+            return BadRequest(new { error = "Missing X-Envelope-To header" });
+
+        // Sin try/catch, a diferencia de Pub/Sub: un error devuelve 500, el Worker contesta con un error
+        // temporal y el servidor que reenvía (Gmail) reintenta la entrega más tarde.
+        var result = await inboundEmailWebhookService.ProcessAsync(recipient, Request.Body, cancellationToken);
+
+        return result == InboundEmailResult.UnknownRecipient
+            ? NotFound(new { error = "Unknown recipient" })
+            : Ok();
     }
 
     private static async Task<string> ReadRequestBodyAsync(HttpRequest request)

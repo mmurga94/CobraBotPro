@@ -7,7 +7,7 @@ internal class YapeTemplate : BankEmailTemplateBase
 {
     public override string Bank => "Yape";
 
-    protected override string[] SenderDomains =>
+    public override string[] SenderDomains =>
     [
         "yape.pe",
         "yape.com.pe",
