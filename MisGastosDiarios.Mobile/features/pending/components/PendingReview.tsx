@@ -11,7 +11,7 @@ import { usePendingExpenses } from '../hooks/usePendingExpenses'
 import { notifyPendingChanged } from '../pendingStore'
 import { PendingExpense } from '../types'
 
-/** El consumo tal como lo trae la notificación (lo arma IngestGmailMessagesHandler). */
+/** El consumo tal como lo trae la notificación (lo arma BankEmailIngestor en el backend). */
 export type PendingExpenseSeed = Pick<
   PendingExpense,
   | 'id' | 'description' | 'amount' | 'date' | 'currency' | 'detail' | 'isDuplicate' | 'posibleDuplicateExpense'

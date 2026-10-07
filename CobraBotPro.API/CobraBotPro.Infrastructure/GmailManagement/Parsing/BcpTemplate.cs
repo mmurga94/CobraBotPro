@@ -6,7 +6,7 @@ internal class BcpTemplate : BankEmailTemplateBase
 
     // Los yapeos recibidos también llegan desde este remitente; los descarta la base
     // por "Recibiste un yapeo".
-    protected override string[] SenderDomains =>
+    public override string[] SenderDomains =>
     [
         "notificacionesbcp.com.pe",
         "viabcp.com",

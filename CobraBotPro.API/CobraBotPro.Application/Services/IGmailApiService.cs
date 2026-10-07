@@ -4,8 +4,6 @@ public record GmailWatchResult(long HistoryId, DateTime Expiration);
 
 public record GmailProfile(string EmailAddress, long HistoryId);
 
-public record GmailMessage(string Id, string From, string Subject, string Body, DateTime ReceivedAt);
-
 /// <summary>
 /// Ids de mensajes nuevos desde un historyId. <paramref name="HistoryExpired"/> indica que Gmail
 /// ya no conserva ese punto de partida y hay que caer al listado por query.
@@ -26,7 +24,7 @@ public interface IGmailApiService
     /// </summary>
     Task<IReadOnlyList<string>> ListBankSenderMessageIdsAsync(string accessToken, CancellationToken cancellationToken = default);
 
-    Task<GmailMessage?> GetMessageAsync(string accessToken, string messageId, CancellationToken cancellationToken = default);
+    Task<EmailMessage?> GetMessageAsync(string accessToken, string messageId, CancellationToken cancellationToken = default);
 
     Task<GmailProfile> GetProfileAsync(string accessToken, CancellationToken cancellationToken = default);
 }

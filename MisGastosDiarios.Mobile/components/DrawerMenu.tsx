@@ -16,7 +16,6 @@ import { useRouter, usePathname } from 'expo-router';
 import { useAuth } from '@/features/auth/AuthContext';
 import { apiClient } from '@/lib/apiClient';
 import { isReminderEnabled, setReminderEnabled } from '@/features/notifications/dailyReminder';
-import { ConnectGmailRow } from '@/features/gmail/components/ConnectGmailRow';
 
 interface DrawerMenuProps {
   isOpen: boolean;
@@ -34,6 +33,7 @@ const navItems = [
   { label: '¿Puedo gastar?', icon: 'question-circle' as const, route: '/can-i-spend' },
   { label: 'Categorías', icon: 'list' as const, route: '/categories' },
   { label: 'Medios de pago', icon: 'credit-card' as const, route: '/payment-methods' },
+  { label: 'Correos del banco', icon: 'envelope' as const, route: '/email-forwarding' },
 ];
 
 export default function DrawerMenu({ isOpen, onClose }: DrawerMenuProps) {
@@ -192,8 +192,6 @@ export default function DrawerMenu({ isOpen, onClose }: DrawerMenuProps) {
               thumbColor="#ffffff"
             />
           </View>
-
-          <ConnectGmailRow />
 
           {/* Footer */}
           <View style={styles.footer}>

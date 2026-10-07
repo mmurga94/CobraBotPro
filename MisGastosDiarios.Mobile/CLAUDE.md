@@ -8,7 +8,7 @@ App mobile de gestión de gastos personales. Es la versión mobile de CobraBotPr
 |---------|--------|
 | Gastos (CRUD, filtros por fecha, agrupado por categoría) | ✅ |
 | Importar gastos desde foto (OCR via API) | ✅ |
-| Consumos automáticos desde el correo del banco (Gmail) | ✅ |
+| Consumos automáticos desde los correos del banco (el usuario los reenvía a su dirección de Cerdito) | ✅ |
 | Push notifications de consumos detectados | ✅ |
 | Analista IA de gastos (chat: cómo mejorar, dónde recortar, metas de ahorro) | ✅ |
 | Analizar: resumen del período (contra el anterior al mismo día, proyección de cierre, insights), tendencias de 6/12 meses, hábitos (finde vs semana, día de la semana, calendario, cada cuánto —"interdiario"—, quincenas, lo que se repite, pagos fijos) y detalle por categoría. Los números los calcula el backend | ✅ |
@@ -62,6 +62,7 @@ app/                        # Expo Router pages (file-based routing)
   category-analysis.tsx     # Detalle de `?key=cat:<id>|super:<id>|none`: 6 o 12 meses, mes a mes, hábitos, dónde
   incomes.tsx               # Ingresos del mes, con gastos y "te queda"
   payment-methods.tsx       # Medios de pago: renombrar o corregir el tipo de los detectados, agregar otros
+  email-forwarding.tsx      # "Correos del banco": dirección de reenvío, código de Gmail y pasos del filtro
   goals.tsx                 # "Ahorro y metas": ahorro total arriba y las metas con su progreso
   can-i-spend.tsx           # "¿Puedo gastar?": consulta rápida al analista
   pending.tsx               # Revisión de consumos detectados en el correo (mismo mazo de cards)
@@ -81,7 +82,8 @@ features/
   settings/
     api/settingsApi.ts
     hooks/useUserSettings.ts
-  gmail/                    # Conectar/desconectar la cuenta de Gmail del banco (OAuth vía backend)
+  emailForwarding/          # Dirección de reenvío: api y useEmailForwarding (consulta seguido hasta que llega un correo)
+  gmail/                    # Conexión OAuth con Gmail de antes del reenvío: solo aparece para quitarla si ya estaba
   analyst/                  # Analista IA: api, useAnalystChat (conversación fuera de la pantalla y guardada en el teléfono), burbujas
   analysis/                 # Tab Analizar: solo muestra lo que calcula el backend. useExpenseAnalysis (GET
                             #   /expense-analysis), useAnalysisRequest (comparación del Resumen y detalle de
@@ -96,7 +98,8 @@ features/
     dailyReminder.ts        # Notificación LOCAL diaria de las 22:00
     pushToken.ts            # Registro del Expo push token en el backend
     pendingActions.ts       # Botones de la push (Guardar/Descartar/Editar...) y su task de background
-    usePushNotifications.ts # Tap en la push → /pending con el consumo, y catch-up al volver a foreground
+    usePushNotifications.ts # Tap en la push → /pending con el consumo (o /email-forwarding con el código de
+                            #   Gmail), y catch-up al volver a foreground
 index.ts                    # Entry: expo-router + botones de las notificaciones y su tarea de background
 components/                 # Componentes compartidos
   DrawerMenu.tsx            # Menú lateral animado
@@ -187,6 +190,24 @@ plano (handler de `dailyReminder.ts`).
 RevenueCat ni al backend y verifica por detrás (`SubscriptionContext`); si ya no está activo, el guard
 lo manda al paywall.
 
+## Correos del banco (reenvío)
+
+Los consumos llegan por correo sin pedir acceso a Gmail (el scope `gmail.readonly` exige la auditoría
+anual de Google). Cada usuario tiene una dirección propia `token@dominio` (`GET /email-forwarding` la
+crea la primera vez) y en Gmail crea un filtro con los remitentes de los bancos que la reenvía ahí. Un
+Email Worker de Cloudflare (`CobraBotPro.EmailWorker/`, con su README de puesta en marcha) le pasa cada
+correo a la API, que crea el pendiente y manda la push de siempre.
+
+- Gmail pide confirmar la dirección con un código: la API lo guarda, la pantalla `/email-forwarding` lo
+  muestra (con copiar y el enlace de confirmación) y llega una push normal con el código en el título
+  (`action: 'email-forwarding'`, el tap abre esa pantalla).
+- La pantalla consulta cada 5 s mientras está abierta y todavía no llegó ningún correo: así el código
+  aparece apenas el usuario agrega la dirección en Gmail.
+- El texto para el campo "De" del filtro (`senderFilter`) lo arma el backend con los remitentes de sus
+  plantillas: al sumar un banco, el filtro se actualiza solo.
+- "Cambiar dirección" (`POST /email-forwarding/regenerate`) invalida la anterior: lo que siga llegando
+  ahí rebota.
+
 ## Comandos comunes
 
 ```bash
@@ -260,7 +281,8 @@ antepone `EXPO_PUBLIC_API_BASE_URL` (sin prefijo `/api`). Endpoints usados:
   - `GET /expense-analysis/category?key=cat:<id>|super:<id>|none`: el detalle de una categoría (404 si ya no
     existe).
 - Settings: `GET /usersettings`
-- Gmail: `GET /gmail/status`, `POST /gmail/connect/start`, `DELETE /gmail/connect`, `POST /gmail/sync`
+- Reenvío de correos: `GET /email-forwarding` (crea la dirección la primera vez), `POST /email-forwarding/regenerate`
+- Gmail (conexión OAuth vieja): `GET /gmail/status`, `DELETE /gmail/connect`, `POST /gmail/sync`
 - Pendientes: `GET /pending-expenses`, `POST /pending-expenses/{id}/confirm`,
   `POST /pending-expenses/{id}/discard`
 - Dispositivos: `POST /devices` (Expo push token)

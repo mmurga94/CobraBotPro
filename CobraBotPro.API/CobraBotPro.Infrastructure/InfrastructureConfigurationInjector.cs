@@ -1,5 +1,6 @@
 ﻿using CobraBotPro.Application.AgentServices;
 using CobraBotPro.Application.ExpenseServices.AskExpenseAnalyst;
+using CobraBotPro.Application.PendingExpenseServices.Common;
 using CobraBotPro.Application.SavingsServices.Common;
 using CobraBotPro.Application.Services;
 using CobraBotPro.Domain.RepositoryInterfaces;
@@ -9,6 +10,7 @@ using CobraBotPro.Infrastructure.AgentManagement.Interfaces;
 using CobraBotPro.Infrastructure.AgentManagement.Tools;
 using CobraBotPro.Infrastructure.AudioManagement;
 using CobraBotPro.Infrastructure.DebtorManagement;
+using CobraBotPro.Infrastructure.EmailForwardingManagement;
 using CobraBotPro.Infrastructure.ExperimentManagement;
 using CobraBotPro.Infrastructure.IncomeManagement;
 using CobraBotPro.Infrastructure.PaymentManagement;
@@ -60,6 +62,7 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<IBudgetRepository, BudgetRepository>();
         services.AddScoped<IGmailConnectionRepository, GmailConnectionRepository>();
         services.AddScoped<IPendingExpenseRepository, PendingExpenseRepository>();
+        services.AddScoped<IEmailForwardingAddressRepository, EmailForwardingAddressRepository>();
         services.AddScoped<IDeviceTokenRepository, DeviceTokenRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IAgentService, AgentService>();
@@ -88,6 +91,9 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<IOAuthStateService, OAuthStateService>();
         services.AddScoped<IGmailApiService, GmailApiService>();
         services.AddScoped<GmailWebhookService>();
+        services.AddScoped<BankEmailIngestor>();
+        services.AddScoped<IEmailForwardingDomain, EmailForwardingDomain>();
+        services.AddScoped<InboundEmailWebhookService>();
         services.ConfigureBankEmailParsing();
         services.AddMemoryCache();
         // Las keys cifran los refresh tokens de Google: si no se persisten, cada redeploy

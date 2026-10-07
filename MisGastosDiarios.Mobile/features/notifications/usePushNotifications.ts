@@ -19,21 +19,27 @@ let handledResponseId: string | null = null
 // Tocar la notificación o sus botones "Editar"/"Asignar categoría" abre la revisión del consumo.
 const OPEN_REVIEW_ACTIONS = [Notifications.DEFAULT_ACTION_IDENTIFIER, 'edit', 'assignCategory']
 
-type PendingTapData = { action?: string; pendingExpenseId?: number | null; expense?: unknown }
+type TapData = { action?: string; pendingExpenseId?: number | null; expense?: unknown }
 
-function pendingTapData(response: Notifications.NotificationResponse | null | undefined): PendingTapData | undefined {
-  if (!response || !OPEN_REVIEW_ACTIONS.includes(response.actionIdentifier)) return undefined
-  const data = response.notification.request.content.data as PendingTapData | undefined
-  return data?.action === 'review-pending' ? data : undefined
+/**
+ * Toques que abren una pantalla: la revisión de un consumo, o la del reenvío de correos cuando la push
+ * trae el código con que Gmail pide confirmarlo.
+ */
+function tapData(response: Notifications.NotificationResponse | null | undefined): TapData | undefined {
+  if (!response) return undefined
+  const data = response.notification.request.content.data as TapData | undefined
+  if (data?.action === 'review-pending' && OPEN_REVIEW_ACTIONS.includes(response.actionIdentifier)) return data
+  if (data?.action === 'email-forwarding' && response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) return data
+  return undefined
 }
 
 /**
- * La app se abrió por un toque en una notificación de consumo que todavía no se llevó a la revisión:
- * el alta rápida del arranque no debe taparla.
+ * La app se abrió por un toque en una notificación que todavía no llevó a su pantalla: el alta rápida
+ * del arranque no debe taparla.
  */
-export function hasUnhandledPendingTap(): boolean {
+export function hasUnhandledNotificationTap(): boolean {
   const response = Notifications.getLastNotificationResponse()
-  return !!pendingTapData(response) && response?.notification.request.identifier !== handledResponseId
+  return !!tapData(response) && response?.notification.request.identifier !== handledResponseId
 }
 
 async function syncGmail(): Promise<void> {
@@ -68,10 +74,15 @@ export function usePushNotifications(enabled: boolean) {
   const lastResponse = Notifications.useLastNotificationResponse()
   useEffect(() => {
     if (!enabled || !lastResponse) return
-    const data = pendingTapData(lastResponse)
+    const data = tapData(lastResponse)
     if (!data || lastResponse.notification.request.identifier === handledResponseId) return
     handledResponseId = lastResponse.notification.request.identifier
     suppressQuickAdd()
+
+    if (data.action === 'email-forwarding') {
+      router.push('/email-forwarding')
+      return
+    }
 
     router.push({
       pathname: '/pending',

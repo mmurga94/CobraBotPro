@@ -10,7 +10,7 @@ import { notifyPendingChanged } from '@/features/pending/pendingStore'
 // Android no muestra botones en las push "normales" (con título) cuando la app está en segundo plano:
 // esas las pinta el sistema directamente. Por eso el backend manda a Android una push silenciosa, solo
 // con datos, y la app arma la notificación ella misma (presentPendingNotification), con botones según
-// la categoría que eligió el backend (IngestGmailMessagesHandler):
+// la categoría que eligió el backend (BankEmailIngestor):
 // - con categoría automática o duplicado → Descartar · Guardar · Editar
 // - consumo nuevo sin categoría → Descartar · Asignar categoría
 //

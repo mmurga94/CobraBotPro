@@ -24,6 +24,15 @@ public record PaymentSource(string Key, string Name, PaymentMethodType Type);
 
 public interface IBankEmailParserService
 {
+    /// <summary>
+    /// Dominios de los remitentes que reconoce alguna plantilla. Arman el filtro con que el usuario
+    /// reenvía solo los correos de sus bancos.
+    /// </summary>
+    IReadOnlyList<string> SenderDomains { get; }
+
+    /// <summary>Si alguna plantilla reconoce al remitente: los correos de otros se ignoran.</summary>
+    bool IsKnownSender(string from);
+
     Task<ParsedBankTransaction?> ParseAsync(
         string from,
         string subject,

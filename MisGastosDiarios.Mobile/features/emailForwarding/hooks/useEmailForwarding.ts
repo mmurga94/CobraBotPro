@@ -1,0 +1,49 @@
+import { useCallback, useState } from 'react'
+import { useFocusEffect } from 'expo-router'
+import { EmailForwarding, emailForwardingApi } from '../api/emailForwardingApi'
+
+// Mientras el reenvío todavía no funciona, la pantalla abierta pregunta seguido: el código de Gmail
+// llega segundos después de que el usuario agrega la dirección, y el primer correo del filtro igual.
+const POLL_MS = 5000
+
+export function useEmailForwarding() {
+  const [data, setData] = useState<EmailForwarding | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [isRegenerating, setIsRegenerating] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const refetch = useCallback(async () => {
+    try {
+      setData(await emailForwardingApi.get())
+      setError(null)
+    } catch (e: any) {
+      setError(e.message)
+    } finally {
+      setIsLoading(false)
+    }
+  }, [])
+
+  useFocusEffect(useCallback(() => { void refetch() }, [refetch]))
+
+  const waiting = data !== null && !data.lastEmailReceivedAt
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!waiting) return
+      const id = setInterval(() => void refetch(), POLL_MS)
+      return () => clearInterval(id)
+    }, [refetch, waiting]),
+  )
+
+  /** Lanza si falla: la pantalla lo avisa, porque la dirección vieja sigue en pantalla. */
+  const regenerate = useCallback(async () => {
+    setIsRegenerating(true)
+    try {
+      setData(await emailForwardingApi.regenerate())
+    } finally {
+      setIsRegenerating(false)
+    }
+  }, [])
+
+  return { data, isLoading, isRegenerating, error, refetch, regenerate }
+}

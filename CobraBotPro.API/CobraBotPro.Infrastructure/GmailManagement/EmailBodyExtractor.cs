@@ -5,19 +5,24 @@ using Google.Apis.Gmail.v1.Data;
 namespace CobraBotPro.Infrastructure.GmailManagement;
 
 /// <summary>
-/// Saca el cuerpo legible de un mensaje MIME de Gmail: prefiere text/plain y, si solo hay HTML,
-/// lo reduce a texto plano para que las plantillas de regex puedan trabajar sobre él.
+/// Saca el cuerpo legible de un correo: prefiere text/plain y, si solo hay HTML, lo reduce a texto
+/// plano para que las plantillas de regex puedan trabajar sobre él.
 /// </summary>
 internal static partial class EmailBodyExtractor
 {
+    /// <summary>Desde el payload MIME que devuelve la API de Gmail.</summary>
     public static string Extract(MessagePart? payload)
     {
         if (payload is null) return string.Empty;
 
-        var plain = FindPart(payload, "text/plain");
+        return Extract(FindPart(payload, "text/plain"), FindPart(payload, "text/html"));
+    }
+
+    /// <summary>Desde las partes ya decodificadas, p. ej. de un correo reenviado.</summary>
+    public static string Extract(string? plain, string? html)
+    {
         if (!string.IsNullOrWhiteSpace(plain)) return Normalize(plain);
 
-        var html = FindPart(payload, "text/html");
         return string.IsNullOrWhiteSpace(html) ? string.Empty : Normalize(HtmlToText(html));
     }
 

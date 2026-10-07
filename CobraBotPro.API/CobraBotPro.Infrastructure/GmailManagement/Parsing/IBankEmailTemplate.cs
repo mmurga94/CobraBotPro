@@ -10,6 +10,8 @@ internal interface IBankEmailTemplate
 {
     string Bank { get; }
 
+    string[] SenderDomains { get; }
+
     bool CanHandle(string from, string subject);
 
     ParsedBankTransaction? TryParse(string subject, string body, string localCurrency, DateTime receivedAt);

@@ -27,6 +27,9 @@ internal class UserDataEraser(CobraBotProDbContext dbContext) : IUserDataEraser
         await dbContext.Incomes.ExecuteDeleteAsync(cancellationToken);
         await dbContext.SavingsGoals.ExecuteDeleteAsync(cancellationToken);
 
+        // Sin la dirección, lo que su filtro de correo siga reenviando rebota en vez de crear pendientes.
+        await dbContext.EmailForwardingAddresses.ExecuteDeleteAsync(cancellationToken);
+
         await dbContext.UserUsages.ExecuteDeleteAsync(cancellationToken);
         await dbContext.UserSettings.ExecuteDeleteAsync(cancellationToken);
         await dbContext.Subscriptions.ExecuteDeleteAsync(cancellationToken);

@@ -1,0 +1,51 @@
+using CobraBotPro.Domain.Entities;
+using FluentAssertions;
+
+namespace CobraBotPro.Application.Tests.EmailForwardingServices;
+
+public class EmailForwardingAddressTests
+{
+    [Fact]
+    public void Create_GivesEachUserAnUnguessableTokenWithoutLookalikeCharacters()
+    {
+        var tokens = Enumerable.Range(0, 50).Select(_ => EmailForwardingAddress.Create().Token).ToList();
+
+        tokens.Should().OnlyHaveUniqueItems();
+        tokens.Should().AllSatisfy(t => t.Should().MatchRegex("^[a-km-np-z2-9]{12}$"));
+    }
+
+    [Fact]
+    public void Regenerate_ReplacesTheTokenAndForgetsTheOldSetup()
+    {
+        var address = EmailForwardingAddress.Create();
+        var oldToken = address.Token;
+        address.RecordConfirmation("593872831", "https://mail-settings.google.com/mail/vf-x", "yo@gmail.com");
+        address.RecordEmailReceived();
+
+        address.Regenerate();
+
+        address.Token.Should().NotBe(oldToken);
+        address.LastEmailReceivedAt.Should().BeNull();
+        address.ConfirmationCode.Should().BeNull();
+        address.AwaitsConfirmation.Should().BeFalse();
+    }
+
+    [Fact]
+    public void AwaitsConfirmation_UntilAnEmailArrivesAfterTheCode()
+    {
+        var address = EmailForwardingAddress.Create();
+        address.AwaitsConfirmation.Should().BeFalse();
+
+        address.RecordConfirmation("593872831", "https://mail-settings.google.com/mail/vf-x", "yo@gmail.com");
+        address.AwaitsConfirmation.Should().BeTrue();
+
+        Thread.Sleep(5);
+        address.RecordEmailReceived();
+        address.AwaitsConfirmation.Should().BeFalse();
+
+        // Otra cuenta pide reenviar a la misma dirección.
+        Thread.Sleep(5);
+        address.RecordConfirmation("48213907", "https://mail-settings.google.com/mail/vf-y", "trabajo@gmail.com");
+        address.AwaitsConfirmation.Should().BeTrue();
+    }
+}
