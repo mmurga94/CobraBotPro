@@ -32,13 +32,16 @@ type Props = {
   onDiscard?: (row: EditableExpenseRow) => Promise<void> | void
   /** Se llama cuando se procesó la última card. */
   onFinish: () => void
+  /** Si se pasa, el mazo trae su propia barra superior: flecha atrás + título + progreso en una sola fila. */
+  onBack?: () => void
+  title?: string
 }
 
 /**
  * Mazo de cards estilo Tinder para categorizar gastos uno a uno. Lo comparten la importación
  * por foto y la revisión de los consumos detectados en el correo del banco.
  */
-export function ExpenseCardDeck({ rows: initialRows, localCurrency, onSave, onDiscard, onFinish }: Props) {
+export function ExpenseCardDeck({ rows: initialRows, localCurrency, onSave, onDiscard, onFinish, onBack, title }: Props) {
   const { categories } = useExpenseCategories()
   const paymentMethods = usePaymentMethods()
   const { superCategories } = useExpenseSuperCategories()
@@ -290,17 +293,30 @@ export function ExpenseCardDeck({ rows: initialRows, localCurrency, onSave, onDi
 
   return (
     <>
-      <View style={styles.tinderHeader}>
-        <TouchableOpacity
-          style={styles.reorderBtn}
-          onPress={handleReverseOrder}
-          disabled={isProcessing}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="swap-vertical" size={18} color="#a78bfa" />
-          <Text style={styles.reorderBtnText}>Orden</Text>
-        </TouchableOpacity>
-        <Text style={styles.tinderHeaderProgress}>{currentIndex + 1} de {rows.length}</Text>
+      <View style={[styles.tinderHeader, onBack && styles.tinderHeaderWithBack]}>
+        {onBack && (
+          <View style={styles.tinderHeaderLeft}>
+            <TouchableOpacity onPress={onBack} style={styles.backBtn}>
+              <Ionicons name="chevron-back" size={22} color="#94a3b8" />
+            </TouchableOpacity>
+            {title && <Text style={styles.tinderHeaderTitle} numberOfLines={1}>{title}</Text>}
+          </View>
+        )}
+        {/* Con una sola card no hay nada que reordenar */}
+        {rows.length - currentIndex > 1 && (
+          <TouchableOpacity
+            style={styles.reorderBtn}
+            onPress={handleReverseOrder}
+            disabled={isProcessing}
+            activeOpacity={0.7}
+          >
+            <Ionicons name="swap-vertical" size={18} color="#a78bfa" />
+            <Text style={styles.reorderBtnText}>Orden</Text>
+          </TouchableOpacity>
+        )}
+        <Text style={[styles.tinderHeaderProgress, !onBack && styles.tinderHeaderProgressEnd]}>
+          {currentIndex + 1} de {rows.length}
+        </Text>
       </View>
       <View style={styles.progressBarTrack}>
         <View style={[styles.progressBarFill, { width: `${progress}%` as any }]} />
@@ -310,6 +326,8 @@ export function ExpenseCardDeck({ rows: initialRows, localCurrency, onSave, onDi
       <Animated.View
         style={[
           styles.cardStackContainer,
+          // Sin cards detrás no hace falta dejar lugar para que asomen
+          rows.length - currentIndex <= 1 && styles.cardStackContainerSingle,
           { transform: [{ translateY: keyboardOffset }] },
         ]}
       >
@@ -341,59 +359,67 @@ export function ExpenseCardDeck({ rows: initialRows, localCurrency, onSave, onDi
             { opacity: cardOpacity, transform: [{ translateY: cardTranslateY }] },
           ]}
         >
-          <ExpenseCardFields
-            value={{
-              description: currentRow.description,
-              amount: currentRow.amount,
-              currency: currentRow.currency,
-              date: currentRow.date,
-              categoryId: currentRow.categoryId,
-              detail: currentRow.detail,
-              paymentMethodId: currentRow.paymentMethodId,
-            }}
-            onChange={updateCurrentRow}
-            onToggleCategory={setCategory}
-            onCreateCategory={() => setShowCreateCat(true)}
-            categories={categories}
-            paymentMethods={paymentMethods}
-            localCurrency={localCurrency}
-            catScrollRef={catScrollRef}
-            headerRight={
-              <>
-                {currentRow.isDuplicate && (
-                  <TouchableOpacity
-                    style={styles.duplicateTag}
-                    onPress={() => setDuplicateInfoVisible(true)}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={styles.duplicateTagText}>Duplicado </Text>
-                    <Ionicons name="information-circle-outline" size={13} color="#fca5a5" />
-                  </TouchableOpacity>
-                )}
-                {currentRow.posibleDuplicateExpense != null && (
-                  <TouchableOpacity
-                    style={styles.posibleDuplicateTag}
-                    onPress={() => {
-                      setPosibleDuplicateInfoVisible(true)
-                      setPosibleDuplicateExpense(currentRow)
-                    }}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={styles.posibleDuplicateTagText}>Posible Duplicado </Text>
-                    <Ionicons name="information-circle-outline" size={13} color="#fbbf24" />
-                  </TouchableOpacity>
-                )}
-              </>
-            }
-            categoryHint={
-              currentRow.isAutoCategory && currentRow.categoryId ? (
-                <View style={styles.autoCategoryHint}>
-                  <Ionicons name="sparkles-outline" size={10} color="#a78bfa" />
-                  <Text style={styles.autoCategoryHintText}>Asignada automáticamente</Text>
-                </View>
-              ) : null
-            }
-          />
+          {/* Scroll de respaldo: en pantallas bajas el contenido no se corta, se desplaza */}
+          <ScrollView
+            contentContainerStyle={styles.cardScrollContent}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            bounces={false}
+          >
+            <ExpenseCardFields
+              value={{
+                description: currentRow.description,
+                amount: currentRow.amount,
+                currency: currentRow.currency,
+                date: currentRow.date,
+                categoryId: currentRow.categoryId,
+                detail: currentRow.detail,
+                paymentMethodId: currentRow.paymentMethodId,
+              }}
+              onChange={updateCurrentRow}
+              onToggleCategory={setCategory}
+              onCreateCategory={() => setShowCreateCat(true)}
+              categories={categories}
+              paymentMethods={paymentMethods}
+              localCurrency={localCurrency}
+              catScrollRef={catScrollRef}
+              headerRight={
+                <>
+                  {currentRow.isDuplicate && (
+                    <TouchableOpacity
+                      style={styles.duplicateTag}
+                      onPress={() => setDuplicateInfoVisible(true)}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={styles.duplicateTagText}>Duplicado </Text>
+                      <Ionicons name="information-circle-outline" size={13} color="#fca5a5" />
+                    </TouchableOpacity>
+                  )}
+                  {currentRow.posibleDuplicateExpense != null && (
+                    <TouchableOpacity
+                      style={styles.posibleDuplicateTag}
+                      onPress={() => {
+                        setPosibleDuplicateInfoVisible(true)
+                        setPosibleDuplicateExpense(currentRow)
+                      }}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={styles.posibleDuplicateTagText}>Posible Duplicado </Text>
+                      <Ionicons name="information-circle-outline" size={13} color="#fbbf24" />
+                    </TouchableOpacity>
+                  )}
+                </>
+              }
+              categoryHint={
+                currentRow.isAutoCategory && currentRow.categoryId ? (
+                  <View style={styles.autoCategoryHint}>
+                    <Ionicons name="sparkles-outline" size={10} color="#a78bfa" />
+                    <Text style={styles.autoCategoryHintText}>Asignada automáticamente</Text>
+                  </View>
+                ) : null
+              }
+            />
+          </ScrollView>
         </Animated.View>
       </Animated.View>
 
@@ -586,11 +612,15 @@ const styles = StyleSheet.create({
   tinderHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 10,
     paddingHorizontal: 20,
     paddingTop: 16,
     paddingBottom: 8,
   },
+  tinderHeaderWithBack: { paddingLeft: 10, paddingTop: 8 },
+  tinderHeaderLeft: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 2 },
+  backBtn: { padding: 6 },
+  tinderHeaderTitle: { flexShrink: 1, color: '#e5e7eb', fontSize: 16, fontWeight: '700' },
   reorderBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -604,6 +634,8 @@ const styles = StyleSheet.create({
   },
   reorderBtnText: { color: '#a78bfa', fontSize: 12, fontWeight: '600' },
   tinderHeaderProgress: { color: '#414755', fontSize: 13 },
+  tinderHeaderProgressEnd: { marginLeft: 'auto' },
+  cardScrollContent: { flexGrow: 1 },
   progressBarTrack: {
     marginHorizontal: 20,
     height: 4,
@@ -619,6 +651,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
     position: 'relative',
   },
+  cardStackContainerSingle: { marginTop: 16 },
   cardBehind: {
     position: 'absolute',
     top: 0,

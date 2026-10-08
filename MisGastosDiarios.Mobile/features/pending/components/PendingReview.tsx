@@ -25,6 +25,9 @@ type Props = {
   seed?: PendingExpenseSeed
   /** Se llama cuando se procesó la última card. */
   onFinish: () => void
+  /** Barra superior (flecha atrás + título); con cards va en la misma fila que el progreso. */
+  onBack?: () => void
+  title?: string
 }
 
 function toRow(p: PendingExpenseSeed): EditableExpenseRow {
@@ -49,7 +52,7 @@ function toRow(p: PendingExpenseSeed): EditableExpenseRow {
  * Revisión de los consumos detectados en el correo del banco. Reutiliza el mismo mazo de cards
  * que la importación por foto: acá el usuario solo elige categoría y guarda.
  */
-export function PendingReview({ focusId, seed, onFinish }: Props) {
+export function PendingReview({ focusId, seed, onFinish, onBack, title }: Props) {
   const { localCurrency } = useUserSettings()
   const { data, isLoading, error, refetch } = usePendingExpenses()
 
@@ -113,46 +116,55 @@ export function PendingReview({ focusId, seed, onFinish }: Props) {
     onFinish()
   }
 
-  if (deckRows === null && !error) {
+  if (deckRows?.length) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator color="#a78bfa" />
-      </View>
-    )
-  }
-
-  if (deckRows === null) {
-    return (
-      <View style={styles.centered}>
-        <Text style={styles.emptyText}>No se pudieron cargar los consumos.</Text>
-        <TouchableOpacity onPress={refetch} style={styles.retryBtn} activeOpacity={0.7}>
-          <Text style={styles.retryBtnText}>Reintentar</Text>
-        </TouchableOpacity>
-      </View>
-    )
-  }
-
-  if (!deckRows?.length) {
-    return (
-      <View style={styles.centered}>
-        <Ionicons name="checkmark-done-outline" size={44} color="#10b981" />
-        <Text style={styles.emptyText}>No tienes consumos por revisar.</Text>
-      </View>
+      <ExpenseCardDeck
+        rows={deckRows}
+        localCurrency={localCurrency}
+        onSave={handleSave}
+        onDiscard={handleDiscard}
+        onFinish={handleFinish}
+        onBack={onBack}
+        title={title}
+      />
     )
   }
 
   return (
-    <ExpenseCardDeck
-      rows={deckRows}
-      localCurrency={localCurrency}
-      onSave={handleSave}
-      onDiscard={handleDiscard}
-      onFinish={handleFinish}
-    />
+    <>
+      {onBack && (
+        <View style={styles.header}>
+          <TouchableOpacity onPress={onBack} style={styles.backBtn}>
+            <Ionicons name="chevron-back" size={22} color="#94a3b8" />
+          </TouchableOpacity>
+          {title && <Text style={styles.title} numberOfLines={1}>{title}</Text>}
+        </View>
+      )}
+      <View style={styles.centered}>
+        {deckRows === null && !error ? (
+          <ActivityIndicator color="#a78bfa" />
+        ) : deckRows === null ? (
+          <>
+            <Text style={styles.emptyText}>No se pudieron cargar los consumos.</Text>
+            <TouchableOpacity onPress={refetch} style={styles.retryBtn} activeOpacity={0.7}>
+              <Text style={styles.retryBtnText}>Reintentar</Text>
+            </TouchableOpacity>
+          </>
+        ) : (
+          <>
+            <Ionicons name="checkmark-done-outline" size={44} color="#10b981" />
+            <Text style={styles.emptyText}>No tienes consumos por revisar.</Text>
+          </>
+        )}
+      </View>
+    </>
   )
 }
 
 const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingLeft: 10, paddingRight: 20, paddingTop: 8 },
+  backBtn: { padding: 6 },
+  title: { flexShrink: 1, color: '#e5e7eb', fontSize: 16, fontWeight: '700' },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 },
   emptyText: { color: '#9ca3af', fontSize: 15, textAlign: 'center' },
   retryBtn: {
