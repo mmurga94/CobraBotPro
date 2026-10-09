@@ -9,6 +9,8 @@ export type ForwardingConfirmation = {
   /** La cuenta de Gmail que pidió reenviar. */
   requestedBy: string | null
   receivedAt: string
+  /** Cuándo el usuario abrió el enlace: el aviso se muestra plegado. */
+  openedAt: string | null
 }
 
 export type EmailForwarding = {
@@ -17,7 +19,7 @@ export type EmailForwarding = {
   /** Lo que va en el campo "De" del filtro de Gmail: los remitentes de los bancos soportados. */
   senderFilter: string
   lastEmailReceivedAt: string | null
-  /** Presente desde que Gmail pide confirmar el reenvío hasta que el usuario abre el enlace o llega un correo. */
+  /** Presente desde que Gmail pide confirmar el reenvío hasta que llega el primer correo, que lo prueba. */
   pendingConfirmation: ForwardingConfirmation | null
 }
 
@@ -28,7 +30,7 @@ export const emailForwardingApi = {
   /** Cambia la dirección: la anterior deja de recibir correos. */
   regenerate: (): Promise<EmailForwarding> =>
     apiClient.post('/email-forwarding/regenerate', {}),
-  /** El usuario abrió el enlace de confirmación: se deja de pedírselo sin esperar al primer correo. */
+  /** El usuario abrió el enlace de confirmación: el aviso se pliega sin esperar al primer correo. */
   confirmationOpened: (): Promise<EmailForwarding> =>
     apiClient.post('/email-forwarding/confirmation-opened', {}),
 }

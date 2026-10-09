@@ -33,19 +33,22 @@ public class EmailForwardingAddressTests
     }
 
     [Fact]
-    public void AwaitsConfirmation_EndsWhenTheUserOpensTheLink()
+    public void ConfirmationOpened_UntilGmailAsksAgain()
     {
         var address = EmailForwardingAddress.Create();
         address.RecordConfirmation(null, "https://mail-settings.google.com/mail/vf-x", "yo@gmail.com");
+        address.ConfirmationOpened.Should().BeFalse();
 
         Thread.Sleep(5);
         address.RecordConfirmationOpened();
-        address.AwaitsConfirmation.Should().BeFalse();
+        address.ConfirmationOpened.Should().BeTrue();
+        // Abrir el enlace no prueba que confirmó: el pedido sigue pendiente y la app solo lo pliega.
+        address.AwaitsConfirmation.Should().BeTrue();
 
-        // El usuario le dio a "Volver a enviar" en Gmail: llega otro pedido y se vuelve a mostrar.
+        // El usuario le dio a "Volver a enviar" en Gmail: llega otro pedido, que todavía no abrió.
         Thread.Sleep(5);
         address.RecordConfirmation(null, "https://mail-settings.google.com/mail/vf-y", "yo@gmail.com");
-        address.AwaitsConfirmation.Should().BeTrue();
+        address.ConfirmationOpened.Should().BeFalse();
     }
 
     [Fact]

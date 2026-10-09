@@ -206,9 +206,11 @@ correo a la API, que crea el pendiente y manda la push de siempre.
   solo se muestra si el correo llegó sin enlace.
 - La pantalla consulta cada 5 s mientras está abierta y todavía no llegó ningún correo: así el botón
   aparece apenas el usuario agrega la dirección en Gmail.
-- Gmail no avisa cuando el usuario confirma: el aviso se va cuando toca "Confirmar el reenvío"
-  (`POST /email-forwarding/confirmation-opened`, se da por confirmado) o cuando llega un correo. Si Gmail
-  lo vuelve a pedir (p. ej. con "Volver a enviar"), reaparece.
+- Gmail no avisa cuando el usuario confirma: al tocar "Confirmar el reenvío" la app lo registra
+  (`POST /email-forwarding/confirmation-opened`; la confirmación vuelve con `openedAt`) y el aviso queda
+  plegado en "Reenvío confirmado", con "No confirmé el reenvío" para volver a mostrar el botón. Se va del
+  todo cuando llega el primer correo; si Gmail lo vuelve a pedir (p. ej. con "Volver a enviar"),
+  reaparece completo.
 - Los pasos solo dicen qué tocar. Tienen que coincidir con el correo de `sendSetupSteps`.
 - Cada paso puede traer capturas de Gmail ("Ver imágenes", plegadas): están en
   `assets/images/email-forwarding/`, recortadas alrededor de lo que se toca, con una flecha roja y sin

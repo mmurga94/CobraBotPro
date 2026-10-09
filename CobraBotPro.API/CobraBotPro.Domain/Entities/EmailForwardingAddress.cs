@@ -45,10 +45,7 @@ public class EmailForwardingAddress : IHasUserId
 
     public DateTime? ConfirmationReceivedAt { get; private set; }
 
-    /// <summary>
-    /// Cuándo el usuario abrió desde la app el enlace de confirmación. Gmail no avisa si después confirmó:
-    /// se da por hecho, para no seguir pidiéndoselo hasta que llegue el primer correo.
-    /// </summary>
+    /// <summary>Cuándo el usuario abrió desde la app el enlace de confirmación.</summary>
     public DateTime? ConfirmationOpenedAt { get; private set; }
 
     public static EmailForwardingAddress Create()
@@ -80,14 +77,19 @@ public class EmailForwardingAddress : IHasUserId
     public void RecordEmailReceived() => LastEmailReceivedAt = DateTime.UtcNow;
 
     /// <summary>
-    /// La confirmación hace falta desde que llega el pedido de Gmail hasta que el usuario abre el enlace o
-    /// llega un correo después (el primero que llega por el filtro prueba que el reenvío quedó confirmado).
-    /// Un pedido nuevo, p. ej. si el usuario le dio a "Volver a enviar" en Gmail, la vuelve a pedir.
+    /// La confirmación sigue haciendo falta mientras no haya llegado ningún correo después de ella: el
+    /// primero que llega por el filtro prueba que el reenvío ya quedó confirmado.
     /// </summary>
     public bool AwaitsConfirmation
-        => ConfirmationReceivedAt is { } requestedAt
-            && (LastEmailReceivedAt is null || LastEmailReceivedAt < requestedAt)
-            && (ConfirmationOpenedAt is null || ConfirmationOpenedAt < requestedAt);
+        => ConfirmationReceivedAt is { } requestedAt && (LastEmailReceivedAt is null || LastEmailReceivedAt < requestedAt);
+
+    /// <summary>
+    /// El usuario abrió el enlace del último pedido de Gmail. Gmail no avisa si después confirmó: la app lo
+    /// da por hecho y pliega el aviso, con la opción de volver a abrirlo si no llegó a confirmar. Un pedido
+    /// nuevo (p. ej. si le dio a "Volver a enviar" en Gmail) todavía no está abierto.
+    /// </summary>
+    public bool ConfirmationOpened
+        => ConfirmationOpenedAt is { } openedAt && ConfirmationReceivedAt is { } requestedAt && openedAt >= requestedAt;
 
     private static string NewToken() => RandomNumberGenerator.GetString(TokenAlphabet, TokenLength);
 }

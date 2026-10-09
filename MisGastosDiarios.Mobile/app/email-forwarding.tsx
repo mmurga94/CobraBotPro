@@ -81,7 +81,7 @@ export default function EmailForwardingScreen() {
             <AddressCard
               address={data.address}
               lastEmailReceivedAt={data.lastEmailReceivedAt}
-              awaitingConfirmation={data.pendingConfirmation !== null}
+              awaitingConfirmation={data.pendingConfirmation !== null && !data.pendingConfirmation.openedAt}
             />
 
             {data.pendingConfirmation && (
@@ -213,12 +213,31 @@ function AddressCard({ address, lastEmailReceivedAt, awaitingConfirmation }: {
 }
 
 function ConfirmationCard({ confirmation, onOpened }: { confirmation: ForwardingConfirmation; onOpened: () => void }) {
-  const { code, url, requestedBy } = confirmation
+  const { code, url, requestedBy, openedAt } = confirmation
+  // Gmail no avisa cuando el usuario confirma: con abrir el enlace se da por hecho y el aviso se pliega. Se
+  // despliega si el usuario dice que no llegó a confirmar.
+  const [expanded, setExpanded] = useState(false)
 
-  // Gmail no avisa cuando el usuario confirma: con abrir el enlace se da por hecho y el aviso se va.
   async function openLink(link: string) {
     await WebBrowser.openBrowserAsync(link)
+    setExpanded(false)
     onOpened()
+  }
+
+  if (openedAt && !expanded) {
+    return (
+      <View style={styles.confirmed}>
+        <View style={styles.confirmedRow}>
+          <Ionicons name="checkmark-circle" size={18} color="#4ade80" />
+          <Text style={styles.confirmedTitle}>Reenvío confirmado</Text>
+        </View>
+        <Text style={styles.confirmedText}>Sigue con el filtro de tu banco (paso 3).</Text>
+        <TouchableOpacity onPress={() => setExpanded(true)} style={styles.notConfirmedBtn} activeOpacity={0.7}>
+          <Text style={styles.notConfirmedText}>No confirmé el reenvío</Text>
+          <Ionicons name="chevron-down" size={14} color="#a78bfa" />
+        </TouchableOpacity>
+      </View>
+    )
   }
 
   return (
@@ -371,6 +390,20 @@ const styles = StyleSheet.create({
     backgroundColor: '#0A84FF',
   },
   confirmBtnText: { color: '#ffffff', fontSize: 15, fontWeight: '700' },
+  confirmed: {
+    padding: 14,
+    marginBottom: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#4ade8066',
+    backgroundColor: '#4ade8014',
+  },
+  confirmedRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  confirmedTitle: { color: '#bbf7d0', fontSize: 14, fontWeight: '700' },
+  // Alineados con el título, después del ícono.
+  confirmedText: { color: '#e5e7eb', fontSize: 13, lineHeight: 19, marginTop: 6, marginLeft: 26 },
+  notConfirmedBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8, marginLeft: 26, alignSelf: 'flex-start' },
+  notConfirmedText: { color: '#a78bfa', fontSize: 13, fontWeight: '600' },
   sectionTitle: { color: '#9ca3af', fontSize: 13, fontWeight: '600', marginBottom: 8, marginLeft: 2 },
   sendStepsBtn: {
     flexDirection: 'row',
