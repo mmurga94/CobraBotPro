@@ -22,8 +22,8 @@ const OPEN_REVIEW_ACTIONS = [Notifications.DEFAULT_ACTION_IDENTIFIER, 'edit', 'a
 type TapData = { action?: string; pendingExpenseId?: number | null; expense?: unknown }
 
 /**
- * Toques que abren una pantalla: la revisión de un consumo, o la del reenvío de correos cuando la push
- * trae el código con que Gmail pide confirmarlo.
+ * Toques que abren una pantalla: la revisión de un consumo, o la del reenvío de correos cuando Gmail pide
+ * confirmarlo.
  */
 function tapData(response: Notifications.NotificationResponse | null | undefined): TapData | undefined {
   if (!response) return undefined

@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { useFocusEffect } from 'expo-router'
 import { EmailForwarding, emailForwardingApi } from '../api/emailForwardingApi'
 
-// Mientras el reenvío todavía no funciona, la pantalla abierta pregunta seguido: el código de Gmail
+// Mientras el reenvío todavía no funciona, la pantalla abierta pregunta seguido: la confirmación de Gmail
 // llega segundos después de que el usuario agrega la dirección, y el primer correo del filtro igual.
 const POLL_MS = 5000
 

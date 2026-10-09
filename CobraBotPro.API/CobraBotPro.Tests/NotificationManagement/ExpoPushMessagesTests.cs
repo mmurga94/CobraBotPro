@@ -64,14 +64,14 @@ public class ExpoPushMessagesTests
     [Fact]
     public void NormalPushWithoutButtonsOrBadge_LeavesThoseFieldsOut()
     {
-        // Como la del código de Gmail o "Reconecta tu Gmail": con categoryId en null Expo rechaza el envío.
+        // Como la de confirmar el reenvío de Gmail o "Reconecta tu Gmail": con categoryId en null Expo rechaza el envío.
         var messages = ExpoPushNotificationService.BuildMessages(
             [
                 DeviceToken.Create("ExponentPushToken[android]", DevicePlatform.Android),
                 DeviceToken.Create("ExponentPushToken[ios]", DevicePlatform.Ios),
             ],
-            "Código de Gmail: 593872831",
-            "Ingrésalo en Gmail para confirmar el reenvío.",
+            "Confirma el reenvío de Gmail",
+            "Toca para confirmar el reenvío.",
             new { action = "email-forwarding" },
             badge: null,
             categoryId: null,
@@ -83,7 +83,7 @@ public class ExpoPushMessagesTests
         {
             m.TryGetProperty("categoryId", out _).Should().BeFalse();
             m.TryGetProperty("badge", out _).Should().BeFalse();
-            m.GetProperty("title").GetString().Should().Be("Código de Gmail: 593872831");
+            m.GetProperty("title").GetString().Should().Be("Confirma el reenvío de Gmail");
             m.GetProperty("data").GetProperty("action").GetString().Should().Be("email-forwarding");
         });
     }

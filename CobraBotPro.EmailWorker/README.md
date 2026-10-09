@@ -9,7 +9,7 @@ Banco ──> Gmail del usuario ──(filtro: "Reenviarlo a")──> token@tudo
                                                               │
                               Cloudflare Email Routing (catch-all) ──> este Worker
                                                               │
-                         POST /api/webhooks/inbound-email ──> API: código de Gmail o gasto pendiente + push
+                         POST /api/webhooks/inbound-email ──> API: confirmación de Gmail o gasto pendiente + push
 ```
 
 - La API reconoce al usuario por el token de la dirección. Si no es de nadie responde 404 y el Worker
@@ -17,8 +17,8 @@ Banco ──> Gmail del usuario ──(filtro: "Reenviarlo a")──> token@tudo
 - Si la API falla o no responde, el Worker **lanza un error**: Cloudflare contesta con un error
   temporal y Gmail reintenta la entrega más tarde. La API ignora los reintentos de un correo que ya
   procesó (mismo Message-ID).
-- El correo con que Gmail pide confirmar el reenvío también pasa por acá: la API guarda el código, lo
-  muestra en la app y manda una push con él.
+- El correo con que Gmail pide confirmar el reenvío también pasa por acá: la API guarda el enlace de
+  confirmación, la app lo muestra como un botón y llega una push que abre esa pantalla.
 
 ## Puesta en marcha (una sola vez)
 
@@ -79,8 +79,8 @@ La migración `AddEmailForwardingAddresses` se aplica sola al arrancar la API.
 La app lo explica paso a paso. En resumen, desde Gmail en una computadora:
 
 1. **Configuración → Reenvío y correo POP/IMAP → Agregar una dirección de reenvío** y pega su dirección.
-   Gmail manda un código: la app lo muestra (y llega por push). Lo ingresa en Gmail y toca **Verificar**.
-   No hace falta activar el reenvío de todo el correo.
+   Le llega una push: en la app toca **Confirmar el reenvío** y, en la página de Google, **Confirmar**.
+   El reenvío de todo el correo se deja inhabilitado.
 2. **Crear un filtro** con los remitentes de los bancos (la app da el texto para el campo "De") y la
    acción **Reenviarlo a** su dirección.
 

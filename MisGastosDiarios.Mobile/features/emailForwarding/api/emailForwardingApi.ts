@@ -1,9 +1,10 @@
 import { apiClient } from '@/lib/apiClient'
 
-/** El correo con que Gmail pide confirmar el reenvío: el código que el usuario ingresa en Gmail. */
+/** El correo con que Gmail pide confirmar el reenvío. */
 export type ForwardingConfirmation = {
+  /** Gmail ya no tiene dónde escribirlo: sirve solo si el correo llegó sin enlace. */
   code: string | null
-  /** Enlace del mismo correo que confirma sin escribir el código. */
+  /** Enlace que confirma el reenvío: lo que abre la app. */
   url: string | null
   /** La cuenta de Gmail que pidió reenviar. */
   requestedBy: string | null
@@ -16,7 +17,7 @@ export type EmailForwarding = {
   /** Lo que va en el campo "De" del filtro de Gmail: los remitentes de los bancos soportados. */
   senderFilter: string
   lastEmailReceivedAt: string | null
-  /** Presente mientras Gmail espera la confirmación con el código. */
+  /** Presente mientras Gmail espera que el usuario confirme el reenvío. */
   pendingConfirmation: ForwardingConfirmation | null
 }
 
