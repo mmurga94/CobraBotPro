@@ -10,7 +10,7 @@ import { GradientIcon } from '@/components/GradientIcon'
 import { useAuth } from '@/features/auth/AuthContext'
 import { ForwardingConfirmation } from '@/features/emailForwarding/api/emailForwardingApi'
 import { GuideImages } from '@/features/emailForwarding/components/GuideImages'
-import { ADD_ADDRESS_GUIDE } from '@/features/emailForwarding/gmailGuide'
+import { ADD_ADDRESS_GUIDE, CONFIRM_GUIDE } from '@/features/emailForwarding/gmailGuide'
 import { useEmailForwarding } from '@/features/emailForwarding/hooks/useEmailForwarding'
 import { sendSetupSteps } from '@/features/emailForwarding/utils/sendSetupSteps'
 import { ConnectGmailRow } from '@/features/gmail/components/ConnectGmailRow'
@@ -108,6 +108,7 @@ export default function EmailForwardingScreen() {
                   Toca «Confirmar el reenvío», que aparece aquí arriba en unos segundos, y en la página de Google
                   toca «Confirmar». Después recarga Gmail en la computadora; no hace falta activar ahí el reenvío.
                 </Text>
+                <GuideImages images={CONFIRM_GUIDE} />
               </Step>
               <Step number={3} title="Crea el filtro de tu banco">
                 <Text style={styles.stepText}>
