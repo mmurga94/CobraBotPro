@@ -45,6 +45,9 @@ public class EmailForwardingAddress : IHasUserId
 
     public DateTime? ConfirmationReceivedAt { get; private set; }
 
+    /// <summary>Cuándo el usuario abrió desde la app el enlace de confirmación.</summary>
+    public DateTime? ConfirmationOpenedAt { get; private set; }
+
     public static EmailForwardingAddress Create()
         => new() { Token = NewToken(), CreatedAt = DateTime.UtcNow };
 
@@ -58,6 +61,7 @@ public class EmailForwardingAddress : IHasUserId
         ConfirmationUrl = null;
         ConfirmationRequestedBy = null;
         ConfirmationReceivedAt = null;
+        ConfirmationOpenedAt = null;
     }
 
     public void RecordConfirmation(string? code, string? url, string? requestedBy)
@@ -68,6 +72,8 @@ public class EmailForwardingAddress : IHasUserId
         ConfirmationReceivedAt = DateTime.UtcNow;
     }
 
+    public void RecordConfirmationOpened() => ConfirmationOpenedAt = DateTime.UtcNow;
+
     public void RecordEmailReceived() => LastEmailReceivedAt = DateTime.UtcNow;
 
     /// <summary>
@@ -76,6 +82,14 @@ public class EmailForwardingAddress : IHasUserId
     /// </summary>
     public bool AwaitsConfirmation
         => ConfirmationReceivedAt is { } requestedAt && (LastEmailReceivedAt is null || LastEmailReceivedAt < requestedAt);
+
+    /// <summary>
+    /// El usuario abrió el enlace del último pedido de Gmail. Gmail no avisa si después confirmó: la app lo
+    /// da por hecho y pliega el aviso, con la opción de volver a abrirlo si no llegó a confirmar. Un pedido
+    /// nuevo (p. ej. si le dio a "Volver a enviar" en Gmail) todavía no está abierto.
+    /// </summary>
+    public bool ConfirmationOpened
+        => ConfirmationOpenedAt is { } openedAt && ConfirmationReceivedAt is { } requestedAt && openedAt >= requestedAt;
 
     private static string NewToken() => RandomNumberGenerator.GetString(TokenAlphabet, TokenLength);
 }

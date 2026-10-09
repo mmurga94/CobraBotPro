@@ -5,7 +5,7 @@ pasa a la API. Así la app registra los consumos del banco sin pedir acceso a Gm
 `gmail.readonly` es restringido y Google exige una auditoría anual para usarlo en producción).
 
 ```
-Banco ──> Gmail del usuario ──(filtro: "Reenviarlo a")──> token@tudominio.com
+Banco ──> Gmail del usuario ──(filtro: "Reenviar a")────> token@tudominio.com
                                                               │
                               Cloudflare Email Routing (catch-all) ──> este Worker
                                                               │
@@ -82,7 +82,7 @@ La app lo explica paso a paso. En resumen, desde Gmail en una computadora:
    Le llega una push: en la app toca **Confirmar el reenvío** y, en la página de Google, **Confirmar**.
    El reenvío de todo el correo se deja inhabilitado.
 2. **Crear un filtro** con los remitentes de los bancos (la app da el texto para el campo "De") y la
-   acción **Reenviarlo a** su dirección.
+   acción **Reenviar a** su dirección.
 
 Los reenvíos manuales también funcionan: la API saca el remitente original del bloque "De: / Asunto:"
 que agregan Gmail, Outlook y Apple Mail.

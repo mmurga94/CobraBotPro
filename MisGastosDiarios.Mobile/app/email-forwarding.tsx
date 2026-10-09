@@ -9,6 +9,8 @@ import * as WebBrowser from 'expo-web-browser'
 import { GradientIcon } from '@/components/GradientIcon'
 import { useAuth } from '@/features/auth/AuthContext'
 import { ForwardingConfirmation } from '@/features/emailForwarding/api/emailForwardingApi'
+import { GuideImages } from '@/features/emailForwarding/components/GuideImages'
+import { ADD_ADDRESS_GUIDE, CONFIRM_GUIDE, FILTER_GUIDE } from '@/features/emailForwarding/gmailGuide'
 import { useEmailForwarding } from '@/features/emailForwarding/hooks/useEmailForwarding'
 import { sendSetupSteps } from '@/features/emailForwarding/utils/sendSetupSteps'
 import { ConnectGmailRow } from '@/features/gmail/components/ConnectGmailRow'
@@ -21,8 +23,10 @@ export default function EmailForwardingScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const { user } = useAuth()
-  const { data, isLoading, isRegenerating, error, refetch, regenerate } = useEmailForwarding()
+  const { data, isLoading, isRegenerating, error, refetch, regenerate, confirmationOpened } = useEmailForwarding()
   const [refreshing, setRefreshing] = useState(false)
+  // Se abrió el correo con los pasos: el resto lo hace en la computadora.
+  const [stepsSent, setStepsSent] = useState(false)
 
   async function onRefresh() {
     setRefreshing(true)
@@ -77,12 +81,28 @@ export default function EmailForwardingScreen() {
             <AddressCard
               address={data.address}
               lastEmailReceivedAt={data.lastEmailReceivedAt}
-              awaitingConfirmation={data.pendingConfirmation !== null}
+              awaitingConfirmation={data.pendingConfirmation !== null && !data.pendingConfirmation.openedAt}
             />
 
-            {data.pendingConfirmation && <ConfirmationCard confirmation={data.pendingConfirmation} />}
+            {data.pendingConfirmation && (
+              <ConfirmationCard confirmation={data.pendingConfirmation} onOpened={() => void confirmationOpened()} />
+            )}
 
             <Text style={styles.sectionTitle}>Cómo configurarlo en Gmail</Text>
+            <TouchableOpacity
+              onPress={() => void sendSetupSteps(data, user?.email).then(setStepsSent)}
+              style={styles.sendStepsBtn}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="mail-outline" size={18} color="#c4b5fd" />
+              <Text style={styles.sendStepsText}>Enviarme estos pasos por correo</Text>
+            </TouchableOpacity>
+            {stepsSent && (
+              <View style={styles.sentNote}>
+                <Ionicons name="checkmark-circle" size={16} color="#4ade80" />
+                <Text style={styles.sentNoteText}>Entra a tu correo en la computadora y sigue los pasos desde ahí.</Text>
+              </View>
+            )}
             {/* Si cambian los pasos, cambiarlos también en el correo de sendSetupSteps. */}
             <View style={styles.steps}>
               <Step number={1} title="Agrega tu dirección">
@@ -91,20 +111,14 @@ export default function EmailForwardingScreen() {
                   POP/IMAP» → «Agregar una dirección de reenvío». Pega tu dirección de Cerdito y acepta los avisos
                   de Gmail.
                 </Text>
-                <TouchableOpacity
-                  onPress={() => void sendSetupSteps(data, user?.email)}
-                  style={styles.linkBtn}
-                  activeOpacity={0.7}
-                >
-                  <Ionicons name="mail-outline" size={14} color="#a78bfa" />
-                  <Text style={styles.linkText}>Enviarme estos pasos por correo</Text>
-                </TouchableOpacity>
+                <GuideImages images={ADD_ADDRESS_GUIDE} />
               </Step>
               <Step number={2} title="Confirma el reenvío">
                 <Text style={styles.stepText}>
                   Toca «Confirmar el reenvío», que aparece aquí arriba en unos segundos, y en la página de Google
                   toca «Confirmar». Después recarga Gmail en la computadora; no hace falta activar ahí el reenvío.
                 </Text>
+                <GuideImages images={CONFIRM_GUIDE} />
               </Step>
               <Step number={3} title="Crea el filtro de tu banco">
                 <Text style={styles.stepText}>
@@ -116,9 +130,10 @@ export default function EmailForwardingScreen() {
                   <CopyButton value={data.senderFilter} />
                 </View>
                 <Text style={styles.stepText}>
-                  Haz clic en «Crear filtro», marca «Reenviarlo a», elige tu dirección de Cerdito y haz clic en
+                  Haz clic en «Crear filtro», marca «Reenviar a», elige tu dirección de Cerdito y haz clic en
                   «Crear filtro».
                 </Text>
+                <GuideImages images={FILTER_GUIDE} />
               </Step>
               <Step number={4} title="Listo" last>
                 <Text style={styles.stepText}>
@@ -197,15 +212,40 @@ function AddressCard({ address, lastEmailReceivedAt, awaitingConfirmation }: {
   )
 }
 
-function ConfirmationCard({ confirmation }: { confirmation: ForwardingConfirmation }) {
-  const { code, url, requestedBy } = confirmation
+function ConfirmationCard({ confirmation, onOpened }: { confirmation: ForwardingConfirmation; onOpened: () => void }) {
+  const { code, url, requestedBy, openedAt } = confirmation
+  // Gmail no avisa cuando el usuario confirma: con abrir el enlace se da por hecho y el aviso se pliega. Se
+  // despliega si el usuario dice que no llegó a confirmar.
+  const [expanded, setExpanded] = useState(false)
+
+  async function openLink(link: string) {
+    await WebBrowser.openBrowserAsync(link)
+    setExpanded(false)
+    onOpened()
+  }
+
+  if (openedAt && !expanded) {
+    return (
+      <View style={styles.confirmed}>
+        <View style={styles.confirmedRow}>
+          <Ionicons name="checkmark-circle" size={18} color="#4ade80" />
+          <Text style={styles.confirmedTitle}>Reenvío confirmado</Text>
+        </View>
+        <Text style={styles.confirmedText}>Sigue con el filtro de tu banco (paso 3).</Text>
+        <TouchableOpacity onPress={() => setExpanded(true)} style={styles.notConfirmedBtn} activeOpacity={0.7}>
+          <Text style={styles.notConfirmedText}>No confirmé el reenvío</Text>
+          <Ionicons name="chevron-down" size={14} color="#a78bfa" />
+        </TouchableOpacity>
+      </View>
+    )
+  }
 
   return (
     <View style={styles.confirmation}>
       <Text style={styles.confirmationTitle}>Gmail pide confirmar el reenvío</Text>
       {url ? (
         <>
-          <TouchableOpacity onPress={() => void WebBrowser.openBrowserAsync(url)} style={styles.confirmBtn} activeOpacity={0.8}>
+          <TouchableOpacity onPress={() => void openLink(url)} style={styles.confirmBtn} activeOpacity={0.8}>
             <Text style={styles.confirmBtnText}>Confirmar el reenvío</Text>
             <Ionicons name="open-outline" size={16} color="#ffffff" />
           </TouchableOpacity>
@@ -225,10 +265,6 @@ function ConfirmationCard({ confirmation }: { confirmation: ForwardingConfirmati
       {requestedBy && (
         <Text style={styles.confirmationText}>Lo pidió {requestedBy}. Si esa cuenta no es tuya, no lo confirmes.</Text>
       )}
-      {/* Gmail no avisa cuando se confirma: lo único que lo prueba es un correo que llegue después. */}
-      <Text style={styles.confirmationNote}>
-        ¿Ya lo confirmaste? Sigue con el filtro (paso 3). Este aviso se va cuando llegue el primer correo.
-      </Text>
     </View>
   )
 }
@@ -354,10 +390,36 @@ const styles = StyleSheet.create({
     backgroundColor: '#0A84FF',
   },
   confirmBtnText: { color: '#ffffff', fontSize: 15, fontWeight: '700' },
-  linkBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, alignSelf: 'flex-start' },
-  linkText: { color: '#a78bfa', fontSize: 13, fontWeight: '600' },
-  confirmationNote: { color: '#9ca3af', fontSize: 12, lineHeight: 17, marginTop: 12 },
+  confirmed: {
+    padding: 14,
+    marginBottom: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#4ade8066',
+    backgroundColor: '#4ade8014',
+  },
+  confirmedRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  confirmedTitle: { color: '#bbf7d0', fontSize: 14, fontWeight: '700' },
+  // Alineados con el título, después del ícono.
+  confirmedText: { color: '#e5e7eb', fontSize: 13, lineHeight: 19, marginTop: 6, marginLeft: 26 },
+  notConfirmedBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8, marginLeft: 26, alignSelf: 'flex-start' },
+  notConfirmedText: { color: '#a78bfa', fontSize: 13, fontWeight: '600' },
   sectionTitle: { color: '#9ca3af', fontSize: 13, fontWeight: '600', marginBottom: 8, marginLeft: 2 },
+  sendStepsBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    marginBottom: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#a78bfa66',
+    backgroundColor: '#a78bfa1a',
+  },
+  sendStepsText: { color: '#c4b5fd', fontSize: 15, fontWeight: '700' },
+  sentNote: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12, marginHorizontal: 2 },
+  sentNoteText: { flex: 1, color: '#4ade80', fontSize: 13, lineHeight: 18 },
   steps: {
     borderRadius: 14,
     borderWidth: 1,

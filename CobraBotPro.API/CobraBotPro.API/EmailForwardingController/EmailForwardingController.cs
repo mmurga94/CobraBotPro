@@ -1,5 +1,6 @@
 using CobraBotPro.Application.EmailForwardingServices.GetEmailForwarding.Models;
 using CobraBotPro.Application.EmailForwardingServices.GetEmailForwarding.RequestAndHandler;
+using CobraBotPro.Application.EmailForwardingServices.RecordForwardingConfirmationOpened.RequestAndHandler;
 using CobraBotPro.Application.EmailForwardingServices.RegenerateEmailForwardingAddress.RequestAndHandler;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -19,4 +20,8 @@ public class EmailForwardingController(IMediator mediator) : ControllerBase
     [HttpPost("regenerate")]
     public async Task<EmailForwardingResponse> Regenerate()
         => await mediator.Send(new RegenerateEmailForwardingAddressRequest());
+
+    [HttpPost("confirmation-opened")]
+    public async Task<EmailForwardingResponse> ConfirmationOpened()
+        => await mediator.Send(new RecordForwardingConfirmationOpenedRequest());
 }

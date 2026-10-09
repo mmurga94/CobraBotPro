@@ -19,6 +19,7 @@ internal static class Mapper
                     Url = address.ConfirmationUrl,
                     RequestedBy = address.ConfirmationRequestedBy,
                     ReceivedAt = address.ConfirmationReceivedAt!.Value,
+                    OpenedAt = address.ConfirmationOpened ? address.ConfirmationOpenedAt : null,
                 }
                 : null,
         };
