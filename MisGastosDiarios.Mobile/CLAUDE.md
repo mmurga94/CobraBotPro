@@ -203,6 +203,8 @@ correo a la API, que crea el pendiente y manda la push de siempre.
   (`action: 'email-forwarding'`, el tap abre esa pantalla).
 - La pantalla consulta cada 5 s mientras está abierta y todavía no llegó ningún correo: así el código
   aparece apenas el usuario agrega la dirección en Gmail.
+- Gmail no avisa cuando el usuario confirma: el código se sigue mostrando hasta que llega el primer correo
+  después de él, y la pantalla le sugiere mandarse uno de prueba.
 - El texto para el campo "De" del filtro (`senderFilter`) lo arma el backend con los remitentes de sus
   plantillas: al sumar un banco, el filtro se actualiza solo.
 - "Cambiar dirección" (`POST /email-forwarding/regenerate`) invalida la anterior: lo que siga llegando

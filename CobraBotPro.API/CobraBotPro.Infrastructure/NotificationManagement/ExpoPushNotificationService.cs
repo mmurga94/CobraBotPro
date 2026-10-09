@@ -68,17 +68,27 @@ internal class ExpoPushNotificationService(
             // Push silenciosa: sin title/body/channelId Expo la manda a FCM como mensaje de datos, que
             // llega a la app aunque esté cerrada. Alta prioridad para que Android no la demore.
             ? (object)new { to = t.Token, data = WithPresentation(data, title, body, categoryId), priority = "high" }
-            : new
-            {
-                to = t.Token,
-                title,
-                body,
-                data,
-                badge,
-                categoryId,
-                sound = "default",
-                channelId = "expenses",
-            }).ToList();
+            : NormalMessage(t.Token, title, body, data, badge, categoryId)).ToList();
+    }
+
+    /// <summary>
+    /// Push que pinta el sistema. Los opcionales que faltan no se mandan: con un <c>"categoryId": null</c>
+    /// Expo rechaza el envío entero ("Expected string, received null").
+    /// </summary>
+    private static JsonObject NormalMessage(string to, string title, string body, object? data, int? badge, string? categoryId)
+    {
+        var message = new JsonObject
+        {
+            ["to"] = to,
+            ["title"] = title,
+            ["body"] = body,
+            ["sound"] = "default",
+            ["channelId"] = "expenses",
+        };
+        if (data is not null) message["data"] = JsonSerializer.SerializeToNode(data, JsonSerializerOptions.Web);
+        if (badge is not null) message["badge"] = badge.Value;
+        if (categoryId is not null) message["categoryId"] = categoryId;
+        return message;
     }
 
     private static JsonObject WithPresentation(object? data, string title, string body, string? categoryId)

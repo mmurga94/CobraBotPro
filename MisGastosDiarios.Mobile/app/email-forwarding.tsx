@@ -158,7 +158,7 @@ function AddressCard({ address, lastEmailReceivedAt, awaitingConfirmation }: {
   const status = lastEmailReceivedAt
     ? { color: '#4ade80', text: `Funcionando · último correo ${formatWhen(lastEmailReceivedAt)}` }
     : awaitingConfirmation
-      ? { color: '#fbbf24', text: 'Falta confirmar el reenvío en Gmail' }
+      ? { color: '#fbbf24', text: 'Gmail pidió confirmar el reenvío' }
       : { color: '#9ca3af', text: 'Todavía no llega ningún correo' }
 
   return (
@@ -205,6 +205,11 @@ function ConfirmationCard({ confirmation }: { confirmation: ForwardingConfirmati
           <Ionicons name="open-outline" size={14} color="#a78bfa" />
         </TouchableOpacity>
       )}
+      {/* Gmail no avisa cuando se confirma: lo único que lo prueba es un correo que llegue después. */}
+      <Text style={styles.confirmationNote}>
+        Ya confirmado, esto pasa a «Funcionando» con el primer correo que llegue. Para comprobarlo ahora, mándale
+        uno a tu dirección.
+      </Text>
     </View>
   )
 }
@@ -321,6 +326,7 @@ const styles = StyleSheet.create({
   confirmationText: { color: '#e5e7eb', fontSize: 13, lineHeight: 19, marginTop: 8 },
   linkBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, alignSelf: 'flex-start' },
   linkText: { color: '#a78bfa', fontSize: 13, fontWeight: '600' },
+  confirmationNote: { color: '#9ca3af', fontSize: 12, lineHeight: 17, marginTop: 12 },
   sectionTitle: { color: '#9ca3af', fontSize: 13, fontWeight: '600', marginBottom: 8, marginLeft: 2 },
   steps: {
     borderRadius: 14,
