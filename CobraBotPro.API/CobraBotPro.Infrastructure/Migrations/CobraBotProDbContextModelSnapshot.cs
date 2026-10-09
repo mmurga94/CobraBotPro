@@ -174,6 +174,9 @@ namespace CobraBotPro.Infrastructure.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<DateTime?>("ConfirmationOpenedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime?>("ConfirmationReceivedAt")
                         .HasColumnType("timestamp with time zone");
 

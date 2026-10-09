@@ -41,7 +41,7 @@ export const CONFIRM_GUIDE: GuideImage[] = [
   {
     caption: 'Toca «Confirmar el reenvío»',
     source: require('../../assets/images/email-forwarding/cerdito-confirm-button.png'),
-    aspectRatio: 760 / 466,
+    aspectRatio: 760 / 373,
   },
   {
     caption: 'En la página de Google, toca «Confirmar»',
@@ -52,5 +52,33 @@ export const CONFIRM_GUIDE: GuideImage[] = [
     caption: 'Listo: Gmail ya puede reenviarle a Cerdito',
     source: require('../../assets/images/email-forwarding/google-confirm-success.png'),
     aspectRatio: 830 / 150,
+  },
+]
+
+export const FILTER_GUIDE: GuideImage[] = [
+  {
+    caption: 'Haz clic en el ícono de opciones de la barra de búsqueda',
+    source: require('../../assets/images/email-forwarding/gmail-search-options.png'),
+    aspectRatio: 440 / 112,
+  },
+  {
+    caption: 'Pega el filtro en «De»',
+    source: require('../../assets/images/email-forwarding/gmail-filter-from.png'),
+    aspectRatio: 720 / 94,
+  },
+  {
+    caption: 'Haz clic en «Crear filtro»',
+    source: require('../../assets/images/email-forwarding/gmail-filter-create.png'),
+    aspectRatio: 720 / 137,
+  },
+  {
+    caption: 'Marca «Reenviar a» y elige tu dirección de Cerdito',
+    source: require('../../assets/images/email-forwarding/gmail-filter-forward-to.png'),
+    aspectRatio: 640 / 282,
+  },
+  {
+    caption: 'Haz clic otra vez en «Crear filtro» y listo',
+    source: require('../../assets/images/email-forwarding/gmail-filter-save.png'),
+    aspectRatio: 723 / 100,
   },
 ]

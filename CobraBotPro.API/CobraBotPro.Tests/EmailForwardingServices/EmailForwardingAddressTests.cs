@@ -20,6 +20,7 @@ public class EmailForwardingAddressTests
         var address = EmailForwardingAddress.Create();
         var oldToken = address.Token;
         address.RecordConfirmation("593872831", "https://mail-settings.google.com/mail/vf-x", "yo@gmail.com");
+        address.RecordConfirmationOpened();
         address.RecordEmailReceived();
 
         address.Regenerate();
@@ -27,7 +28,24 @@ public class EmailForwardingAddressTests
         address.Token.Should().NotBe(oldToken);
         address.LastEmailReceivedAt.Should().BeNull();
         address.ConfirmationCode.Should().BeNull();
+        address.ConfirmationOpenedAt.Should().BeNull();
         address.AwaitsConfirmation.Should().BeFalse();
+    }
+
+    [Fact]
+    public void AwaitsConfirmation_EndsWhenTheUserOpensTheLink()
+    {
+        var address = EmailForwardingAddress.Create();
+        address.RecordConfirmation(null, "https://mail-settings.google.com/mail/vf-x", "yo@gmail.com");
+
+        Thread.Sleep(5);
+        address.RecordConfirmationOpened();
+        address.AwaitsConfirmation.Should().BeFalse();
+
+        // El usuario le dio a "Volver a enviar" en Gmail: llega otro pedido y se vuelve a mostrar.
+        Thread.Sleep(5);
+        address.RecordConfirmation(null, "https://mail-settings.google.com/mail/vf-y", "yo@gmail.com");
+        address.AwaitsConfirmation.Should().BeTrue();
     }
 
     [Fact]

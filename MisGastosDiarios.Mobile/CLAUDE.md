@@ -206,18 +206,20 @@ correo a la API, que crea el pendiente y manda la push de siempre.
   solo se muestra si el correo llegó sin enlace.
 - La pantalla consulta cada 5 s mientras está abierta y todavía no llegó ningún correo: así el botón
   aparece apenas el usuario agrega la dirección en Gmail.
-- Gmail no avisa cuando el usuario confirma: el aviso se sigue mostrando hasta que llega el primer correo
-  después de él, y le dice que siga con el filtro.
+- Gmail no avisa cuando el usuario confirma: el aviso se va cuando toca "Confirmar el reenvío"
+  (`POST /email-forwarding/confirmation-opened`, se da por confirmado) o cuando llega un correo. Si Gmail
+  lo vuelve a pedir (p. ej. con "Volver a enviar"), reaparece.
 - Los pasos solo dicen qué tocar. Tienen que coincidir con el correo de `sendSetupSteps`.
 - Cada paso puede traer capturas de Gmail ("Ver imágenes", plegadas): están en
-  `assets/images/email-forwarding/`, recortadas alrededor de lo que se toca (la flecha roja viene en la
-  captura) y sin datos personales. `aspectRatio` en `gmailGuide.ts` es ancho / alto del archivo: si se
-  cambia una imagen, se actualiza ahí.
+  `assets/images/email-forwarding/`, recortadas alrededor de lo que se toca, con una flecha roja y sin
+  datos personales (los correos que se ven son genéricos: tu.correo@gmail.com, tu-direccion@...).
+  `aspectRatio` en `gmailGuide.ts` es ancho / alto del archivo: si se cambia una imagen, se actualiza ahí.
 - El texto para el campo "De" del filtro (`senderFilter`) lo arma el backend con los remitentes de sus
   plantillas: al sumar un banco, el filtro se actualiza solo.
-- Gmail se configura en la computadora: "Enviarme estos pasos por correo" abre la app de correo con un
-  correo para el propio usuario (su email de login) con la dirección, el filtro y los pasos, para
-  copiarlos desde ahí. Es un `mailto:`, sin servidor de correo; sin app de correo abre el menú de compartir.
+- Gmail se configura en la computadora: el botón "Enviarme estos pasos por correo", al inicio de los
+  pasos, abre la app de correo con un correo para el propio usuario (su email de login) con la dirección,
+  el filtro y los pasos, y la pantalla le dice que siga desde su correo en la computadora. Es un
+  `mailto:`, sin servidor de correo; sin app de correo abre el menú de compartir.
 - "Cambiar dirección" (`POST /email-forwarding/regenerate`) invalida la anterior: lo que siga llegando
   ahí rebota.
 
@@ -294,7 +296,8 @@ antepone `EXPO_PUBLIC_API_BASE_URL` (sin prefijo `/api`). Endpoints usados:
   - `GET /expense-analysis/category?key=cat:<id>|super:<id>|none`: el detalle de una categoría (404 si ya no
     existe).
 - Settings: `GET /usersettings`
-- Reenvío de correos: `GET /email-forwarding` (crea la dirección la primera vez), `POST /email-forwarding/regenerate`
+- Reenvío de correos: `GET /email-forwarding` (crea la dirección la primera vez), `POST /email-forwarding/regenerate`,
+  `POST /email-forwarding/confirmation-opened`
 - Gmail (conexión OAuth vieja): `GET /gmail/status`, `DELETE /gmail/connect`, `POST /gmail/sync`
 - Pendientes: `GET /pending-expenses`, `POST /pending-expenses/{id}/confirm`,
   `POST /pending-expenses/{id}/discard`

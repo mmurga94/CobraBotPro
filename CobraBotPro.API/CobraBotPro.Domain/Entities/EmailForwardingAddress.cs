@@ -45,6 +45,12 @@ public class EmailForwardingAddress : IHasUserId
 
     public DateTime? ConfirmationReceivedAt { get; private set; }
 
+    /// <summary>
+    /// Cuándo el usuario abrió desde la app el enlace de confirmación. Gmail no avisa si después confirmó:
+    /// se da por hecho, para no seguir pidiéndoselo hasta que llegue el primer correo.
+    /// </summary>
+    public DateTime? ConfirmationOpenedAt { get; private set; }
+
     public static EmailForwardingAddress Create()
         => new() { Token = NewToken(), CreatedAt = DateTime.UtcNow };
 
@@ -58,6 +64,7 @@ public class EmailForwardingAddress : IHasUserId
         ConfirmationUrl = null;
         ConfirmationRequestedBy = null;
         ConfirmationReceivedAt = null;
+        ConfirmationOpenedAt = null;
     }
 
     public void RecordConfirmation(string? code, string? url, string? requestedBy)
@@ -68,14 +75,19 @@ public class EmailForwardingAddress : IHasUserId
         ConfirmationReceivedAt = DateTime.UtcNow;
     }
 
+    public void RecordConfirmationOpened() => ConfirmationOpenedAt = DateTime.UtcNow;
+
     public void RecordEmailReceived() => LastEmailReceivedAt = DateTime.UtcNow;
 
     /// <summary>
-    /// La confirmación sigue haciendo falta mientras no haya llegado ningún correo después de ella: el
-    /// primero que llega por el filtro prueba que el reenvío ya quedó confirmado.
+    /// La confirmación hace falta desde que llega el pedido de Gmail hasta que el usuario abre el enlace o
+    /// llega un correo después (el primero que llega por el filtro prueba que el reenvío quedó confirmado).
+    /// Un pedido nuevo, p. ej. si el usuario le dio a "Volver a enviar" en Gmail, la vuelve a pedir.
     /// </summary>
     public bool AwaitsConfirmation
-        => ConfirmationReceivedAt is { } requestedAt && (LastEmailReceivedAt is null || LastEmailReceivedAt < requestedAt);
+        => ConfirmationReceivedAt is { } requestedAt
+            && (LastEmailReceivedAt is null || LastEmailReceivedAt < requestedAt)
+            && (ConfirmationOpenedAt is null || ConfirmationOpenedAt < requestedAt);
 
     private static string NewToken() => RandomNumberGenerator.GetString(TokenAlphabet, TokenLength);
 }

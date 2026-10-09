@@ -45,5 +45,14 @@ export function useEmailForwarding() {
     }
   }, [])
 
-  return { data, isLoading, isRegenerating, error, refetch, regenerate }
+  /** Si falla, el aviso de confirmar sigue en pantalla y se puede volver a tocar: no hay nada que avisar. */
+  const confirmationOpened = useCallback(async () => {
+    try {
+      setData(await emailForwardingApi.confirmationOpened())
+    } catch {
+      // Sin red: el próximo refetch lo deja como esté en el servidor.
+    }
+  }, [])
+
+  return { data, isLoading, isRegenerating, error, refetch, regenerate, confirmationOpened }
 }

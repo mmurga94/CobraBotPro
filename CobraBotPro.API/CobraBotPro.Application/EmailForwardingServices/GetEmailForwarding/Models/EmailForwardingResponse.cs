@@ -13,7 +13,10 @@ public class EmailForwardingResponse
 
     public DateTime? LastEmailReceivedAt { get; init; }
 
-    /// <summary>Presente mientras Gmail espera que el usuario confirme el reenvío con el código.</summary>
+    /// <summary>
+    /// Presente desde que Gmail pide confirmar el reenvío hasta que el usuario abre el enlace o llega el
+    /// primer correo.
+    /// </summary>
     public ForwardingConfirmationResponse? PendingConfirmation { get; init; }
 }
 
