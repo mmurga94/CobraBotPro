@@ -83,7 +83,8 @@ features/
     api/settingsApi.ts
     hooks/useUserSettings.ts
   emailForwarding/          # Dirección de reenvío: api, useEmailForwarding (consulta seguido hasta que llega un correo)
-                            #   y sendSetupSteps (los pasos por correo, para seguirlos en la computadora)
+                            #   y sendSetupSteps (los pasos por correo, para seguirlos en la computadora);
+                            #   gmailGuide + GuideImages: las capturas de Gmail de cada paso
   gmail/                    # Conexión OAuth con Gmail de antes del reenvío: solo aparece para quitarla si ya estaba
   analyst/                  # Analista IA: api, useAnalystChat (conversación fuera de la pantalla y guardada en el teléfono), burbujas
   analysis/                 # Tab Analizar: solo muestra lo que calcula el backend. useExpenseAnalysis (GET
@@ -208,6 +209,10 @@ correo a la API, que crea el pendiente y manda la push de siempre.
 - Gmail no avisa cuando el usuario confirma: el aviso se sigue mostrando hasta que llega el primer correo
   después de él, y le dice que siga con el filtro.
 - Los pasos solo dicen qué tocar. Tienen que coincidir con el correo de `sendSetupSteps`.
+- Cada paso puede traer capturas de Gmail ("Ver imágenes", plegadas): están en
+  `assets/images/email-forwarding/`, recortadas alrededor de lo que se toca (la flecha roja viene en la
+  captura) y sin datos personales. `aspectRatio` en `gmailGuide.ts` es ancho / alto del archivo: si se
+  cambia una imagen, se actualiza ahí.
 - El texto para el campo "De" del filtro (`senderFilter`) lo arma el backend con los remitentes de sus
   plantillas: al sumar un banco, el filtro se actualiza solo.
 - Gmail se configura en la computadora: "Enviarme estos pasos por correo" abre la app de correo con un

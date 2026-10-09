@@ -9,6 +9,8 @@ import * as WebBrowser from 'expo-web-browser'
 import { GradientIcon } from '@/components/GradientIcon'
 import { useAuth } from '@/features/auth/AuthContext'
 import { ForwardingConfirmation } from '@/features/emailForwarding/api/emailForwardingApi'
+import { GuideImages } from '@/features/emailForwarding/components/GuideImages'
+import { ADD_ADDRESS_GUIDE } from '@/features/emailForwarding/gmailGuide'
 import { useEmailForwarding } from '@/features/emailForwarding/hooks/useEmailForwarding'
 import { sendSetupSteps } from '@/features/emailForwarding/utils/sendSetupSteps'
 import { ConnectGmailRow } from '@/features/gmail/components/ConnectGmailRow'
@@ -99,6 +101,7 @@ export default function EmailForwardingScreen() {
                   <Ionicons name="mail-outline" size={14} color="#a78bfa" />
                   <Text style={styles.linkText}>Enviarme estos pasos por correo</Text>
                 </TouchableOpacity>
+                <GuideImages images={ADD_ADDRESS_GUIDE} />
               </Step>
               <Step number={2} title="Confirma el reenvío">
                 <Text style={styles.stepText}>
