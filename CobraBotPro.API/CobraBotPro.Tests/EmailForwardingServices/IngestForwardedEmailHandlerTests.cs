@@ -33,7 +33,7 @@ public class IngestForwardedEmailHandlerTests
     }
 
     [Fact]
-    public async Task GmailConfirmation_IsKeptForTheAppAndPushedWithTheCode()
+    public async Task GmailConfirmation_IsKeptForTheAppAndPushed()
     {
         var created = await Handle(new EmailMessage(
             "<conf@google.com>",
@@ -44,12 +44,13 @@ public class IngestForwardedEmailHandlerTests
 
         created.Should().Be(0);
         address.ConfirmationCode.Should().Be("593872831");
+        address.ConfirmationUrl.Should().Be("https://mail-settings.google.com/mail/vf-%5BABC%5D-k7f3");
         address.ConfirmationRequestedBy.Should().Be("yo@gmail.com");
         address.AwaitsConfirmation.Should().BeTrue();
 
         parser.Verify(p => p.ParseAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Never);
         push.Verify(p => p.SendToCurrentUserAsync(
-            "Código de Gmail: 593872831", It.Is<string>(b => b.Contains("yo@gmail.com")), It.IsAny<object?>(), It.IsAny<int?>(),
+            "Confirma el reenvío de Gmail", It.Is<string>(b => b.Contains("yo@gmail.com")), It.IsAny<object?>(), It.IsAny<int?>(),
             It.IsAny<string?>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 

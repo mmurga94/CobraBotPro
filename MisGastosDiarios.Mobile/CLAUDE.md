@@ -62,7 +62,7 @@ app/                        # Expo Router pages (file-based routing)
   category-analysis.tsx     # Detalle de `?key=cat:<id>|super:<id>|none`: 6 o 12 meses, mes a mes, hábitos, dónde
   incomes.tsx               # Ingresos del mes, con gastos y "te queda"
   payment-methods.tsx       # Medios de pago: renombrar o corregir el tipo de los detectados, agregar otros
-  email-forwarding.tsx      # "Correos del banco": dirección de reenvío, código de Gmail y pasos del filtro
+  email-forwarding.tsx      # "Correos del banco": dirección de reenvío, confirmación de Gmail y pasos del filtro
   goals.tsx                 # "Ahorro y metas": ahorro total arriba y las metas con su progreso
   can-i-spend.tsx           # "¿Puedo gastar?": consulta rápida al analista
   pending.tsx               # Revisión de consumos detectados en el correo (mismo mazo de cards)
@@ -82,7 +82,8 @@ features/
   settings/
     api/settingsApi.ts
     hooks/useUserSettings.ts
-  emailForwarding/          # Dirección de reenvío: api y useEmailForwarding (consulta seguido hasta que llega un correo)
+  emailForwarding/          # Dirección de reenvío: api, useEmailForwarding (consulta seguido hasta que llega un correo)
+                            #   y sendSetupSteps (los pasos por correo, para seguirlos en la computadora)
   gmail/                    # Conexión OAuth con Gmail de antes del reenvío: solo aparece para quitarla si ya estaba
   analyst/                  # Analista IA: api, useAnalystChat (conversación fuera de la pantalla y guardada en el teléfono), burbujas
   analysis/                 # Tab Analizar: solo muestra lo que calcula el backend. useExpenseAnalysis (GET
@@ -98,8 +99,8 @@ features/
     dailyReminder.ts        # Notificación LOCAL diaria de las 22:00
     pushToken.ts            # Registro del Expo push token en el backend
     pendingActions.ts       # Botones de la push (Guardar/Descartar/Editar...) y su task de background
-    usePushNotifications.ts # Tap en la push → /pending con el consumo (o /email-forwarding con el código de
-                            #   Gmail), y catch-up al volver a foreground
+    usePushNotifications.ts # Tap en la push → /pending con el consumo (o /email-forwarding cuando Gmail pide
+                            #   confirmar el reenvío), y catch-up al volver a foreground
 index.ts                    # Entry: expo-router + botones de las notificaciones y su tarea de background
 components/                 # Componentes compartidos
   DrawerMenu.tsx            # Menú lateral animado
@@ -198,15 +199,20 @@ crea la primera vez) y en Gmail crea un filtro con los remitentes de los bancos 
 Email Worker de Cloudflare (`CobraBotPro.EmailWorker/`, con su README de puesta en marcha) le pasa cada
 correo a la API, que crea el pendiente y manda la push de siempre.
 
-- Gmail pide confirmar la dirección con un código: la API lo guarda, la pantalla `/email-forwarding` lo
-  muestra (con copiar y el enlace de confirmación) y llega una push normal con el código en el título
-  (`action: 'email-forwarding'`, el tap abre esa pantalla).
-- La pantalla consulta cada 5 s mientras está abierta y todavía no llegó ningún correo: así el código
+- Gmail pide confirmar la dirección con un correo que trae un enlace (y un código que su pantalla ya no
+  pide): la API lo guarda, `/email-forwarding` muestra el botón "Confirmar el reenvío", que abre el
+  enlace, y llega una push normal (`action: 'email-forwarding'`, el tap abre esa pantalla). El código
+  solo se muestra si el correo llegó sin enlace.
+- La pantalla consulta cada 5 s mientras está abierta y todavía no llegó ningún correo: así el botón
   aparece apenas el usuario agrega la dirección en Gmail.
-- Gmail no avisa cuando el usuario confirma: el código se sigue mostrando hasta que llega el primer correo
-  después de él, y la pantalla le sugiere mandarse uno de prueba.
+- Gmail no avisa cuando el usuario confirma: el aviso se sigue mostrando hasta que llega el primer correo
+  después de él, y le dice que siga con el filtro.
+- Los pasos solo dicen qué tocar. Tienen que coincidir con el correo de `sendSetupSteps`.
 - El texto para el campo "De" del filtro (`senderFilter`) lo arma el backend con los remitentes de sus
   plantillas: al sumar un banco, el filtro se actualiza solo.
+- Gmail se configura en la computadora: "Enviarme estos pasos por correo" abre la app de correo con un
+  correo para el propio usuario (su email de login) con la dirección, el filtro y los pasos, para
+  copiarlos desde ahí. Es un `mailto:`, sin servidor de correo; sin app de correo abre el menú de compartir.
 - "Cambiar dirección" (`POST /email-forwarding/regenerate`) invalida la anterior: lo que siga llegando
   ahí rebota.
 

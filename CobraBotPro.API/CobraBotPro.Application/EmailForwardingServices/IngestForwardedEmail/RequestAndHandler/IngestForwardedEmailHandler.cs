@@ -54,15 +54,12 @@ public class IngestForwardedEmailHandler(
 
     private async Task NotifyConfirmationAsync(GmailForwardingConfirmation confirmation, CancellationToken cancellationToken)
     {
-        // El código va en el título: el usuario lo copia en Gmail desde la computadora sin abrir la app.
+        // Gmail ya no tiene dónde escribir el código: se confirma con el enlace, en la pantalla que abre la push.
         var from = confirmation.RequestedBy is { } account ? $" desde {account}" : string.Empty;
-        var (title, body) = confirmation.Code is { } code
-            ? ($"Código de Gmail: {code}", $"Ingrésalo en Gmail para confirmar el reenvío{from}.")
-            : ("Confirma el reenvío en Gmail", $"Toca para confirmar el reenvío{from}.");
 
         await pushNotificationService.SendToCurrentUserAsync(
-            title,
-            body,
+            "Confirma el reenvío de Gmail",
+            $"Toca para confirmar el reenvío{from}.",
             new { action = "email-forwarding" },
             cancellationToken: cancellationToken);
     }

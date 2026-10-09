@@ -7,8 +7,10 @@ import { useRouter } from 'expo-router'
 import * as Clipboard from 'expo-clipboard'
 import * as WebBrowser from 'expo-web-browser'
 import { GradientIcon } from '@/components/GradientIcon'
+import { useAuth } from '@/features/auth/AuthContext'
 import { ForwardingConfirmation } from '@/features/emailForwarding/api/emailForwardingApi'
 import { useEmailForwarding } from '@/features/emailForwarding/hooks/useEmailForwarding'
+import { sendSetupSteps } from '@/features/emailForwarding/utils/sendSetupSteps'
 import { ConnectGmailRow } from '@/features/gmail/components/ConnectGmailRow'
 
 /**
@@ -18,6 +20,7 @@ import { ConnectGmailRow } from '@/features/gmail/components/ConnectGmailRow'
 export default function EmailForwardingScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const { user } = useAuth()
   const { data, isLoading, isRegenerating, error, refetch, regenerate } = useEmailForwarding()
   const [refreshing, setRefreshing] = useState(false)
 
@@ -80,35 +83,47 @@ export default function EmailForwardingScreen() {
             {data.pendingConfirmation && <ConfirmationCard confirmation={data.pendingConfirmation} />}
 
             <Text style={styles.sectionTitle}>Cómo configurarlo en Gmail</Text>
+            {/* Si cambian los pasos, cambiarlos también en el correo de sendSetupSteps. */}
             <View style={styles.steps}>
               <Step number={1} title="Agrega tu dirección">
                 <Text style={styles.stepText}>
-                  En una computadora, abre Gmail y ve a Configuración → Ver toda la configuración → Reenvío y
-                  correo POP/IMAP → Agregar una dirección de reenvío. Pega tu dirección de Cerdito.
+                  En la computadora, abre Gmail y haz clic en ⚙ → «Ver toda la configuración» → «Reenvío y correo
+                  POP/IMAP» → «Agregar una dirección de reenvío». Pega tu dirección de Cerdito y acepta los avisos
+                  de Gmail.
                 </Text>
+                <TouchableOpacity
+                  onPress={() => void sendSetupSteps(data, user?.email)}
+                  style={styles.linkBtn}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons name="mail-outline" size={14} color="#a78bfa" />
+                  <Text style={styles.linkText}>Enviarme estos pasos por correo</Text>
+                </TouchableOpacity>
               </Step>
-              <Step number={2} title="Confírmala con el código">
+              <Step number={2} title="Confirma el reenvío">
                 <Text style={styles.stepText}>
-                  Gmail nos manda un código: aparece en esta pantalla y te llega como notificación. Escríbelo en
-                  Gmail y toca «Verificar». No hace falta reenviar todo tu correo, solo el del banco.
+                  Toca «Confirmar el reenvío», que aparece aquí arriba en unos segundos, y en la página de Google
+                  toca «Confirmar». Después recarga Gmail en la computadora; no hace falta activar ahí el reenvío.
                 </Text>
               </Step>
               <Step number={3} title="Crea el filtro de tu banco">
                 <Text style={styles.stepText}>
-                  En la barra de búsqueda de Gmail, toca el ícono de opciones y pega esto en «De»:
+                  En Gmail, haz clic en el ícono de opciones de la barra de búsqueda (a la derecha) y pega esto en
+                  «De»:
                 </Text>
                 <View style={styles.filterBox}>
                   <Text style={styles.filterText} selectable>{data.senderFilter}</Text>
                   <CopyButton value={data.senderFilter} />
                 </View>
                 <Text style={styles.stepText}>
-                  Toca «Crear filtro», marca «Reenviarlo a», elige tu dirección de Cerdito y toca «Crear filtro».
+                  Haz clic en «Crear filtro», marca «Reenviarlo a», elige tu dirección de Cerdito y haz clic en
+                  «Crear filtro».
                 </Text>
               </Step>
               <Step number={4} title="Listo" last>
                 <Text style={styles.stepText}>
-                  Cada consumo nuevo te llega como notificación para revisarlo. Para probar, reenvía a tu
-                  dirección cualquier correo de consumo de tu banco.
+                  Cada consumo nuevo te llega como notificación para revisarlo. Para probar, reenvía a tu dirección
+                  de Cerdito un correo de consumo de tu banco.
                 </Text>
               </Step>
             </View>
@@ -184,31 +199,35 @@ function AddressCard({ address, lastEmailReceivedAt, awaitingConfirmation }: {
 
 function ConfirmationCard({ confirmation }: { confirmation: ForwardingConfirmation }) {
   const { code, url, requestedBy } = confirmation
-  // Cualquiera que conozca la dirección puede pedir reenviar a ella: se dice de qué cuenta vino.
-  const from = requestedBy ? ` Lo pidió ${requestedBy}: si esa cuenta no es tuya, no hagas nada.` : ''
 
   return (
     <View style={styles.confirmation}>
-      <Text style={styles.confirmationTitle}>Código de confirmación de Gmail</Text>
-      {code && (
-        <View style={styles.codeRow}>
-          <Text style={styles.code} selectable>{code}</Text>
-          <CopyButton value={code} />
-        </View>
-      )}
-      <Text style={styles.confirmationText}>
-        {code ? 'Escríbelo en Gmail y toca «Verificar».' : 'Toca el enlace para confirmar el reenvío.'}{from}
-      </Text>
-      {url && (
-        <TouchableOpacity onPress={() => void WebBrowser.openBrowserAsync(url)} style={styles.linkBtn} activeOpacity={0.7}>
-          <Text style={styles.linkText}>{code ? 'O confírmalo desde aquí' : 'Confirmar el reenvío'}</Text>
-          <Ionicons name="open-outline" size={14} color="#a78bfa" />
-        </TouchableOpacity>
+      <Text style={styles.confirmationTitle}>Gmail pide confirmar el reenvío</Text>
+      {url ? (
+        <>
+          <TouchableOpacity onPress={() => void WebBrowser.openBrowserAsync(url)} style={styles.confirmBtn} activeOpacity={0.8}>
+            <Text style={styles.confirmBtnText}>Confirmar el reenvío</Text>
+            <Ionicons name="open-outline" size={16} color="#ffffff" />
+          </TouchableOpacity>
+          <Text style={styles.confirmationText}>En la página de Google, toca «Confirmar».</Text>
+        </>
+      ) : code ? (
+        // Gmail ya no tiene dónde escribir el código: queda solo por si el correo llegó sin enlace.
+        <>
+          <View style={styles.codeRow}>
+            <Text style={styles.code} selectable>{code}</Text>
+            <CopyButton value={code} />
+          </View>
+          <Text style={styles.confirmationText}>Escríbelo en Gmail y haz clic en «Verificar».</Text>
+        </>
+      ) : null}
+      {/* Cualquiera que conozca la dirección puede pedir reenviar a ella: se dice de qué cuenta vino. */}
+      {requestedBy && (
+        <Text style={styles.confirmationText}>Lo pidió {requestedBy}. Si esa cuenta no es tuya, no lo confirmes.</Text>
       )}
       {/* Gmail no avisa cuando se confirma: lo único que lo prueba es un correo que llegue después. */}
       <Text style={styles.confirmationNote}>
-        Ya confirmado, esto pasa a «Funcionando» con el primer correo que llegue. Para comprobarlo ahora, mándale
-        uno a tu dirección.
+        ¿Ya lo confirmaste? Sigue con el filtro (paso 3). Este aviso se va cuando llegue el primer correo.
       </Text>
     </View>
   )
@@ -324,6 +343,17 @@ const styles = StyleSheet.create({
   codeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
   code: { color: '#ffffff', fontSize: 28, fontWeight: '700', letterSpacing: 3 },
   confirmationText: { color: '#e5e7eb', fontSize: 13, lineHeight: 19, marginTop: 8 },
+  confirmBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 12,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: '#0A84FF',
+  },
+  confirmBtnText: { color: '#ffffff', fontSize: 15, fontWeight: '700' },
   linkBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, alignSelf: 'flex-start' },
   linkText: { color: '#a78bfa', fontSize: 13, fontWeight: '600' },
   confirmationNote: { color: '#9ca3af', fontSize: 12, lineHeight: 17, marginTop: 12 },
