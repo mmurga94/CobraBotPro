@@ -82,7 +82,8 @@ features/
   settings/
     api/settingsApi.ts
     hooks/useUserSettings.ts
-  emailForwarding/          # Dirección de reenvío: api y useEmailForwarding (consulta seguido hasta que llega un correo)
+  emailForwarding/          # Dirección de reenvío: api, useEmailForwarding (consulta seguido hasta que llega un correo)
+                            #   y sendSetupSteps (los pasos por correo, para seguirlos en la computadora)
   gmail/                    # Conexión OAuth con Gmail de antes del reenvío: solo aparece para quitarla si ya estaba
   analyst/                  # Analista IA: api, useAnalystChat (conversación fuera de la pantalla y guardada en el teléfono), burbujas
   analysis/                 # Tab Analizar: solo muestra lo que calcula el backend. useExpenseAnalysis (GET
@@ -207,6 +208,9 @@ correo a la API, que crea el pendiente y manda la push de siempre.
   después de él, y la pantalla le sugiere mandarse uno de prueba.
 - El texto para el campo "De" del filtro (`senderFilter`) lo arma el backend con los remitentes de sus
   plantillas: al sumar un banco, el filtro se actualiza solo.
+- Gmail se configura en la computadora: "Enviarme estos pasos por correo" abre la app de correo con un
+  correo para el propio usuario (su email de login) con la dirección, el filtro y los pasos, para
+  copiarlos desde ahí. Es un `mailto:`, sin servidor de correo; sin app de correo abre el menú de compartir.
 - "Cambiar dirección" (`POST /email-forwarding/regenerate`) invalida la anterior: lo que siga llegando
   ahí rebota.
 

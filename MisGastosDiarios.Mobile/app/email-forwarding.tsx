@@ -7,8 +7,10 @@ import { useRouter } from 'expo-router'
 import * as Clipboard from 'expo-clipboard'
 import * as WebBrowser from 'expo-web-browser'
 import { GradientIcon } from '@/components/GradientIcon'
+import { useAuth } from '@/features/auth/AuthContext'
 import { ForwardingConfirmation } from '@/features/emailForwarding/api/emailForwardingApi'
 import { useEmailForwarding } from '@/features/emailForwarding/hooks/useEmailForwarding'
+import { sendSetupSteps } from '@/features/emailForwarding/utils/sendSetupSteps'
 import { ConnectGmailRow } from '@/features/gmail/components/ConnectGmailRow'
 
 /**
@@ -18,6 +20,7 @@ import { ConnectGmailRow } from '@/features/gmail/components/ConnectGmailRow'
 export default function EmailForwardingScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const { user } = useAuth()
   const { data, isLoading, isRegenerating, error, refetch, regenerate } = useEmailForwarding()
   const [refreshing, setRefreshing] = useState(false)
 
@@ -80,12 +83,21 @@ export default function EmailForwardingScreen() {
             {data.pendingConfirmation && <ConfirmationCard confirmation={data.pendingConfirmation} />}
 
             <Text style={styles.sectionTitle}>Cómo configurarlo en Gmail</Text>
+            {/* Si cambian los pasos, cambiarlos también en el correo de sendSetupSteps. */}
             <View style={styles.steps}>
               <Step number={1} title="Agrega tu dirección">
                 <Text style={styles.stepText}>
                   En una computadora, abre Gmail y ve a Configuración → Ver toda la configuración → Reenvío y
                   correo POP/IMAP → Agregar una dirección de reenvío. Pega tu dirección de Cerdito.
                 </Text>
+                <TouchableOpacity
+                  onPress={() => void sendSetupSteps(data, user?.email)}
+                  style={styles.linkBtn}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons name="mail-outline" size={14} color="#a78bfa" />
+                  <Text style={styles.linkText}>Enviarme estos pasos por correo</Text>
+                </TouchableOpacity>
               </Step>
               <Step number={2} title="Confírmala con el código">
                 <Text style={styles.stepText}>
