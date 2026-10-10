@@ -64,9 +64,11 @@ public class GmailConnection : IHasUserId
 
     public void MarkNeedsReconnect() => NeedsReconnect = true;
 
+    /// <summary>Sin el token no queda forma de leer el correo del usuario.</summary>
     public void Deactivate()
     {
         IsActive = false;
         WatchExpiration = null;
+        EncryptedRefreshToken = string.Empty;
     }
 }
