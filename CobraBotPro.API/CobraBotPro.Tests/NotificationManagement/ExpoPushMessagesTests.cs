@@ -64,7 +64,7 @@ public class ExpoPushMessagesTests
     [Fact]
     public void NormalPushWithoutButtonsOrBadge_LeavesThoseFieldsOut()
     {
-        // Como la de confirmar el reenvío de Gmail o "Reconecta tu Gmail": con categoryId en null Expo rechaza el envío.
+        // Como la de confirmar el reenvío de Gmail o "Reconecta tu Outlook": con categoryId en null Expo rechaza el envío.
         var messages = ExpoPushNotificationService.BuildMessages(
             [
                 DeviceToken.Create("ExponentPushToken[android]", DevicePlatform.Android),

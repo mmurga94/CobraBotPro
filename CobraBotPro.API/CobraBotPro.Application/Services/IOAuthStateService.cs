@@ -1,8 +1,8 @@
 namespace CobraBotPro.Application.Services;
 
 /// <summary>
-/// El callback de Google llega sin JWT, así que el <c>state</c> es lo único que identifica al
-/// usuario. Va firmado para que nadie pueda conectar una cuenta de Gmail a un usuario ajeno.
+/// El callback de Microsoft llega sin JWT, así que el <c>state</c> es lo único que identifica al
+/// usuario. Va firmado para que nadie pueda conectar una cuenta de Outlook a un usuario ajeno.
 /// </summary>
 public interface IOAuthStateService
 {

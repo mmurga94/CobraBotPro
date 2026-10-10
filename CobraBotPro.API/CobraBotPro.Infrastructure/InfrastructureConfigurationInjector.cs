@@ -62,7 +62,6 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<IExpenseSuperCategoryRepository, ExpenseSuperCategoryRepository>();
         services.AddScoped<IOnboardingExperimentRepository, OnboardingExperimentRepository>();
         services.AddScoped<IBudgetRepository, BudgetRepository>();
-        services.AddScoped<IGmailConnectionRepository, GmailConnectionRepository>();
         services.AddScoped<IPendingExpenseRepository, PendingExpenseRepository>();
         services.AddScoped<IEmailForwardingAddressRepository, EmailForwardingAddressRepository>();
         services.AddScoped<IOutlookConnectionRepository, OutlookConnectionRepository>();
@@ -92,8 +91,6 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<ICategoryAiAssignmentService, CategoryAiAssignmentService>();
         services.AddScoped<ITokenProtector, TokenProtector>();
         services.AddScoped<IOAuthStateService, OAuthStateService>();
-        services.AddScoped<IGmailApiService, GmailApiService>();
-        services.AddScoped<GmailWebhookService>();
         services.AddScoped<BankEmailIngestor>();
         services.AddScoped<IEmailForwardingDomain, EmailForwardingDomain>();
         services.AddScoped<InboundEmailWebhookService>();
@@ -103,10 +100,9 @@ public static class InfrastructureConfigurationInjector
         services.AddSingleton<OutlookNotificationQueue>();
         services.ConfigureBankEmailParsing();
         services.AddMemoryCache();
-        // Las keys cifran los refresh tokens de Google y Microsoft: si no se persisten, cada redeploy
-        // invalida las conexiones de Gmail y Outlook ya guardadas.
+        // Las keys cifran los refresh tokens de Microsoft: si no se persisten, cada redeploy invalida
+        // las conexiones de Outlook ya guardadas.
         services.ConfigureDataProtection(configuration);
-        services.AddHostedService<GmailWatchRenewalService>();
         services.AddHostedService<OutlookNotificationWorker>();
         services.AddHostedService<OutlookSubscriptionRenewalService>();
         services.AddHttpClient<ISpeechToTextService, SpeechToTextService>();
@@ -114,7 +110,6 @@ public static class InfrastructureConfigurationInjector
         services.AddHttpClient<IRevenueCatApiService, RevenueCatApiService>();
         services.AddHttpClient<ISupabaseAdminService, SupabaseAdminService>();
         services.AddHttpClient<IExchangeRateService, ExchangeRateService>();
-        services.AddHttpClient<IGoogleOAuthService, GoogleOAuthService>();
         services.AddHttpClient<IMicrosoftOAuthService, MicrosoftOAuthService>();
         services.AddHttpClient<IOutlookMailService, OutlookMailService>();
         services.AddHttpClient<IPushNotificationService, ExpoPushNotificationService>();

@@ -1,10 +1,10 @@
 import { Linking, Share } from 'react-native'
 import { EmailForwarding } from '../api/emailForwardingApi'
 
-const SUBJECT = 'Cerdito: cómo reenviar los correos de tu banco'
+const SUBJECT = 'Cerdito: cómo conectar tu Gmail'
 
 /**
- * Le manda al usuario, por correo, los pasos de "Correos del banco": Gmail se configura en la computadora,
+ * Le manda al usuario, por correo, los pasos para conectar Gmail: Gmail se configura en la computadora,
  * y desde ahí es más fácil copiar la dirección y el filtro que desde el celular. Abre su app de correo con
  * el mensaje ya armado; si no tiene ninguna, el menú de compartir. Dice si se abrió la app de correo.
  */
@@ -40,8 +40,5 @@ function setupStepsText(address: string, senderFilter: string): string {
     '',
     '4. Listo',
     'Cada consumo nuevo te llega como notificación para revisarlo. Para probar, reenvía a tu dirección de Cerdito un correo de consumo de tu banco.',
-    '',
-    '¿Usas Outlook o Hotmail? No hace falta reenviar: conéctalo desde la app, en «Sincronizar correo».',
-    '¿Otro correo? Crea una regla que reenvíe los correos de tu banco a tu dirección de Cerdito.',
   ].join('\n')
 }

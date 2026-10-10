@@ -3,7 +3,6 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using CobraBotPro.Infrastructure.EmailForwardingManagement;
-using CobraBotPro.Infrastructure.GmailManagement;
 using CobraBotPro.Infrastructure.OutlookManagement;
 using CobraBotPro.Infrastructure.SubscriptionManagement;
 using Microsoft.AspNetCore.Authorization;
@@ -17,7 +16,6 @@ namespace CobraBotPro.API.WebhookController;
 public class WebhookController(
     LemonSqueezyWebhookService webhookService,
     RevenueCatWebhookService revenueCatWebhookService,
-    GmailWebhookService gmailWebhookService,
     InboundEmailWebhookService inboundEmailWebhookService,
     OutlookWebhookService outlookWebhookService,
     WebhookSignatureValidator signatureValidator,
@@ -161,56 +159,6 @@ public class WebhookController(
         return Ok();
     }
 
-    // Notificación push de Google Pub/Sub. Pub/Sub no permite headers personalizados, así que el
-    // secreto compartido viaja en la query string de la URL de la suscripción.
-    [HttpPost("gmail")]
-    public async Task<IActionResult> Gmail([FromQuery] string? token, CancellationToken cancellationToken)
-    {
-        var expectedToken = configuration["Google:WebhookSecret"];
-        if (string.IsNullOrEmpty(expectedToken))
-        {
-            logger.LogError("Google:WebhookSecret not configured.");
-            return Unauthorized(new { error = "Webhook secret not configured" });
-        }
-
-        if (!ConstantTimeEquals(token ?? string.Empty, expectedToken))
-        {
-            logger.LogWarning("Invalid Gmail webhook token.");
-            return Unauthorized(new { error = "Invalid token" });
-        }
-
-        var rawBody = await ReadRequestBodyAsync(Request);
-        if (string.IsNullOrWhiteSpace(rawBody))
-        {
-            logger.LogWarning("Received Gmail webhook with empty body.");
-            return Ok();
-        }
-
-        JsonElement payload;
-        try
-        {
-            using var document = JsonDocument.Parse(rawBody);
-            payload = document.RootElement.Clone();
-        }
-        catch (JsonException ex)
-        {
-            logger.LogError(ex, "Invalid JSON payload received from Pub/Sub.");
-            return Ok();
-        }
-
-        // Siempre 200: un error aquí solo haría que Pub/Sub reintente en bucle.
-        try
-        {
-            await gmailWebhookService.ProcessWebhookAsync(payload, cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Unhandled error while processing Gmail webhook.");
-        }
-
-        return Ok();
-    }
-
     // Correo que llegó a la dirección de reenvío de un usuario (token@dominio). Lo entrega el Worker de
     // Cloudflare Email Routing: el correo crudo en el cuerpo y el destinatario del sobre en un header.
     [HttpPost("inbound-email")]
@@ -233,8 +181,8 @@ public class WebhookController(
         if (string.IsNullOrWhiteSpace(recipient))
             return BadRequest(new { error = "Missing X-Envelope-To header" });
 
-        // Sin try/catch, a diferencia de Pub/Sub: un error devuelve 500, el Worker contesta con un error
-        // temporal y el servidor que reenvía (Gmail) reintenta la entrega más tarde.
+        // Sin try/catch: un error devuelve 500, el Worker contesta con un error temporal y el servidor que
+        // reenvía (Gmail) reintenta la entrega más tarde.
         var result = await inboundEmailWebhookService.ProcessAsync(recipient, Request.Body, cancellationToken);
 
         return result == InboundEmailResult.UnknownRecipient

@@ -12,8 +12,7 @@ import { useOutlookConnection } from '@/features/outlook/hooks/useOutlookConnect
 
 /**
  * Sincronizar correo: desde qué correo entran solos los consumos que avisa el banco. Outlook se conecta acá con un
- * toque; Gmail (o cualquier otro correo) reenvía los avisos a la dirección de Cerdito, con los pasos en
- * /email-forwarding.
+ * toque; Gmail reenvía los avisos a la dirección de Cerdito, con los pasos en /email-forwarding.
  */
 export default function EmailSyncScreen() {
   const router = useRouter()
@@ -49,7 +48,7 @@ export default function EmailSyncScreen() {
         <View style={styles.hint}>
           <GradientIcon name="sparkles-outline" size={16} />
           <Text style={styles.hintText}>
-            Elige el correo donde te llegan los avisos de tu banco: cada consumo se registra solo y te llega una
+            Conecta el correo donde te llegan los avisos de tu banco: cada consumo se registra solo y te llega una
             notificación para revisarlo.
           </Text>
         </View>

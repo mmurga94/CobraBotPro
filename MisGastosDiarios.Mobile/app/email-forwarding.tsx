@@ -14,12 +14,11 @@ import { ADD_ADDRESS_GUIDE, CONFIRM_GUIDE, FILTER_GUIDE } from '@/features/email
 import { useEmailForwarding } from '@/features/emailForwarding/hooks/useEmailForwarding'
 import { formatWhen } from '@/features/emailForwarding/utils/formatWhen'
 import { sendSetupSteps } from '@/features/emailForwarding/utils/sendSetupSteps'
-import { ConnectGmailRow } from '@/features/gmail/components/ConnectGmailRow'
 
 /**
- * Gmail u otro correo: el usuario reenvía (con un filtro de Gmail) los correos de consumo a su dirección de
+ * Conectar con Gmail: el usuario reenvía (con un filtro de Gmail) los correos de consumo a su dirección de
  * Cerdito y los consumos entran solos a la revisión, sin darnos acceso a su correo. Se llega desde "Sincronizar
- * correo" (Outlook, en cambio, se conecta ahí mismo) o desde la push en que Gmail pide confirmar el reenvío.
+ * correo" o desde la push en que Gmail pide confirmar el reenvío.
  */
 export default function EmailForwardingScreen() {
   const router = useRouter()
@@ -63,7 +62,7 @@ export default function EmailForwardingScreen() {
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
           <FontAwesome name="arrow-left" size={18} color="#9ca3af" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Gmail u otro correo</Text>
+        <Text style={styles.headerTitle}>Conectar con Gmail</Text>
       </View>
 
       <ScrollView
@@ -73,8 +72,7 @@ export default function EmailForwardingScreen() {
         <View style={styles.hint}>
           <GradientIcon name="sparkles-outline" size={16} />
           <Text style={styles.hintText}>
-            Reenvía a Cerdito los correos de consumo de tu banco y los registramos solos. No necesitamos acceso a
-            tu correo: solo vemos lo que reenvías.
+            Sigue estos pasos una vez, en la computadora, y tus consumos se registran solos.
           </Text>
         </View>
 
@@ -145,10 +143,6 @@ export default function EmailForwardingScreen() {
               </Step>
             </View>
 
-            <Text style={styles.note}>
-              ¿Usas otro correo? Crea una regla que reenvíe los correos de tu banco a tu dirección de Cerdito.
-            </Text>
-
             <TouchableOpacity
               onPress={confirmRegenerate}
               disabled={isRegenerating}
@@ -174,8 +168,6 @@ export default function EmailForwardingScreen() {
             </TouchableOpacity>
           </View>
         )}
-
-        <ConnectGmailRow />
       </ScrollView>
     </LinearGradient>
   )
@@ -187,7 +179,7 @@ function AddressCard({ address, lastEmailReceivedAt, awaitingConfirmation }: {
   awaitingConfirmation: boolean
 }) {
   const status = lastEmailReceivedAt
-    ? { color: '#4ade80', text: `Funcionando · último correo ${formatWhen(lastEmailReceivedAt)}` }
+    ? { color: '#4ade80', text: `Conectado · último correo ${formatWhen(lastEmailReceivedAt)}` }
     : awaitingConfirmation
       ? { color: '#fbbf24', text: 'Gmail pidió confirmar el reenvío' }
       : { color: '#9ca3af', text: 'Todavía no llega ningún correo' }
@@ -442,7 +434,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#161D29',
   },
   filterText: { flex: 1, color: '#e5e7eb', fontSize: 12, lineHeight: 17 },
-  note: { color: '#6b7280', fontSize: 12, lineHeight: 17, marginHorizontal: 2, marginBottom: 20 },
   regenerateBtn: {
     alignSelf: 'center',
     paddingVertical: 8,

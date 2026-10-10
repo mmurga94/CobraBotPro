@@ -410,53 +410,6 @@ namespace CobraBotPro.Infrastructure.Migrations
                     b.ToTable("ExpenseTemplates", (string)null);
                 });
 
-            modelBuilder.Entity("CobraBotPro.Domain.Entities.GmailConnection", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("ConnectedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("EmailAddress")
-                        .IsRequired()
-                        .HasMaxLength(320)
-                        .HasColumnType("character varying(320)");
-
-                    b.Property<string>("EncryptedRefreshToken")
-                        .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
-
-                    b.Property<long>("LastHistoryId")
-                        .HasColumnType("bigint");
-
-                    b.Property<bool>("NeedsReconnect")
-                        .HasColumnType("boolean");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTime?>("WatchExpiration")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("EmailAddress")
-                        .IsUnique();
-
-                    b.HasIndex("UserId")
-                        .IsUnique();
-
-                    b.ToTable("GmailConnections", (string)null);
-                });
-
             modelBuilder.Entity("CobraBotPro.Domain.Entities.Income", b =>
                 {
                     b.Property<int>("Id")

@@ -14,7 +14,7 @@ public record StagedPendingExpenses(IReadOnlyList<PendingExpense> Created, IRead
 
 /// <summary>
 /// Convierte correos del banco en gastos pendientes de revisión y avisa con una push. Lo comparten
-/// la conexión con Gmail y el reenvío de correos: cada fuente solo se ocupa de conseguir los correos
+/// la conexión con Outlook y el reenvío de correos: cada fuente solo se ocupa de conseguir los correos
 /// y de descartar los que ya ingirió (por <see cref="EmailMessage.Id"/>).
 /// </summary>
 public class BankEmailIngestor(
@@ -35,14 +35,14 @@ public class BankEmailIngestor(
     private const string UncategorizedCategory = "pendingUncategorized"; // Descartar · Asignar categoría
 
     // Lo que viene del correo tiene que entrar en las columnas: si no, SaveChanges falla y la fuente
-    // reintenta el mismo correo sin fin (Gmail lo vuelve a listar; el reenvío lo vuelve a entregar).
+    // reintenta el mismo correo sin fin (Outlook lo vuelve a listar; el reenvío lo vuelve a entregar).
     // El detalle usa el largo de Expense.Detail, menor que el del pendiente: es adonde va al confirmarlo.
     private const int MaxDescriptionLength = 500;
     private const int MaxDetailLength = 200;
 
     /// <summary>
     /// Parsea los correos y agrega al unit of work un pendiente por cada consumo. No guarda: la fuente
-    /// persiste lo suyo en la misma transacción (p. ej. el historyId de Gmail) y después llama a
+    /// persiste lo suyo en la misma transacción (p. ej. hasta cuándo sincronizó Outlook) y después llama a
     /// <see cref="NotifyAsync"/>, que necesita los ids ya asignados.
     /// </summary>
     public async Task<StagedPendingExpenses> StageAsync(IReadOnlyList<EmailMessage> messages, CancellationToken cancellationToken)

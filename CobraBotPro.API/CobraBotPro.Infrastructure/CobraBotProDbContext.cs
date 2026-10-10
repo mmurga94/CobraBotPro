@@ -43,8 +43,6 @@ public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options
 
     public DbSet<Budget> Budgets { get; set; }
 
-    public DbSet<GmailConnection> GmailConnections { get; set; }
-
     public DbSet<PendingExpense> PendingExpenses { get; set; }
 
     public DbSet<DeviceToken> DeviceTokens { get; set; }
@@ -76,7 +74,6 @@ public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options
         modelBuilder.Entity<SavingsGoal>().HasQueryFilter(g => g.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<ExpenseSuperCategory>().HasQueryFilter(c => c.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<Budget>().HasQueryFilter(b => b.UserId == currentUserService.GetCurrentUserId());
-        modelBuilder.Entity<GmailConnection>().HasQueryFilter(c => c.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<PendingExpense>().HasQueryFilter(p => p.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<DeviceToken>().HasQueryFilter(d => d.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<PaymentMethod>().HasQueryFilter(m => m.UserId == currentUserService.GetCurrentUserId());

@@ -36,8 +36,8 @@ export function useOutlookConnection() {
         await refetch()
       } else {
         // Microsoft rechazó o el usuario no dio el permiso. Las cuentas del trabajo o de estudios pueden
-        // tener bloqueado conectar apps de terceros: para esas queda el reenvío.
-        setError('No se pudo conectar tu cuenta. Si es del trabajo o de estudios, puede que tu organización no lo permita: usa el reenvío.')
+        // tener bloqueado conectar apps de terceros.
+        setError('No se pudo conectar tu cuenta. Si es del trabajo o de estudios, puede que tu organización no lo permita.')
       }
     } catch (e: any) {
       setError(e.message)
