@@ -33,9 +33,8 @@ internal class UserDataEraser(CobraBotProDbContext dbContext) : IUserDataEraser
         // Sin la dirección, lo que su filtro de correo siga reenviando rebota en vez de crear pendientes.
         await dbContext.EmailForwardingAddresses.ExecuteDeleteAsync(cancellationToken);
 
-        // Los refresh tokens del correo conectado. Sin la fila, las notificaciones que Gmail o Graph manden
-        // hasta que caduque su suscripción (7 días como máximo) no encuentran dueño y se ignoran.
-        await dbContext.GmailConnections.ExecuteDeleteAsync(cancellationToken);
+        // El refresh token de Outlook. Sin la fila, las notificaciones que Graph mande hasta que caduque la
+        // suscripción (7 días como máximo) no encuentran dueño y se ignoran.
         await dbContext.OutlookConnections.ExecuteDeleteAsync(cancellationToken);
 
         // Sin los tokens de sus teléfonos no le llegan más push.

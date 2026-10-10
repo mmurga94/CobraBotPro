@@ -1,8 +1,7 @@
 namespace CobraBotPro.Application.Services;
 
 /// <summary>
-/// Tokens de Microsoft. A diferencia de Google, cada canje devuelve un refresh token nuevo: es el que hay
-/// que guardar.
+/// Tokens de Microsoft. Cada canje devuelve un refresh token nuevo: es el que hay que guardar.
 /// </summary>
 public record MicrosoftTokenResult(string AccessToken, string RefreshToken);
 

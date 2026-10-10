@@ -64,7 +64,8 @@ internal class PendingExpenseConfiguration : IEntityTypeConfiguration<PendingExp
             .HasForeignKey(p => p.PaymentMethodId)
             .OnDelete(DeleteBehavior.SetNull);
 
-        // Idempotencia: Pub/Sub reintenta y puede entregar el mismo mensaje varias veces.
+        // Idempotencia: el reenvío reintenta la entrega, y Outlook avisa de un correo y la recuperación lo
+        // vuelve a listar.
         builder.HasIndex(p => new { p.UserId, p.ExternalId }).IsUnique();
         builder.HasIndex(p => new { p.UserId, p.Status });
     }

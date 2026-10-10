@@ -37,7 +37,7 @@ export function OutlookCard({ status, isBusy, error, onConnect, onDisconnect }: 
     <View style={styles.card}>
       <View style={styles.titleRow}>
         <MaterialCommunityIcons name="microsoft-outlook" size={22} color="#60a5fa" />
-        <Text style={styles.title}>Outlook o Hotmail</Text>
+        <Text style={styles.title}>Outlook</Text>
       </View>
 
       {connected ? (
@@ -48,11 +48,9 @@ export function OutlookCard({ status, isBusy, error, onConnect, onDisconnect }: 
               {needsReconnect ? 'Perdimos el acceso a tu correo' : `Conectado · ${status!.emailAddress ?? ''}`}
             </Text>
           </View>
-          <Text style={styles.text}>
-            {needsReconnect
-              ? 'Vuelve a conectarlo para seguir registrando tus consumos.'
-              : 'Tus consumos llegan solos, al instante. Si tenías una regla de Outlook que reenvía a Cerdito, bórrala: si no, te llegan dos veces.'}
-          </Text>
+          {needsReconnect && (
+            <Text style={styles.text}>Vuelve a conectarlo para seguir registrando tus consumos.</Text>
+          )}
           <View style={styles.actions}>
             {needsReconnect && <ConnectButton label="Volver a conectar" isBusy={isBusy} onPress={onConnect} />}
             <TouchableOpacity onPress={confirmDisconnect} disabled={isBusy} style={styles.removeBtn} activeOpacity={0.7}>
@@ -65,14 +63,9 @@ export function OutlookCard({ status, isBusy, error, onConnect, onDisconnect }: 
           </View>
         </>
       ) : (
-        <>
-          <Text style={styles.text}>
-            Conéctalo y tus consumos llegan al instante, sin reenvíos. Solo abrimos los correos de tu banco.
-          </Text>
-          <View style={styles.actions}>
-            <ConnectButton label="Conectar Outlook" isBusy={isBusy} onPress={onConnect} />
-          </View>
-        </>
+        <View style={styles.actions}>
+          <ConnectButton label="Conectar con Outlook" isBusy={isBusy} onPress={onConnect} />
+        </View>
       )}
 
       {error && <Text style={styles.error}>{error}</Text>}

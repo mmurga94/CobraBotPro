@@ -21,7 +21,7 @@ internal class OutlookConnectionConfiguration : IEntityTypeConfiguration<Outlook
             .IsRequired()
             .HasMaxLength(320);
 
-        // Los refresh tokens de Microsoft son bastante más largos que los de Google, y cifrados crecen más.
+        // Los refresh tokens de Microsoft son largos, y cifrados crecen más.
         builder.Property(c => c.EncryptedRefreshToken)
             .IsRequired()
             .HasMaxLength(8000);

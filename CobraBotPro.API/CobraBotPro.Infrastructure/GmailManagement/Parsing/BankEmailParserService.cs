@@ -29,9 +29,9 @@ internal class BankEmailParserService(
 
         if (template is null)
         {
-            // Remitente desconocido. El watch escucha una etiqueta entera de Gmail, así que acá
-            // cae todo el correo que no es del banco: newsletters, trabajo, spam. Mandarlo al LLM
-            // costaría tokens por cada correo que recibís y expondría su contenido sin necesidad.
+            // Remitente desconocido: cualquiera puede escribir a la dirección de reenvío, y una regla
+            // mal armada reenvía de todo (newsletters, trabajo, spam). Mandarlo al LLM costaría
+            // tokens por cada correo y expondría su contenido sin necesidad.
             // Para sumar un banco nuevo se agrega su plantilla, no se afloja este filtro.
             logger.LogDebug("Correo de {From} ignorado: ninguna plantilla reconoce el remitente.", from);
             return null;

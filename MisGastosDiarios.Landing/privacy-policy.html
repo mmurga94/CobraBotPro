@@ -211,13 +211,13 @@
       <h2>3. Correos de tu banco (opcional)</h2>
       <p>
         Cerdito puede registrar automáticamente los consumos que tu banco te avisa por correo. Es opcional:
-        lo activás en la app, en <strong>Sincronizar correo</strong>, de una de estas formas.
+        lo activás en la app, en <strong>Sincronizar correo</strong>, conectando tu Outlook o tu Gmail.
       </p>
 
-      <p><strong>Outlook o Hotmail: conectando tu cuenta</strong></p>
+      <p><strong>Outlook</strong></p>
       <ul>
         <li>
-          Al conectarla, Microsoft te pide que autorices a Cerdito a leer tu correo. Ese permiso queda
+          Al conectarlo, Microsoft te pide que autorices a Cerdito a leer tu correo. Ese permiso queda
           guardado cifrado en nuestro servidor.
         </li>
         <li>
@@ -227,10 +227,10 @@
         </li>
       </ul>
 
-      <p><strong>Gmail u otro correo: reenviándolos</strong></p>
+      <p><strong>Gmail</strong></p>
       <ul>
         <li>
-          Creás en tu correo un filtro que reenvía los correos de tu banco a tu dirección de Cerdito. No
+          Creás en Gmail un filtro que reenvía los correos de tu banco a tu dirección de Cerdito. No
           tenemos acceso a tu cuenta: solo recibimos lo que reenviás.
         </li>
         <li>
@@ -239,15 +239,7 @@
         </li>
       </ul>
 
-      <p>
-        Si conectaste tu cuenta de Gmail directamente con una versión anterior de la app, esa conexión
-        funciona igual que la de Outlook, con un permiso de solo lectura de Google, hasta que la quites.
-        El uso que hace Cerdito de la información recibida de las API de Google cumple la
-        <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Política
-        de Datos de Usuario de los Servicios de API de Google</a>, incluidos sus requisitos de Uso Limitado.
-      </p>
-
-      <p><strong>En todos los casos</strong></p>
+      <p><strong>En los dos casos</strong></p>
       <ul>
         <li>
           De cada correo del banco guardamos solo el consumo: comercio, monto, moneda, fecha, el banco y el
@@ -264,11 +256,10 @@
           nuestro equipo los lee, salvo que nos des permiso para resolver un problema o que lo exija la ley.
         </li>
         <li>
-          Podés dejar de sincronizar cuando quieras: en <strong>Sincronizar correo</strong> quitás la
-          conexión (borramos el permiso al instante) o borrás el filtro de reenvío en tu correo. También
-          podés quitarle el acceso a Cerdito desde tu cuenta de
-          <a href="https://account.microsoft.com/privacy/app-access" target="_blank" rel="noopener">Microsoft</a>
-          o de <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener">Google</a>.
+          Podés dejar de sincronizar cuando quieras: en <strong>Sincronizar correo</strong> quitás tu
+          Outlook (borramos el permiso al instante), o borrás en Gmail el filtro que reenvía a Cerdito.
+          También podés quitarle el acceso a Cerdito desde tu
+          <a href="https://account.microsoft.com/privacy/app-access" target="_blank" rel="noopener">cuenta de Microsoft</a>.
         </li>
       </ul>
     </section>
@@ -333,8 +324,7 @@
           entrenar sus modelos.
         </li>
         <li><strong>Microsoft</strong> — si conectás tu Outlook, nos da acceso a tu correo con el permiso que vos autorizás</li>
-        <li><strong>Google</strong> — si conectaste tu Gmail con una versión anterior, nos da acceso de solo lectura a tu correo</li>
-        <li><strong>Cloudflare</strong> — recibe los correos que reenviás a tu dirección de Cerdito y nos los entrega</li>
+        <li><strong>Cloudflare</strong> — recibe los correos que Gmail reenvía a tu dirección de Cerdito y nos los entrega</li>
         <li>
           <strong>Expo, Apple y Google</strong> — entregan las notificaciones a tu teléfono, así que reciben
           su texto (por ejemplo, el comercio y el monto de un consumo)
@@ -363,7 +353,7 @@
         <li>Toda comunicación entre la app y los servidores viaja cifrada mediante HTTPS</li>
         <li>Las contraseñas se almacenan con hash seguro (gestionado por Supabase)</li>
         <li>Los tokens de sesión expiran y se renuevan automáticamente</li>
-        <li>Los permisos de acceso a tu correo se guardan cifrados y se borran al desconectarlo o al eliminar tu cuenta</li>
+        <li>El permiso de acceso a tu Outlook se guarda cifrado y se borra al quitarlo o al eliminar tu cuenta</li>
       </ul>
     </section>
 
@@ -373,7 +363,7 @@
       <ul>
         <li>Acceder a todos tus datos desde la propia app</li>
         <li>Editar o eliminar cualquier gasto, ingreso, categoría o etiqueta, y descartar los consumos detectados</li>
-        <li>Desconectar tu correo desde la app, en <strong>Sincronizar correo</strong></li>
+        <li>Dejar de sincronizar tu correo (ver la <a href="#correos">sección 3</a>)</li>
         <li>
           Eliminar tu cuenta y todos tus datos de forma permanente desde la app
           (menú → <strong>Eliminar cuenta</strong>), incluidos los consumos detectados y el acceso a tu

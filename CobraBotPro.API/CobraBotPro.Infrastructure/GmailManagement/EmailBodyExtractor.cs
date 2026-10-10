@@ -1,6 +1,4 @@
-using System.Text;
 using System.Text.RegularExpressions;
-using Google.Apis.Gmail.v1.Data;
 
 namespace CobraBotPro.Infrastructure.GmailManagement;
 
@@ -10,46 +8,12 @@ namespace CobraBotPro.Infrastructure.GmailManagement;
 /// </summary>
 internal static partial class EmailBodyExtractor
 {
-    /// <summary>Desde el payload MIME que devuelve la API de Gmail.</summary>
-    public static string Extract(MessagePart? payload)
-    {
-        if (payload is null) return string.Empty;
-
-        return Extract(FindPart(payload, "text/plain"), FindPart(payload, "text/html"));
-    }
-
-    /// <summary>Desde las partes ya decodificadas, p. ej. de un correo reenviado.</summary>
+    /// <summary>Desde las partes ya decodificadas del correo MIME.</summary>
     public static string Extract(string? plain, string? html)
     {
         if (!string.IsNullOrWhiteSpace(plain)) return Normalize(plain);
 
         return string.IsNullOrWhiteSpace(html) ? string.Empty : Normalize(HtmlToText(html));
-    }
-
-    private static string? FindPart(MessagePart part, string mimeType)
-    {
-        if (string.Equals(part.MimeType, mimeType, StringComparison.OrdinalIgnoreCase)
-            && part.Body?.Data is { Length: > 0 } data)
-        {
-            return DecodeBase64Url(data);
-        }
-
-        if (part.Parts is null) return null;
-
-        foreach (var child in part.Parts)
-        {
-            var found = FindPart(child, mimeType);
-            if (found is not null) return found;
-        }
-
-        return null;
-    }
-
-    private static string DecodeBase64Url(string data)
-    {
-        var normalized = data.Replace('-', '+').Replace('_', '/');
-        normalized = normalized.PadRight(normalized.Length + (4 - normalized.Length % 4) % 4, '=');
-        return Encoding.UTF8.GetString(Convert.FromBase64String(normalized));
     }
 
     private static string HtmlToText(string html)

@@ -1,6 +1,6 @@
 // Notificador mínimo de "los gastos pendientes cambiaron", igual que expensesStore.
 // Lo usan el badge del tab bar y la pantalla de revisión para mantenerse en sync
-// cuando llega una push o termina un sync de Gmail.
+// cuando llega una push o termina un sync de Outlook.
 
 type Listener = () => void
 

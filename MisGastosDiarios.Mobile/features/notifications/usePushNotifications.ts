@@ -3,7 +3,6 @@ import { AppState } from 'react-native'
 import * as Notifications from 'expo-notifications'
 import { useRouter } from 'expo-router'
 import { suppressQuickAdd } from '@/features/expenses/quickAddLauncher'
-import { gmailApi } from '@/features/gmail/api/gmailApi'
 import { outlookApi } from '@/features/outlook/api/outlookApi'
 import { notifyPendingChanged } from '@/features/pending/pendingStore'
 import { registerPushToken } from './pushToken'
@@ -50,13 +49,17 @@ export function hasUnhandledNotificationTap(): boolean {
   return !!tapData(response) && response?.notification.request.identifier !== handledResponseId
 }
 
-async function syncMail(): Promise<void> {
+// Solo Outlook necesita recuperación: lo de Gmail llega por el reenvío, que reintenta solo. Sin Outlook
+// conectado, el backend responde al toque con 0.
+async function syncOutlook(): Promise<void> {
   if (Date.now() - lastSyncAt < SYNC_THROTTLE_MS) return
   lastSyncAt = Date.now()
-  // Best-effort: si una falla, la próxima push o el próximo foreground reintentan. Sin cuenta conectada,
-  // el backend responde al toque con 0.
-  const results = await Promise.allSettled([gmailApi.sync(), outlookApi.sync()])
-  if (results.some(r => r.status === 'fulfilled' && r.value.created > 0)) notifyPendingChanged()
+  try {
+    const { created } = await outlookApi.sync()
+    if (created > 0) notifyPendingChanged()
+  } catch {
+    // Best-effort: la próxima push o el próximo foreground reintentan.
+  }
 }
 
 /**
@@ -109,9 +112,9 @@ export function usePushNotifications(enabled: boolean) {
 
   useEffect(() => {
     if (!enabled) return
-    void syncMail()
+    void syncOutlook()
     const sub = AppState.addEventListener('change', state => {
-      if (state === 'active') void syncMail()
+      if (state === 'active') void syncOutlook()
     })
     return () => sub.remove()
   }, [enabled])

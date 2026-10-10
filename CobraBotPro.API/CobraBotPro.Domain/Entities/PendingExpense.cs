@@ -18,8 +18,8 @@ public class PendingExpense : IHasUserId
     public PendingExpenseSource Source { get; private set; } = PendingExpenseSource.Email;
 
     /// <summary>
-    /// Id del mensaje de Gmail. Junto con UserId forma el índice único que da idempotencia
-    /// ante los reintentos de Pub/Sub.
+    /// Id del correo (su Message-ID). Junto con UserId forma el índice único que da idempotencia:
+    /// el mismo correo puede llegar más de una vez.
     /// </summary>
     public string ExternalId { get; private set; } = string.Empty;
 
