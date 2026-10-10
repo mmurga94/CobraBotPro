@@ -12,7 +12,7 @@ on:
 jobs:
   eas_build_job:
     runs-on: ubuntu-latest
-    name: EAS Build (Android preview)
+    name: EAS Build (Android preview, en GitHub)
     defaults:
       run:
         working-directory: MisGastosDiarios.Mobile
@@ -25,6 +25,13 @@ jobs:
           cache: npm
           cache-dependency-path: MisGastosDiarios.Mobile/package-lock.json
 
+      # El build corre en esta máquina (eas build --local): necesita el JDK que pide React Native. El SDK de
+      # Android ya viene en la imagen de GitHub.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
       - uses: expo/expo-github-action@v8
         with:
           eas-version: latest
@@ -35,5 +42,15 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Start EAS build
-        run: eas build --platform android --profile preview --non-interactive --no-wait
+      # En la máquina de GitHub y no en los servidores de Expo: así no gasta los builds del plan gratis de EAS
+      # (15 de Android al mes), que se acababan con un build por cada push a main. Las credenciales y las
+      # variables de entorno igual vienen de EAS.
+      - name: Build Android preview
+        run: eas build --platform android --profile preview --local --non-interactive --output ./cerdito-preview.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: cerdito-android-preview
+          path: MisGastosDiarios.Mobile/cerdito-preview.apk
+          retention-days: 14
