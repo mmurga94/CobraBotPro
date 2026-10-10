@@ -14,23 +14,27 @@ import { ADD_ADDRESS_GUIDE, CONFIRM_GUIDE, FILTER_GUIDE } from '@/features/email
 import { useEmailForwarding } from '@/features/emailForwarding/hooks/useEmailForwarding'
 import { sendSetupSteps } from '@/features/emailForwarding/utils/sendSetupSteps'
 import { ConnectGmailRow } from '@/features/gmail/components/ConnectGmailRow'
+import { OutlookCard } from '@/features/outlook/components/OutlookCard'
+import { useOutlookConnection } from '@/features/outlook/hooks/useOutlookConnection'
 
 /**
- * Correos del banco: el usuario reenvía (con un filtro de Gmail) los correos de consumo a su dirección
- * de Cerdito y los consumos entran solos a la revisión, sin darnos acceso a su correo.
+ * Correos del banco: los consumos entran solos a la revisión. Outlook se conecta con un toque y Microsoft nos
+ * avisa de cada correo; con Gmail (que para leer el correo exige una auditoría paga) el usuario reenvía los
+ * correos de consumo a su dirección de Cerdito con un filtro, sin darnos acceso a su correo.
  */
 export default function EmailForwardingScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const { user } = useAuth()
   const { data, isLoading, isRegenerating, error, refetch, regenerate, confirmationOpened } = useEmailForwarding()
+  const outlook = useOutlookConnection()
   const [refreshing, setRefreshing] = useState(false)
   // Se abrió el correo con los pasos: el resto lo hace en la computadora.
   const [stepsSent, setStepsSent] = useState(false)
 
   async function onRefresh() {
     setRefreshing(true)
-    await refetch()
+    await Promise.all([refetch(), outlook.refetch()])
     setRefreshing(false)
   }
 
@@ -68,6 +72,15 @@ export default function EmailForwardingScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 24 }]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#a78bfa" />}
       >
+        <OutlookCard
+          status={outlook.status}
+          isBusy={outlook.isBusy}
+          error={outlook.error}
+          onConnect={() => void outlook.connect()}
+          onDisconnect={() => void outlook.disconnect()}
+        />
+
+        <Text style={styles.sectionTitle}>Gmail y otros correos</Text>
         <View style={styles.hint}>
           <GradientIcon name="sparkles-outline" size={16} />
           <Text style={styles.hintText}>
@@ -144,8 +157,7 @@ export default function EmailForwardingScreen() {
             </View>
 
             <Text style={styles.note}>
-              ¿Usas Outlook u otro correo? Crea una regla que reenvíe los correos de tu banco a tu dirección de
-              Cerdito.
+              ¿Usas otro correo? Crea una regla que reenvíe los correos de tu banco a tu dirección de Cerdito.
             </Text>
 
             <TouchableOpacity
