@@ -295,6 +295,24 @@ npx expo run:android
 
 > Cambios en `app.json` o plugins nativos requieren `expo run:ios` / `expo run:android` (no solo `expo start`).
 
+## Builds y publicación
+
+| | Para probar | App Store | Google Play |
+|---|---|---|---|
+| Archivo | `.apk` (perfil `preview`) | `.ipa` (perfil `production`) | `.aab` (perfil `production`) |
+| Dónde se arma | En GitHub (`eas build --local`), solo, en cada push a `main` que toque la app | En EAS (iOS necesita macOS) | En EAS |
+| Cómo llega | Artefacto `cerdito-android-preview` de la corrida (14 días) | Workflow manual "Publicar iOS": build + `--auto-submit` a App Store Connect | Todavía no: falta la prueba cerrada de Google |
+
+- El plan gratis de EAS da 15 builds de Android y 15 de iOS al mes en sus servidores. El APK de prueba se arma en
+  GitHub para no gastarlos (antes se acababan con un build por push).
+- **Versiones:** `version` en `app.json` es la que ve la gente; se sube a mano al empezar una versión nueva. El número
+  de build (`ios.buildNumber`, `android.versionCode`) lo lleva EAS (`appVersionSource: remote`) y el perfil
+  `production` lo sube solo en cada build (`autoIncrement`). Los valores de `app.json` solo sirvieron para arrancar el
+  contador.
+- **iOS:** Actions → "Publicar iOS" → Run workflow. El build queda en TestFlight y el envío a revisión se hace a mano
+  en App Store Connect. Necesita las credenciales de iOS y una API key de App Store Connect guardadas en EAS;
+  `ascAppId` (6772792064) está en `eas.json`.
+
 ## Configuración
 
 Crear `.env` en la raíz con:
