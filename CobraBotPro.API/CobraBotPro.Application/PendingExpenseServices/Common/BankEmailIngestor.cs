@@ -51,6 +51,7 @@ public class BankEmailIngestor(
 
         var settings = await userSettingsRepository.GetByUserIdAsync() ?? UserSettings.CreateDefault();
         var localCurrency = settings.LocalCurrency;
+        var allowAi = settings.AiConsentAt is not null;
 
         // Un solo viaje a la base para todos los mensajes: sugiere la categoría y arma el aviso de
         // duplicado de la push.
@@ -66,7 +67,7 @@ public class BankEmailIngestor(
         foreach (var message in messages)
         {
             var parsed = await parserService.ParseAsync(
-                message.From, message.Subject, message.Body, localCurrency.ToString(), message.ReceivedAt, cancellationToken);
+                message.From, message.Subject, message.Body, localCurrency.ToString(), message.ReceivedAt, allowAi, cancellationToken);
 
             if (parsed is null || !parsed.IsExpense) continue;
 

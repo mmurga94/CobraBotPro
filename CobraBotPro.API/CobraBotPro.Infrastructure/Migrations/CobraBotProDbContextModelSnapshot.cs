@@ -860,6 +860,9 @@ namespace CobraBotPro.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("AiConsentAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<decimal?>("InitialSavings")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
@@ -898,6 +901,9 @@ namespace CobraBotPro.Infrastructure.Migrations
 
                     b.Property<DateTime>("LastResetDate")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("MonthlyAnalystQuestionCount")
+                        .HasColumnType("integer");
 
                     b.Property<int>("MonthlyVoiceMessageCount")
                         .ValueGeneratedOnAdd()

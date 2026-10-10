@@ -15,6 +15,7 @@ import { FontAwesome, Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { GradientIcon } from '@/components/GradientIcon'
 import { analystApi, SpendCheck } from '@/features/analyst/api/analystApi'
+import { useAiConsent } from '@/features/aiConsent/useAiConsent'
 import { currencySymbol } from '@/features/expenses/components/ExpenseCardFields'
 import { formatMoney } from '@/features/goals/utils'
 import { useUserSettings } from '@/features/settings/hooks/useUserSettings'
@@ -40,6 +41,7 @@ export default function CanISpendScreen() {
   const [result, setResult] = useState<SpendCheck | null>(null)
   const [isChecking, setIsChecking] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const aiConsent = useAiConsent()
 
   const symbol = currencySymbol(localCurrency)
   const canAsk = question.trim().length > 0 && !isChecking
@@ -47,6 +49,7 @@ export default function CanISpendScreen() {
   async function check(text: string) {
     const trimmed = text.trim()
     if (!trimmed || isChecking) return
+    if (!(await aiConsent.ensure())) return
     Keyboard.dismiss()
     setQuestion(trimmed)
     setAsked(trimmed)
@@ -158,6 +161,8 @@ export default function CanISpendScreen() {
           </TouchableOpacity>
         )}
       </ScrollView>
+
+      {aiConsent.sheet}
     </LinearGradient>
   )
 }

@@ -21,6 +21,7 @@ public class AskExpenseAnalystHandler(IExpenseAnalystJobs jobs, ICurrentUserServ
                 _ => "pending",
             },
             Answer = result.Answer,
+            Remaining = result.Remaining,
         };
     }
 }

@@ -18,25 +18,30 @@ internal class ExpenseAnalystService(
     ExpenseAnalystTools tools,
     ILogger<ExpenseAnalystService> logger) : IExpenseAnalystService
 {
-    // gpt-6.1-sol razona mejor los consejos y metas que un modelo chico. Solo acepta herramientas por la
-    // Responses API (no por Chat Completions, que es lo que usa Semantic Kernel), por eso va con
-    // Microsoft.Extensions.AI: UseFunctionInvocation ejecuta las herramientas que pide el modelo.
-    private const string Model = LLMModels.Gpt6_1Sol;
+    // gpt-6.1-sol razona mejor los consejos y metas que un modelo chico, pero cuesta unas 20 veces más que
+    // gpt-6-luna: va con las primeras preguntas del mes y las demás con Luna (ver AnalystQuota). Solo aceptan
+    // herramientas por la Responses API (no por Chat Completions, que es lo que usa Semantic Kernel), por eso
+    // va con Microsoft.Extensions.AI: UseFunctionInvocation ejecuta las herramientas que pide el modelo.
+    private static string ChatModel(AnalystDepth depth) => depth == AnalystDepth.Deep ? LLMModels.Gpt6_1Sol : LLMModels.Gpt6Luna;
 
     // Razonamiento medio: encontrar lo que no se ve en los datos pide pensar, no solo leer números. Tarda
     // más que "low", pero la app conserva la conversación aunque el usuario salga mientras espera.
     private static readonly ResponseReasoningEffortLevel ReasoningEffort = ResponseReasoningEffortLevel.Medium;
 
-    // La consulta rápida "¿puedo gastar?" lleva los datos en el prompt y responde en una sola llamada:
-    // con razonamiento bajo tarda segundos, no el minuto que puede tardar el chat.
-    private static readonly ResponseReasoningEffortLevel SpendCheckReasoningEffort = ResponseReasoningEffortLevel.Low;
+    // La consulta rápida "¿puedo gastar?" lleva los datos en el prompt, responde en una sola llamada y se usa
+    // seguido: va con el modelo barato. Razonamiento medio para que un modelo chico haga bien las cuentas (lo
+    // que le queda del mes y del presupuesto); igual tarda segundos, no el minuto que puede tardar el chat.
+    private const string SpendCheckModel = LLMModels.Gpt6Luna;
+    private static readonly ResponseReasoningEffortLevel SpendCheckReasoningEffort = ResponseReasoningEffortLevel.Medium;
 
     // Suficiente para seguir el hilo de la conversación sin que el contexto crezca sin límite.
     private const int MaxHistoryMessages = 12;
 
-    public async Task<string> AnswerAsync(string context, IReadOnlyList<AnalystMessage> messages, CancellationToken cancellationToken)
+    public async Task<string> AnswerAsync(
+        string context, IReadOnlyList<AnalystMessage> messages, AnalystDepth depth, CancellationToken cancellationToken)
     {
-        IChatClient chatClient = client.GetOpenAIResponseClient(Model)
+        var model = ChatModel(depth);
+        IChatClient chatClient = client.GetOpenAIResponseClient(model)
             .AsIChatClient()
             .AsBuilder()
             .UseFunctionInvocation()
@@ -69,15 +74,18 @@ internal class ExpenseAnalystService(
         ChatResponse response = await chatClient.GetResponseAsync(chatMessages, options, cancellationToken);
         sw.Stop();
 
-        logger.LogInformation("Expense analyst ({Model}) answered in {ElapsedMs}ms using {ToolCalls} tool call(s)",
-            Model, sw.ElapsedMilliseconds, response.Messages.SelectMany(m => m.Contents).OfType<FunctionCallContent>().Count());
+        // Los tokens sirven para ver cuánto cuesta de verdad cada pregunta y ajustar el cupo de AnalystQuota.
+        logger.LogInformation(
+            "Expense analyst ({Model}) answered in {ElapsedMs}ms using {ToolCalls} tool call(s), {InputTokens} input and {OutputTokens} output tokens",
+            model, sw.ElapsedMilliseconds, response.Messages.SelectMany(m => m.Contents).OfType<FunctionCallContent>().Count(),
+            response.Usage?.InputTokenCount, response.Usage?.OutputTokenCount);
 
         return response.Text;
     }
 
     public async Task<SpendCheck> CheckSpendAsync(string context, string data, string question, CancellationToken cancellationToken)
     {
-        IChatClient chatClient = client.GetOpenAIResponseClient(Model).AsIChatClient();
+        IChatClient chatClient = client.GetOpenAIResponseClient(SpendCheckModel).AsIChatClient();
 
         List<ChatMessage> chatMessages =
         [
@@ -98,7 +106,8 @@ internal class ExpenseAnalystService(
         sw.Stop();
 
         var output = response.Result;
-        logger.LogInformation("Spend check ({Model}) answered {Verdict} in {ElapsedMs}ms", Model, output.Verdict, sw.ElapsedMilliseconds);
+        logger.LogInformation("Spend check ({Model}) answered {Verdict} in {ElapsedMs}ms, {InputTokens} input and {OutputTokens} output tokens",
+            SpendCheckModel, output.Verdict, sw.ElapsedMilliseconds, response.Usage?.InputTokenCount, response.Usage?.OutputTokenCount);
 
         return new SpendCheck(output.Verdict.Trim().ToLowerInvariant(), output.MaxAmount, output.Reason);
     }

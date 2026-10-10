@@ -7,6 +7,10 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { AnalystEmptyState } from '@/features/analyst/components/AnalystEmptyState'
 import { ChatBubble, ErrorBubble, ThinkingBubble } from '@/features/analyst/components/ChatBubble'
 import { useAnalystChat } from '@/features/analyst/hooks/useAnalystChat'
+import { useAiConsent } from '@/features/aiConsent/useAiConsent'
+
+// Desde cuántas preguntas restantes en el mes se avisa.
+const LOW_REMAINING = 10
 
 /**
  * Con edge-to-edge Android no achica la ventana al abrir el teclado (igual que en el mazo de cards):
@@ -34,7 +38,8 @@ export default function AnalystScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const keyboardHeight = useKeyboardHeight()
-  const { messages, isThinking, error, unanswered, send, retry, reset } = useAnalystChat()
+  const { messages, isThinking, error, remaining, unanswered, send, retry, reset } = useAnalystChat()
+  const aiConsent = useAiConsent()
   // Desde el detalle de una categoría llega la pregunta escrita; se manda cuando el usuario quiere.
   const { question } = useLocalSearchParams<{ question?: string }>()
   const [input, setInput] = useState(question ?? '')
@@ -42,10 +47,16 @@ export default function AnalystScreen() {
 
   const canSend = input.trim().length > 0 && !isThinking
 
-  function handleSend() {
+  // La primera vez pide el permiso para mandar sus datos a la IA; sin él no pregunta.
+  async function ask(text: string): Promise<boolean> {
+    if (!(await aiConsent.ensure())) return false
+    send(text)
+    return true
+  }
+
+  async function handleSend() {
     if (!canSend) return
-    send(input)
-    setInput('')
+    if (await ask(input)) setInput('')
   }
 
   return (
@@ -69,7 +80,7 @@ export default function AnalystScreen() {
       </View>
 
       {messages.length === 0 ? (
-        <AnalystEmptyState onAsk={send} />
+        <AnalystEmptyState onAsk={text => void ask(text)} />
       ) : (
         <FlatList
           ref={listRef}
@@ -86,6 +97,12 @@ export default function AnalystScreen() {
               : null
           }
         />
+      )}
+
+      {remaining !== null && remaining > 0 && remaining <= LOW_REMAINING && (
+        <Text style={styles.remaining}>
+          {remaining === 1 ? 'Te queda 1 pregunta este mes' : `Te quedan ${remaining} preguntas este mes`}
+        </Text>
       )}
 
       <View style={styles.inputBar}>
@@ -107,6 +124,8 @@ export default function AnalystScreen() {
           <Ionicons name="arrow-up" size={20} color="#ffffff" />
         </TouchableOpacity>
       </View>
+
+      {aiConsent.sheet}
     </LinearGradient>
   )
 }
@@ -136,6 +155,7 @@ const styles = StyleSheet.create({
   },
   newChatText: { color: '#a78bfa', fontSize: 12, fontWeight: '600' },
   messages: { padding: 16, gap: 12 },
+  remaining: { color: '#9ca3af', fontSize: 12, textAlign: 'center', paddingVertical: 6 },
   inputBar: {
     flexDirection: 'row',
     alignItems: 'flex-end',

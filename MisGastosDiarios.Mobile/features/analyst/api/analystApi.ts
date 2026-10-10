@@ -2,8 +2,11 @@ import { apiClient } from '@/lib/apiClient'
 
 export type AnalystMessage = { role: 'user' | 'assistant'; content: string }
 
-/** "pending": el analista sigue pensando y hay que volver a preguntar con el mismo requestId. */
-export type AnalystReply = { status: 'pending' | 'done' | 'failed'; answer?: string | null }
+/**
+ * "pending": el analista sigue pensando y hay que volver a preguntar con el mismo requestId. `remaining`: las
+ * preguntas que le quedan en el mes; al llegar al máximo, la respuesta es "done" con el aviso en `answer`.
+ */
+export type AnalystReply = { status: 'pending' | 'done' | 'failed'; answer?: string | null; remaining?: number | null }
 
 /** "limited": puede, pero hasta maxAmount. maxAmount va en moneda local. */
 export type SpendCheck = { verdict: 'yes' | 'limited' | 'no'; maxAmount: number | null; reason: string }

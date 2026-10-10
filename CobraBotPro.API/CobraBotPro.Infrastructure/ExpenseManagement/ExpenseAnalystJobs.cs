@@ -40,14 +40,14 @@ internal class ExpenseAnalystJobs(
         await Task.WhenAny(job, Task.Delay(MaxWait, cancellationToken));
 
         if (!job.IsCompleted) return new AnalystJobResult(AnalystJobStatus.Pending);
-        if (job.IsCompletedSuccessfully) return new AnalystJobResult(AnalystJobStatus.Done, job.Result);
+        if (job.IsCompletedSuccessfully) return job.Result;
 
         // Falló: se descarta para que el próximo intento con el mismo requestId lo vuelva a correr.
         cache.Remove(key);
         return new AnalystJobResult(AnalystJobStatus.Failed);
     }
 
-    private async Task<string> AnswerAsync(Guid userId, IReadOnlyList<AnalystMessage> messages)
+    private async Task<AnalystJobResult> AnswerAsync(Guid userId, IReadOnlyList<AnalystMessage> messages)
     {
         try
         {
@@ -55,12 +55,19 @@ internal class ExpenseAnalystJobs(
             await using var scope = scopeFactory.CreateAsyncScope();
             using var userScope = scope.ServiceProvider.GetRequiredService<ICurrentUserService>().BeginUserScope(userId);
 
+            // Se cuenta una vez por pregunta: mientras espera, la app vuelve a preguntar con el mismo requestId
+            // y eso no llega hasta acá.
+            var question = await scope.ServiceProvider.GetRequiredService<AnalystQuota>().TakeAsync();
+            if (question is null)
+                return new AnalystJobResult(AnalystJobStatus.Done, AnalystQuota.LimitReachedMessage(DateTime.UtcNow), Remaining: 0);
+
             var data = scope.ServiceProvider.GetRequiredService<ExpenseAnalystData>();
             var analyst = scope.ServiceProvider.GetRequiredService<IExpenseAnalystService>();
 
             // Solo lo básico va en el prompt (moneda, fecha, categorías); los gastos, hábitos,
             // presupuestos e ingresos los consulta el modelo con sus herramientas.
-            return await analyst.AnswerAsync(await data.GetContextAsync(), messages, CancellationToken.None);
+            var answer = await analyst.AnswerAsync(await data.GetContextAsync(), messages, question.Depth, CancellationToken.None);
+            return new AnalystJobResult(AnalystJobStatus.Done, answer, question.Remaining);
         }
         catch (Exception ex)
         {
@@ -73,7 +80,7 @@ internal class ExpenseAnalystJobs(
     /// Corre el trabajo sin el contexto del request (HttpContext, scopes de logging): vive más que el
     /// request que lo inició.
     /// </summary>
-    private static Task<string> StartDetached(Func<Task<string>> work)
+    private static Task<AnalystJobResult> StartDetached(Func<Task<AnalystJobResult>> work)
     {
         using (ExecutionContext.SuppressFlow())
         {

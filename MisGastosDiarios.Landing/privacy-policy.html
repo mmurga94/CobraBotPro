@@ -178,8 +178,8 @@
       <ul>
         <li>
           Si usás la función de importar desde foto, la imagen se envía a nuestro servidor y a OpenAI
-          para extraer los datos del gasto. La imagen <strong>no se almacena</strong> de forma permanente;
-          se procesa y se descarta.
+          para extraer los datos del gasto (la primera vez te pedimos permiso para usar la IA). La imagen
+          <strong>no se almacena</strong> de forma permanente; se procesa y se descarta.
         </li>
       </ul>
 
@@ -187,8 +187,9 @@
       <ul>
         <li>
           Las preguntas que hacés y sus respuestas. Para responderte enviamos a OpenAI tu pregunta junto con
-          los datos de tus gastos, ingresos y metas que hacen falta. La conversación se guarda en tu teléfono;
-          en nuestro servidor, la respuesta se guarda como máximo una hora.
+          los datos de tus gastos, ingresos y metas que hacen falta (la primera vez te pedimos permiso para usar
+          la IA). La conversación se guarda en tu teléfono; en nuestro servidor, la respuesta se guarda como
+          máximo una hora.
         </li>
       </ul>
 
@@ -248,7 +249,8 @@
         </li>
         <li>
           Si el formato de un correo de tu banco cambió y no lo reconocemos, enviamos ese correo a OpenAI
-          para extraer el consumo.
+          para extraer el consumo, solo si nos diste permiso para usar la IA. Sin ese permiso, ese correo se
+          ignora.
         </li>
         <li>
           Usamos los correos de tu banco solo para registrar tus consumos y avisarte de cada uno. No los
@@ -320,8 +322,9 @@
         <li>
           <strong>OpenAI</strong> — las funciones con IA: extraer un gasto desde una foto, el Analista IA y
           «¿Puedo gastar?», el ícono y color automático de una categoría y leer un correo de tu banco cuyo
-          formato no reconocemos. Según sus condiciones para empresas, OpenAI no usa estos datos para
-          entrenar sus modelos.
+          formato no reconocemos. Antes de mandarle tus gastos, fotos o correos, la app te pide permiso, y
+          podés quitarlo cuando quieras desde el menú (<strong>IA con tus datos</strong>). Según sus
+          condiciones para empresas, OpenAI no usa estos datos para entrenar sus modelos.
         </li>
         <li><strong>Microsoft</strong> — si conectás tu Outlook, nos da acceso a tu correo con el permiso que vos autorizás</li>
         <li><strong>Cloudflare</strong> — recibe los correos que Gmail reenvía a tu dirección de Cerdito y nos los entrega</li>
@@ -364,6 +367,7 @@
         <li>Acceder a todos tus datos desde la propia app</li>
         <li>Editar o eliminar cualquier gasto, ingreso, categoría o etiqueta, y descartar los consumos detectados</li>
         <li>Dejar de sincronizar tu correo (ver la <a href="#correos">sección 3</a>)</li>
+        <li>Quitar el permiso para usar la IA con tus datos, desde el menú (<strong>IA con tus datos</strong>)</li>
         <li>
           Eliminar tu cuenta y todos tus datos de forma permanente desde la app
           (menú → <strong>Eliminar cuenta</strong>), incluidos los consumos detectados y el acceso a tu

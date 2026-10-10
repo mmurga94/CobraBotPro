@@ -51,7 +51,7 @@ public class BankEmailIngestorPaymentMethodTests
         foreach (var (id, source) in emails)
         {
             // El cuerpo es el id, para que cada correo devuelva su propio resultado del parser.
-            parser.Setup(p => p.ParseAsync(It.IsAny<string>(), It.IsAny<string>(), id, It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            parser.Setup(p => p.ParseAsync(It.IsAny<string>(), It.IsAny<string>(), id, It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new ParsedBankTransaction(true, "IZI*BODEGA CENTRAL", 10m, DateTime.UtcNow.Date, "PEN", "BBVA", source));
         }
 

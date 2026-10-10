@@ -2,8 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Animated,
+  Linking,
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Switch,
   Text,
@@ -16,6 +18,9 @@ import { useRouter, usePathname } from 'expo-router';
 import { useAuth } from '@/features/auth/AuthContext';
 import { apiClient } from '@/lib/apiClient';
 import { isReminderEnabled, setReminderEnabled } from '@/features/notifications/dailyReminder';
+import { hasAiConsent, revokeAiConsent } from '@/features/aiConsent/aiConsent';
+import { useAiConsent } from '@/features/aiConsent/useAiConsent';
+import { PRIVACY_POLICY_URL } from '@/constants/legalLinks';
 
 interface DrawerMenuProps {
   isOpen: boolean;
@@ -43,11 +48,30 @@ export default function DrawerMenu({ isOpen, onClose }: DrawerMenuProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [reminderOn, setReminderOn] = useState(true);
+  const [aiOn, setAiOn] = useState(false);
+  const aiConsent = useAiConsent();
 
-  // Cargar el estado del recordatorio al abrir el menú.
+  // Cargar el estado del recordatorio y del permiso de la IA al abrir el menú.
   useEffect(() => {
-    if (isOpen) isReminderEnabled().then(setReminderOn);
+    if (!isOpen) return;
+    isReminderEnabled().then(setReminderOn);
+    hasAiConsent().then(setAiOn);
   }, [isOpen]);
+
+  // Darlo muestra el aviso con lo que va a OpenAI; quitarlo es inmediato.
+  const handleToggleAi = async (value: boolean) => {
+    if (value) {
+      setAiOn(await aiConsent.ensure());
+      return;
+    }
+    setAiOn(false);
+    try {
+      await revokeAiConsent();
+    } catch {
+      setAiOn(true);
+      Alert.alert('Error', 'No se pudo quitar el permiso. Revisa tu conexión e inténtalo de nuevo.');
+    }
+  };
 
   const handleToggleReminder = async (value: boolean) => {
     setReminderOn(value); // feedback inmediato
@@ -151,8 +175,8 @@ export default function DrawerMenu({ isOpen, onClose }: DrawerMenuProps) {
             </Text>
           </View>
 
-          {/* Nav items */}
-          <View style={styles.nav}>
+          {/* Nav items: en pantallas chicas no entran todos con los ajustes de abajo. */}
+          <ScrollView style={styles.nav} contentContainerStyle={styles.navContent}>
             {navItems.map((item) => {
               const isActive =
                 pathname === item.route.replace('/(tabs)', '') ||
@@ -176,7 +200,7 @@ export default function DrawerMenu({ isOpen, onClose }: DrawerMenuProps) {
                 </TouchableOpacity>
               );
             })}
-          </View>
+          </ScrollView>
 
           {/* Recordatorio diario */}
           <View style={styles.reminderRow}>
@@ -193,8 +217,27 @@ export default function DrawerMenu({ isOpen, onClose }: DrawerMenuProps) {
             />
           </View>
 
+          {/* Permiso para mandar sus datos a la IA (features/aiConsent) */}
+          <View style={styles.reminderRow}>
+            <FontAwesome name="magic" size={18} color="#9ca3af" style={styles.navIcon} />
+            <View style={styles.reminderTextWrap}>
+              <Text style={styles.reminderLabel}>IA con tus datos</Text>
+              <Text style={styles.reminderSub}>Analista, fotos y correos · OpenAI</Text>
+            </View>
+            <Switch
+              value={aiOn}
+              onValueChange={handleToggleAi}
+              trackColor={{ false: '#374151', true: '#16a34a' }}
+              thumbColor="#ffffff"
+            />
+          </View>
+
           {/* Footer */}
           <View style={styles.footer}>
+            <TouchableOpacity style={styles.signOutButton} onPress={() => Linking.openURL(PRIVACY_POLICY_URL)}>
+              <FontAwesome name="lock" size={18} color="#9ca3af" style={styles.navIcon} />
+              <Text style={styles.deleteText}>Política de privacidad</Text>
+            </TouchableOpacity>
             <TouchableOpacity style={styles.signOutButton} onPress={handleSignOut}>
               <FontAwesome name="sign-out" size={18} color="#f87171" style={styles.navIcon} />
               <Text style={styles.signOutText}>Cerrar sesión</Text>
@@ -205,6 +248,7 @@ export default function DrawerMenu({ isOpen, onClose }: DrawerMenuProps) {
             </TouchableOpacity>
           </View>
         </Animated.View>
+        {aiConsent.sheet}
       </View>
     </Modal>
   );
@@ -241,6 +285,8 @@ const styles = StyleSheet.create({
   },
   nav: {
     flex: 1,
+  },
+  navContent: {
     paddingTop: 12,
     paddingHorizontal: 12,
   },

@@ -41,7 +41,7 @@ public class BankEmailIngestorTests
     }
 
     private void ParseAs(string description)
-        => parser.Setup(p => p.ParseAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+        => parser.Setup(p => p.ParseAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ParsedBankTransaction(true, description, 10m, DateTime.UtcNow.Date, "PEN", "BCP"));
 
     private async Task StageEmailWithSubject(string subject)

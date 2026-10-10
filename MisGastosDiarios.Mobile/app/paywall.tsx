@@ -20,6 +20,7 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { useSubscription } from '@/features/subscriptions/SubscriptionContext';
 import { onboardingStorage, OnboardingGoal } from '@/features/onboarding/onboardingStorage';
 import { reportConverted } from '@/features/onboarding/abExperiment';
+import { PRIVACY_POLICY_URL, TERMS_URL } from '@/constants/legalLinks';
 
 // Título del paywall según la meta elegida en el onboarding (corto y personalizado). Fallback
 // genérico si no hay meta (p. ej. usuario existente que no pasó por el onboarding).
@@ -264,11 +265,11 @@ export default function PaywallScreen() {
               : <Text style={styles.restoreText}>Restaurar compras</Text>}
           </TouchableOpacity>
           <Text style={styles.footerDot}>·</Text>
-          <TouchableOpacity onPress={() => Linking.openURL('https://gentle-dune-059a33910.7.azurestaticapps.net/privacy-policy.html')}>
+          <TouchableOpacity onPress={() => Linking.openURL(PRIVACY_POLICY_URL)}>
             <Text style={styles.restoreText}>Privacidad</Text>
           </TouchableOpacity>
           <Text style={styles.footerDot}>·</Text>
-          <TouchableOpacity onPress={() => Linking.openURL('https://gentle-dune-059a33910.7.azurestaticapps.net/terms.html')}>
+          <TouchableOpacity onPress={() => Linking.openURL(TERMS_URL)}>
             <Text style={styles.restoreText}>Términos</Text>
           </TouchableOpacity>
         </View>

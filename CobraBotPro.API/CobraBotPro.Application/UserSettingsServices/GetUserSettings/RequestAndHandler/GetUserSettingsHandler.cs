@@ -14,6 +14,10 @@ public class GetUserSettingsHandler(IUserSettingsRepository repository)
         var settings = await repository.GetByUserIdAsync()
             ?? await repository.CreateAsync(UserSettings.CreateDefault());
 
-        return new GetUserSettingsResponse { LocalCurrency = settings.LocalCurrency.ToString() };
+        return new GetUserSettingsResponse
+        {
+            LocalCurrency = settings.LocalCurrency.ToString(),
+            AiConsentAt = settings.AiConsentAt,
+        };
     }
 }

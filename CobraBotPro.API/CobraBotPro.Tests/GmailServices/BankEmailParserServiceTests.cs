@@ -6,9 +6,24 @@ namespace CobraBotPro.Application.Tests.GmailServices;
 
 public class BankEmailParserServiceTests
 {
-    // Sin LLM: estos miembros solo miran las plantillas.
+    // Sin LLM: estos miembros solo miran las plantillas, y sin permiso para la IA el parser no lo usa.
     private readonly BankEmailParserService service = new(
         [new BcpTemplate(), new YapeTemplate()], null!, NullLogger<BankEmailParserService>.Instance);
+
+    [Fact]
+    public async Task WithoutAiConsent_AnEmailTheTemplateDoesNotUnderstandIsIgnored()
+    {
+        // Un retiro de cajero no tiene comercio: la plantilla se lo deja al LLM.
+        var parsed = await service.ParseAsync(
+            "Servicio de Notificaciones BCP <notificaciones@notificacionesbcp.com.pe>",
+            "Realizaste un retiro",
+            "Retiraste S/ 100.00 en un cajero.",
+            "PEN",
+            DateTime.UtcNow,
+            allowAi: false);
+
+        parsed.Should().BeNull();
+    }
 
     [Fact]
     public void SenderDomains_AreTheOnesOfEveryTemplate()

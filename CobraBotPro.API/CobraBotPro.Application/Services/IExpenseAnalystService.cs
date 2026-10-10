@@ -7,7 +7,7 @@ public interface IExpenseAnalystService
     /// y presupuestos con herramientas; <paramref name="context"/> es lo básico (moneda, fecha,
     /// categorías). El último mensaje es la pregunta del usuario.
     /// </summary>
-    Task<string> AnswerAsync(string context, IReadOnlyList<AnalystMessage> messages, CancellationToken cancellationToken);
+    Task<string> AnswerAsync(string context, IReadOnlyList<AnalystMessage> messages, AnalystDepth depth, CancellationToken cancellationToken);
 
     /// <summary>
     /// Consulta rápida: si el usuario puede hacer el gasto de <paramref name="question"/> ("¿puedo ir a
@@ -19,6 +19,12 @@ public interface IExpenseAnalystService
 
 /// <param name="Role">"user" o "assistant".</param>
 public record AnalystMessage(string Role, string Content);
+
+/// <summary>
+/// Deep: el modelo grande, que razona mejor los consejos. Light: uno unas 20 veces más barato (y más rápido),
+/// para las preguntas que pasan del cupo del mes (ver AnalystQuota).
+/// </summary>
+public enum AnalystDepth { Deep, Light }
 
 /// <param name="Verdict">"yes" (le alcanza), "limited" (sí, pero hasta <paramref name="MaxAmount"/>) o "no".</param>
 /// <param name="MaxAmount">Hasta cuánto puede gastar en eso, en moneda local.</param>

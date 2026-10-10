@@ -16,6 +16,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { LinearGradient } from 'expo-linear-gradient'
 import { GradientIcon } from '@/components/GradientIcon'
+import { useAiConsent } from '@/features/aiConsent/useAiConsent'
 import { expensesApi } from '../api/expensesApi'
 import { ExpenseTemplate } from '../api/expenseTemplatesApi'
 import { useExpenseCategories } from '../hooks/useExpenseCategories'
@@ -66,6 +67,7 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
   const [rows, setRows] = useState<EditableExpenseRow[]>([])
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const aiConsent = useAiConsent()
 
   function handleClose() {
     setStep('upload')
@@ -106,6 +108,8 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
 
   async function handleAnalyze() {
     if (images.length === 0) return
+    // Las fotos las lee la IA: la primera vez se pide el permiso.
+    if (!(await aiConsent.ensure())) return
     setIsAnalyzing(true)
     setError(null)
     try {
@@ -290,6 +294,7 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
           )
         )}
       </SafeAreaView>
+      {aiConsent.sheet}
       </LinearGradient>
     </Modal>
   )

@@ -33,11 +33,16 @@ public interface IBankEmailParserService
     /// <summary>Si alguna plantilla reconoce al remitente: los correos de otros se ignoran.</summary>
     bool IsKnownSender(string from);
 
+    /// <param name="allowAi">
+    /// Si el usuario aceptó que sus datos vayan a la IA. Sin eso, un correo del banco que la plantilla no
+    /// entiende no se manda al LLM: se ignora.
+    /// </param>
     Task<ParsedBankTransaction?> ParseAsync(
         string from,
         string subject,
         string body,
         string localCurrency,
         DateTime receivedAt,
+        bool allowAi,
         CancellationToken cancellationToken = default);
 }
