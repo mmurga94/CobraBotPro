@@ -8,10 +8,11 @@ on:
     paths:
       - 'MisGastosDiarios.Mobile/**'
       - '.github/workflows/eas-build-mobile.yml'
-  # Un PR que cambia este workflow lo prueba antes de llegar a main.
+  # Un PR que cambia este workflow o la configuración de EAS lo prueba antes de llegar a main.
   pull_request:
     paths:
       - '.github/workflows/eas-build-mobile.yml'
+      - 'MisGastosDiarios.Mobile/eas.json'
 
 jobs:
   eas_build_job:

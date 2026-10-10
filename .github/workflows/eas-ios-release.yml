@@ -1,0 +1,38 @@
+name: Publicar iOS
+
+# Manual: Actions → "Publicar iOS" → Run workflow (también desde el celular).
+on:
+  workflow_dispatch:
+
+jobs:
+  ios_release:
+    runs-on: ubuntu-latest
+    name: Build de iOS en EAS y envío a App Store Connect
+    defaults:
+      run:
+        working-directory: MisGastosDiarios.Mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: MisGastosDiarios.Mobile/package-lock.json
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          # npm y no yarn (el default): yarn falla si alguna dependencia de eas-cli pide otra versión de Node.
+          packager: npm
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies
+        run: npm ci
+
+      # iOS necesita macOS: el build corre en los servidores de EAS y gasta 1 de los 15 builds de iOS del plan
+      # gratis. EAS sube solo el número de build (autoIncrement en eas.json) y, al terminar, lo envía a App Store
+      # Connect (--auto-submit): queda en TestFlight y el envío a revisión se hace a mano. Se espera al build para
+      # que esta corrida quede en rojo si falla.
+      - name: Build de iOS y envío a App Store Connect
+        run: eas build --platform ios --profile production --auto-submit --non-interactive
