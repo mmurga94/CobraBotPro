@@ -10,5 +10,5 @@ export function redirectSystemPath({ path, initial }: { path: string; initial: b
 
   // Con la app abierta, un path vacío hace que el router lo ignore. Si Android cerró la app mientras el
   // usuario daba el permiso, el regreso la abre: se vuelve a la pantalla desde donde estaba conectando.
-  return initial ? '/email-forwarding' : ''
+  return initial ? '/email-sync' : ''
 }

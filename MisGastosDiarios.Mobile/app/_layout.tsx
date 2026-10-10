@@ -85,7 +85,7 @@ function RootLayoutNav({ fontsLoaded }: { fontsLoaded: boolean }) {
     if (initializing) return;
     if (session && !firstSyncDone) return;
 
-    const inProtectedRoute = segments[0] === '(tabs)' || segments[0] === 'categories' || segments[0] === 'pending' || segments[0] === 'analyst' || segments[0] === 'category-analysis' || segments[0] === 'incomes' || segments[0] === 'goals' || segments[0] === 'can-i-spend' || segments[0] === 'payment-methods' || segments[0] === 'email-forwarding';
+    const inProtectedRoute = segments[0] === '(tabs)' || segments[0] === 'categories' || segments[0] === 'pending' || segments[0] === 'analyst' || segments[0] === 'category-analysis' || segments[0] === 'incomes' || segments[0] === 'goals' || segments[0] === 'can-i-spend' || segments[0] === 'payment-methods' || segments[0] === 'email-sync' || segments[0] === 'email-forwarding';
     const onPaywall = segments[0] === 'paywall';
     const onLogin = segments[0] === 'login';
     const onOnboarding = segments[0] === 'onboarding';
@@ -138,6 +138,7 @@ function RootLayoutNav({ fontsLoaded }: { fontsLoaded: boolean }) {
         <Stack.Screen name="category-analysis" options={{ headerShown: false }} />
         <Stack.Screen name="incomes" options={{ headerShown: false }} />
         <Stack.Screen name="payment-methods" options={{ headerShown: false }} />
+        <Stack.Screen name="email-sync" options={{ headerShown: false }} />
         <Stack.Screen name="email-forwarding" options={{ headerShown: false }} />
         <Stack.Screen name="goals" options={{ headerShown: false }} />
         <Stack.Screen name="can-i-spend" options={{ headerShown: false }} />

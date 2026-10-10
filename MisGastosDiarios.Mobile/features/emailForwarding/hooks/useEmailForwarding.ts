@@ -6,7 +6,11 @@ import { EmailForwarding, emailForwardingApi } from '../api/emailForwardingApi'
 // llega segundos después de que el usuario agrega la dirección, y el primer correo del filtro igual.
 const POLL_MS = 5000
 
-export function useEmailForwarding() {
+/**
+ * @param poll Preguntar seguido mientras el reenvío todavía no funciona. "Sincronizar correo" solo muestra el
+ * estado: el seguimiento lo hace la pantalla del reenvío, donde el usuario lo está configurando.
+ */
+export function useEmailForwarding({ poll = true }: { poll?: boolean } = {}) {
   const [data, setData] = useState<EmailForwarding | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isRegenerating, setIsRegenerating] = useState(false)
@@ -25,7 +29,7 @@ export function useEmailForwarding() {
 
   useFocusEffect(useCallback(() => { void refetch() }, [refetch]))
 
-  const waiting = data !== null && !data.lastEmailReceivedAt
+  const waiting = poll && data !== null && !data.lastEmailReceivedAt
 
   useFocusEffect(
     useCallback(() => {

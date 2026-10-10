@@ -22,18 +22,21 @@ const OPEN_REVIEW_ACTIONS = [Notifications.DEFAULT_ACTION_IDENTIFIER, 'edit', 'a
 
 type TapData = { action?: string; pendingExpenseId?: number | null; expense?: unknown }
 
-// Pushes que abren "Correos del banco": Gmail pide confirmar el reenvío, o se perdió el acceso a Outlook.
-const EMAIL_SCREEN_ACTIONS = ['email-forwarding', 'reconnect-outlook']
+// Pushes que abren una pantalla de la sincronización del correo en vez de la revisión de un consumo.
+const EMAIL_SCREENS = new Map<string, '/email-forwarding' | '/email-sync'>([
+  ['email-forwarding', '/email-forwarding'], // Gmail pide confirmar el reenvío: directo a esos pasos.
+  ['reconnect-outlook', '/email-sync'], // Se perdió el acceso a Outlook: ahí está "Volver a conectar".
+])
 
 /**
- * Toques que abren una pantalla: la revisión de un consumo, o la de los correos del banco cuando Gmail pide
+ * Toques que abren una pantalla: la revisión de un consumo, o la sincronización del correo cuando Gmail pide
  * confirmar el reenvío o hay que volver a conectar Outlook.
  */
 function tapData(response: Notifications.NotificationResponse | null | undefined): TapData | undefined {
   if (!response) return undefined
   const data = response.notification.request.content.data as TapData | undefined
   if (data?.action === 'review-pending' && OPEN_REVIEW_ACTIONS.includes(response.actionIdentifier)) return data
-  if (data?.action && EMAIL_SCREEN_ACTIONS.includes(data.action)
+  if (data?.action && EMAIL_SCREENS.has(data.action)
     && response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) return data
   return undefined
 }
@@ -82,8 +85,9 @@ export function usePushNotifications(enabled: boolean) {
     handledResponseId = lastResponse.notification.request.identifier
     suppressQuickAdd()
 
-    if (data.action && EMAIL_SCREEN_ACTIONS.includes(data.action)) {
-      router.push('/email-forwarding')
+    const emailScreen = data.action ? EMAIL_SCREENS.get(data.action) : undefined
+    if (emailScreen) {
+      router.push(emailScreen)
       return
     }
 

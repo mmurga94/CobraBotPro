@@ -41,7 +41,7 @@ function setupStepsText(address: string, senderFilter: string): string {
     '4. Listo',
     'Cada consumo nuevo te llega como notificación para revisarlo. Para probar, reenvía a tu dirección de Cerdito un correo de consumo de tu banco.',
     '',
-    '¿Usas Outlook o Hotmail? No hace falta reenviar: conéctalo desde la app, en «Correos del banco».',
+    '¿Usas Outlook o Hotmail? No hace falta reenviar: conéctalo desde la app, en «Sincronizar correo».',
     '¿Otro correo? Crea una regla que reenvíe los correos de tu banco a tu dirección de Cerdito.',
   ].join('\n')
 }

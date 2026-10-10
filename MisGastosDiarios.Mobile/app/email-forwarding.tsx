@@ -12,29 +12,27 @@ import { ForwardingConfirmation } from '@/features/emailForwarding/api/emailForw
 import { GuideImages } from '@/features/emailForwarding/components/GuideImages'
 import { ADD_ADDRESS_GUIDE, CONFIRM_GUIDE, FILTER_GUIDE } from '@/features/emailForwarding/gmailGuide'
 import { useEmailForwarding } from '@/features/emailForwarding/hooks/useEmailForwarding'
+import { formatWhen } from '@/features/emailForwarding/utils/formatWhen'
 import { sendSetupSteps } from '@/features/emailForwarding/utils/sendSetupSteps'
 import { ConnectGmailRow } from '@/features/gmail/components/ConnectGmailRow'
-import { OutlookCard } from '@/features/outlook/components/OutlookCard'
-import { useOutlookConnection } from '@/features/outlook/hooks/useOutlookConnection'
 
 /**
- * Correos del banco: los consumos entran solos a la revisión. Outlook se conecta con un toque y Microsoft nos
- * avisa de cada correo; con Gmail (que para leer el correo exige una auditoría paga) el usuario reenvía los
- * correos de consumo a su dirección de Cerdito con un filtro, sin darnos acceso a su correo.
+ * Gmail u otro correo: el usuario reenvía (con un filtro de Gmail) los correos de consumo a su dirección de
+ * Cerdito y los consumos entran solos a la revisión, sin darnos acceso a su correo. Se llega desde "Sincronizar
+ * correo" (Outlook, en cambio, se conecta ahí mismo) o desde la push en que Gmail pide confirmar el reenvío.
  */
 export default function EmailForwardingScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const { user } = useAuth()
   const { data, isLoading, isRegenerating, error, refetch, regenerate, confirmationOpened } = useEmailForwarding()
-  const outlook = useOutlookConnection()
   const [refreshing, setRefreshing] = useState(false)
   // Se abrió el correo con los pasos: el resto lo hace en la computadora.
   const [stepsSent, setStepsSent] = useState(false)
 
   async function onRefresh() {
     setRefreshing(true)
-    await Promise.all([refetch(), outlook.refetch()])
+    await refetch()
     setRefreshing(false)
   }
 
@@ -65,22 +63,13 @@ export default function EmailForwardingScreen() {
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
           <FontAwesome name="arrow-left" size={18} color="#9ca3af" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Correos del banco</Text>
+        <Text style={styles.headerTitle}>Gmail u otro correo</Text>
       </View>
 
       <ScrollView
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 24 }]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#a78bfa" />}
       >
-        <OutlookCard
-          status={outlook.status}
-          isBusy={outlook.isBusy}
-          error={outlook.error}
-          onConnect={() => void outlook.connect()}
-          onDisconnect={() => void outlook.disconnect()}
-        />
-
-        <Text style={styles.sectionTitle}>Gmail y otros correos</Text>
         <View style={styles.hint}>
           <GradientIcon name="sparkles-outline" size={16} />
           <Text style={styles.hintText}>
@@ -315,18 +304,6 @@ function CopyButton({ value }: { value: string }) {
       <Text style={styles.copyText}>{copied ? 'Copiado' : 'Copiar'}</Text>
     </TouchableOpacity>
   )
-}
-
-/** "hoy 14:05", "ayer 09:10" o "15 ago 12:10". */
-function formatWhen(iso: string): string {
-  const date = new Date(iso)
-  const time = date.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })
-  const yesterday = new Date()
-  yesterday.setDate(yesterday.getDate() - 1)
-
-  if (date.toDateString() === new Date().toDateString()) return `hoy ${time}`
-  if (date.toDateString() === yesterday.toDateString()) return `ayer ${time}`
-  return `${date.toLocaleDateString('es-PE', { day: 'numeric', month: 'short' })} ${time}`
 }
 
 const styles = StyleSheet.create({

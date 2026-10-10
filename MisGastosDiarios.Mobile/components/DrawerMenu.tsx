@@ -33,7 +33,7 @@ const navItems = [
   { label: '¿Puedo gastar?', icon: 'question-circle' as const, route: '/can-i-spend' },
   { label: 'Categorías', icon: 'list' as const, route: '/categories' },
   { label: 'Medios de pago', icon: 'credit-card' as const, route: '/payment-methods' },
-  { label: 'Correos del banco', icon: 'envelope' as const, route: '/email-forwarding' },
+  { label: 'Sincronizar correo', icon: 'envelope' as const, route: '/email-sync' },
 ];
 
 export default function DrawerMenu({ isOpen, onClose }: DrawerMenuProps) {

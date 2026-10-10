@@ -11,8 +11,9 @@ type Props = {
 }
 
 /**
- * Outlook se conecta con un toque: Microsoft no pide la auditoría que Google exige para leer Gmail, así que
- * no hace falta el reenvío. Graph avisa al backend de cada correo nuevo y el consumo llega al instante.
+ * Outlook en "Sincronizar correo". Se conecta con un toque: Microsoft no pide la auditoría que Google exige para
+ * leer Gmail, así que no hace falta el reenvío. Graph avisa al backend de cada correo nuevo y el consumo llega
+ * al instante.
  */
 export function OutlookCard({ status, isBusy, error, onConnect, onDisconnect }: Props) {
   // Mientras carga no se muestra nada: decir "Conectar" a quien ya conectó confunde.
