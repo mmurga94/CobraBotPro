@@ -7,8 +7,9 @@ using MimeKit;
 namespace CobraBotPro.Infrastructure.EmailForwardingManagement;
 
 /// <summary>
-/// Convierte el correo crudo que entrega el Worker de Cloudflare en un <see cref="EmailMessage"/>, con el
-/// mismo criterio para el cuerpo que los correos leídos de Gmail.
+/// Convierte un correo crudo (MIME) en un <see cref="EmailMessage"/>, con el mismo criterio para el cuerpo
+/// que los correos leídos de Gmail. Lo usan el Worker de Cloudflare (correos reenviados) y la conexión con
+/// Outlook, que baja cada correo del banco en MIME.
 /// </summary>
 internal static class InboundEmailReader
 {

@@ -19,6 +19,9 @@ internal class UserDataEraser(CobraBotProDbContext dbContext) : IUserDataEraser
 
         // Gastos: al borrar Expenses/ExpenseTags el join ExpenseTagAssignments cae por cascade.
         await dbContext.Expenses.ExecuteDeleteAsync(cancellationToken);
+        // Los consumos detectados en los correos (comercio, monto, tarjeta). Antes que los medios de pago y las
+        // categorías a los que apuntan.
+        await dbContext.PendingExpenses.ExecuteDeleteAsync(cancellationToken);
         await dbContext.ExpenseTags.ExecuteDeleteAsync(cancellationToken);
         await dbContext.ExpenseTemplates.ExecuteDeleteAsync(cancellationToken);
         await dbContext.PaymentMethods.ExecuteDeleteAsync(cancellationToken);
@@ -29,6 +32,14 @@ internal class UserDataEraser(CobraBotProDbContext dbContext) : IUserDataEraser
 
         // Sin la dirección, lo que su filtro de correo siga reenviando rebota en vez de crear pendientes.
         await dbContext.EmailForwardingAddresses.ExecuteDeleteAsync(cancellationToken);
+
+        // Los refresh tokens del correo conectado. Sin la fila, las notificaciones que Gmail o Graph manden
+        // hasta que caduque su suscripción (7 días como máximo) no encuentran dueño y se ignoran.
+        await dbContext.GmailConnections.ExecuteDeleteAsync(cancellationToken);
+        await dbContext.OutlookConnections.ExecuteDeleteAsync(cancellationToken);
+
+        // Sin los tokens de sus teléfonos no le llegan más push.
+        await dbContext.DeviceTokens.ExecuteDeleteAsync(cancellationToken);
 
         await dbContext.UserUsages.ExecuteDeleteAsync(cancellationToken);
         await dbContext.UserSettings.ExecuteDeleteAsync(cancellationToken);

@@ -8,7 +8,7 @@ App mobile de gestión de gastos personales. Es la versión mobile de CobraBotPr
 |---------|--------|
 | Gastos (CRUD, filtros por fecha, agrupado por categoría) | ✅ |
 | Importar gastos desde foto (OCR via API) | ✅ |
-| Consumos automáticos desde los correos del banco (el usuario los reenvía a su dirección de Cerdito) | ✅ |
+| Consumos automáticos desde los correos del banco (Outlook/Hotmail: conectando la cuenta; Gmail y otros: reenviándolos a su dirección de Cerdito) | ✅ |
 | Push notifications de consumos detectados | ✅ |
 | Analista IA de gastos (chat: cómo mejorar, dónde recortar, metas de ahorro) | ✅ |
 | Analizar: resumen del período (contra el anterior al mismo día, proyección de cierre, insights), tendencias de 6/12 meses, hábitos (finde vs semana, día de la semana, calendario, cada cuánto —"interdiario"—, quincenas, lo que se repite, pagos fijos) y detalle por categoría. Los números los calcula el backend | ✅ |
@@ -62,7 +62,10 @@ app/                        # Expo Router pages (file-based routing)
   category-analysis.tsx     # Detalle de `?key=cat:<id>|super:<id>|none`: 6 o 12 meses, mes a mes, hábitos, dónde
   incomes.tsx               # Ingresos del mes, con gastos y "te queda"
   payment-methods.tsx       # Medios de pago: renombrar o corregir el tipo de los detectados, agregar otros
-  email-forwarding.tsx      # "Correos del banco": dirección de reenvío, confirmación de Gmail y pasos del filtro
+  email-sync.tsx            # "Sincronizar correo" (menú): tarjeta de Outlook (conectar) y de Gmail u otro correo
+                            #   (cómo va el reenvío, botón a sus pasos)
+  email-forwarding.tsx      # "Gmail u otro correo": dirección de reenvío, confirmación de Gmail y pasos del filtro
+  +native-intent.tsx        # Ignora el deep link de regreso del permiso de Outlook (lo atiende openAuthSessionAsync)
   goals.tsx                 # "Ahorro y metas": ahorro total arriba y las metas con su progreso
   can-i-spend.tsx           # "¿Puedo gastar?": consulta rápida al analista
   pending.tsx               # Revisión de consumos detectados en el correo (mismo mazo de cards)
@@ -84,8 +87,11 @@ features/
     hooks/useUserSettings.ts
   emailForwarding/          # Dirección de reenvío: api, useEmailForwarding (consulta seguido hasta que llega un correo)
                             #   y sendSetupSteps (los pasos por correo, para seguirlos en la computadora);
-                            #   gmailGuide + GuideImages: las capturas de Gmail de cada paso
+                            #   gmailGuide + GuideImages: las capturas de Gmail de cada paso; ForwardingCard: la
+                            #   tarjeta de "Sincronizar correo"
   gmail/                    # Conexión OAuth con Gmail de antes del reenvío: solo aparece para quitarla si ya estaba
+  outlook/                  # Conexión OAuth con Outlook: api, useOutlookConnection (permiso con openAuthSessionAsync)
+                            #   y OutlookCard (conectar, conectado, perdió el acceso)
   analyst/                  # Analista IA: api, useAnalystChat (conversación fuera de la pantalla y guardada en el teléfono), burbujas
   analysis/                 # Tab Analizar: solo muestra lo que calcula el backend. useExpenseAnalysis (GET
                             #   /expense-analysis), useAnalysisRequest (comparación del Resumen y detalle de
@@ -101,7 +107,8 @@ features/
     pushToken.ts            # Registro del Expo push token en el backend
     pendingActions.ts       # Botones de la push (Guardar/Descartar/Editar...) y su task de background
     usePushNotifications.ts # Tap en la push → /pending con el consumo (o /email-forwarding cuando Gmail pide
-                            #   confirmar el reenvío), y catch-up al volver a foreground
+                            #   confirmar el reenvío, /email-sync cuando hay que reconectar Outlook), y catch-up
+                            #   de Gmail y Outlook al volver a foreground
 index.ts                    # Entry: expo-router + botones de las notificaciones y su tarea de background
 components/                 # Componentes compartidos
   DrawerMenu.tsx            # Menú lateral animado
@@ -192,7 +199,31 @@ plano (handler de `dailyReminder.ts`).
 RevenueCat ni al backend y verifica por detrás (`SubscriptionContext`); si ya no está activo, el guard
 lo manda al paywall.
 
-## Correos del banco (reenvío)
+## Sincronizar correo
+
+Una sola opción del menú, "Sincronizar correo" (`/email-sync`), con dos tarjetas: Outlook (`OutlookCard`, se
+conecta ahí mismo) y "Gmail u otro correo" (`ForwardingCard`: cómo va el reenvío y un botón a sus pasos en
+`/email-forwarding`). Esta pantalla no consulta seguido (`useEmailForwarding({ poll: false })`): eso lo hace la
+del reenvío mientras el usuario lo configura.
+
+### Outlook
+
+Outlook (Hotmail, Outlook.com, Live y Microsoft 365) se conecta con un toque: a diferencia de Google, Microsoft
+no exige una auditoría paga para leer el correo, así que no hace falta el reenvío.
+
+- "Conectar Outlook" pide la URL de consentimiento (`POST /outlook/connect/start`) y la abre con
+  `WebBrowser.openAuthSessionAsync`. Microsoft vuelve a la API (`/outlook/connect/callback`), que guarda el
+  permiso y redirige a `misgastosdiariosmobile://outlook-connected?ok=true|false`. En Android ese deep link también
+  le llega al router: `app/+native-intent.tsx` lo descarta para que no abra "This screen doesn't exist".
+- Con la cuenta conectada, Microsoft Graph avisa a la API de cada correo nuevo (webhook) y el consumo llega como
+  la push de siempre, al instante. De los correos que no son del banco solo se mira el remitente.
+- Si Microsoft deja de aceptar el permiso, llega una push "Reconecta tu Outlook" (`action: 'reconnect-outlook'`,
+  el tap abre "Sincronizar correo") y la tarjeta muestra "Volver a conectar".
+- Al volver a foreground la app también llama a `POST /outlook/sync`, que recupera lo que no llegó a notificarse.
+- Las cuentas del trabajo o de estudios pueden tener bloqueado conectar apps de terceros (vuelve `ok=false`):
+  para esas queda el reenvío.
+
+### Gmail u otro correo (reenvío)
 
 Los consumos llegan por correo sin pedir acceso a Gmail (el scope `gmail.readonly` exige la auditoría
 anual de Google). Cada usuario tiene una dirección propia `token@dominio` (`GET /email-forwarding` la
@@ -301,6 +332,8 @@ antepone `EXPO_PUBLIC_API_BASE_URL` (sin prefijo `/api`). Endpoints usados:
 - Reenvío de correos: `GET /email-forwarding` (crea la dirección la primera vez), `POST /email-forwarding/regenerate`,
   `POST /email-forwarding/confirmation-opened`
 - Gmail (conexión OAuth vieja): `GET /gmail/status`, `DELETE /gmail/connect`, `POST /gmail/sync`
+- Outlook: `GET /outlook/status`, `POST /outlook/connect/start` (devuelve `consentUrl`), `DELETE /outlook/connect`,
+  `POST /outlook/sync`
 - Pendientes: `GET /pending-expenses`, `POST /pending-expenses/{id}/confirm`,
   `POST /pending-expenses/{id}/discard`
 - Dispositivos: `POST /devices` (Expo push token)

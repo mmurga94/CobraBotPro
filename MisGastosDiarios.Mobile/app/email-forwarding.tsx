@@ -12,12 +12,14 @@ import { ForwardingConfirmation } from '@/features/emailForwarding/api/emailForw
 import { GuideImages } from '@/features/emailForwarding/components/GuideImages'
 import { ADD_ADDRESS_GUIDE, CONFIRM_GUIDE, FILTER_GUIDE } from '@/features/emailForwarding/gmailGuide'
 import { useEmailForwarding } from '@/features/emailForwarding/hooks/useEmailForwarding'
+import { formatWhen } from '@/features/emailForwarding/utils/formatWhen'
 import { sendSetupSteps } from '@/features/emailForwarding/utils/sendSetupSteps'
 import { ConnectGmailRow } from '@/features/gmail/components/ConnectGmailRow'
 
 /**
- * Correos del banco: el usuario reenvía (con un filtro de Gmail) los correos de consumo a su dirección
- * de Cerdito y los consumos entran solos a la revisión, sin darnos acceso a su correo.
+ * Gmail u otro correo: el usuario reenvía (con un filtro de Gmail) los correos de consumo a su dirección de
+ * Cerdito y los consumos entran solos a la revisión, sin darnos acceso a su correo. Se llega desde "Sincronizar
+ * correo" (Outlook, en cambio, se conecta ahí mismo) o desde la push en que Gmail pide confirmar el reenvío.
  */
 export default function EmailForwardingScreen() {
   const router = useRouter()
@@ -61,7 +63,7 @@ export default function EmailForwardingScreen() {
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
           <FontAwesome name="arrow-left" size={18} color="#9ca3af" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Correos del banco</Text>
+        <Text style={styles.headerTitle}>Gmail u otro correo</Text>
       </View>
 
       <ScrollView
@@ -144,8 +146,7 @@ export default function EmailForwardingScreen() {
             </View>
 
             <Text style={styles.note}>
-              ¿Usas Outlook u otro correo? Crea una regla que reenvíe los correos de tu banco a tu dirección de
-              Cerdito.
+              ¿Usas otro correo? Crea una regla que reenvíe los correos de tu banco a tu dirección de Cerdito.
             </Text>
 
             <TouchableOpacity
@@ -303,18 +304,6 @@ function CopyButton({ value }: { value: string }) {
       <Text style={styles.copyText}>{copied ? 'Copiado' : 'Copiar'}</Text>
     </TouchableOpacity>
   )
-}
-
-/** "hoy 14:05", "ayer 09:10" o "15 ago 12:10". */
-function formatWhen(iso: string): string {
-  const date = new Date(iso)
-  const time = date.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })
-  const yesterday = new Date()
-  yesterday.setDate(yesterday.getDate() - 1)
-
-  if (date.toDateString() === new Date().toDateString()) return `hoy ${time}`
-  if (date.toDateString() === yesterday.toDateString()) return `ayer ${time}`
-  return `${date.toLocaleDateString('es-PE', { day: 'numeric', month: 'short' })} ${time}`
 }
 
 const styles = StyleSheet.create({

@@ -4,6 +4,7 @@ import * as Notifications from 'expo-notifications'
 import { useRouter } from 'expo-router'
 import { suppressQuickAdd } from '@/features/expenses/quickAddLauncher'
 import { gmailApi } from '@/features/gmail/api/gmailApi'
+import { outlookApi } from '@/features/outlook/api/outlookApi'
 import { notifyPendingChanged } from '@/features/pending/pendingStore'
 import { registerPushToken } from './pushToken'
 
@@ -21,15 +22,22 @@ const OPEN_REVIEW_ACTIONS = [Notifications.DEFAULT_ACTION_IDENTIFIER, 'edit', 'a
 
 type TapData = { action?: string; pendingExpenseId?: number | null; expense?: unknown }
 
+// Pushes que abren una pantalla de la sincronización del correo en vez de la revisión de un consumo.
+const EMAIL_SCREENS = new Map<string, '/email-forwarding' | '/email-sync'>([
+  ['email-forwarding', '/email-forwarding'], // Gmail pide confirmar el reenvío: directo a esos pasos.
+  ['reconnect-outlook', '/email-sync'], // Se perdió el acceso a Outlook: ahí está "Volver a conectar".
+])
+
 /**
- * Toques que abren una pantalla: la revisión de un consumo, o la del reenvío de correos cuando Gmail pide
- * confirmarlo.
+ * Toques que abren una pantalla: la revisión de un consumo, o la sincronización del correo cuando Gmail pide
+ * confirmar el reenvío o hay que volver a conectar Outlook.
  */
 function tapData(response: Notifications.NotificationResponse | null | undefined): TapData | undefined {
   if (!response) return undefined
   const data = response.notification.request.content.data as TapData | undefined
   if (data?.action === 'review-pending' && OPEN_REVIEW_ACTIONS.includes(response.actionIdentifier)) return data
-  if (data?.action === 'email-forwarding' && response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) return data
+  if (data?.action && EMAIL_SCREENS.has(data.action)
+    && response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) return data
   return undefined
 }
 
@@ -42,15 +50,13 @@ export function hasUnhandledNotificationTap(): boolean {
   return !!tapData(response) && response?.notification.request.identifier !== handledResponseId
 }
 
-async function syncGmail(): Promise<void> {
+async function syncMail(): Promise<void> {
   if (Date.now() - lastSyncAt < SYNC_THROTTLE_MS) return
   lastSyncAt = Date.now()
-  try {
-    const { created } = await gmailApi.sync()
-    if (created > 0) notifyPendingChanged()
-  } catch {
-    // Best-effort: la próxima push o el próximo foreground reintentan.
-  }
+  // Best-effort: si una falla, la próxima push o el próximo foreground reintentan. Sin cuenta conectada,
+  // el backend responde al toque con 0.
+  const results = await Promise.allSettled([gmailApi.sync(), outlookApi.sync()])
+  if (results.some(r => r.status === 'fulfilled' && r.value.created > 0)) notifyPendingChanged()
 }
 
 /**
@@ -79,8 +85,9 @@ export function usePushNotifications(enabled: boolean) {
     handledResponseId = lastResponse.notification.request.identifier
     suppressQuickAdd()
 
-    if (data.action === 'email-forwarding') {
-      router.push('/email-forwarding')
+    const emailScreen = data.action ? EMAIL_SCREENS.get(data.action) : undefined
+    if (emailScreen) {
+      router.push(emailScreen)
       return
     }
 
@@ -102,9 +109,9 @@ export function usePushNotifications(enabled: boolean) {
 
   useEffect(() => {
     if (!enabled) return
-    void syncGmail()
+    void syncMail()
     const sub = AppState.addEventListener('change', state => {
-      if (state === 'active') void syncGmail()
+      if (state === 'active') void syncMail()
     })
     return () => sub.remove()
   }, [enabled])

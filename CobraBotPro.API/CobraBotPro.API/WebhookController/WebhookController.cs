@@ -1,8 +1,10 @@
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using CobraBotPro.Infrastructure.EmailForwardingManagement;
 using CobraBotPro.Infrastructure.GmailManagement;
+using CobraBotPro.Infrastructure.OutlookManagement;
 using CobraBotPro.Infrastructure.SubscriptionManagement;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -17,6 +19,7 @@ public class WebhookController(
     RevenueCatWebhookService revenueCatWebhookService,
     GmailWebhookService gmailWebhookService,
     InboundEmailWebhookService inboundEmailWebhookService,
+    OutlookWebhookService outlookWebhookService,
     WebhookSignatureValidator signatureValidator,
     IConfiguration configuration,
     ILogger<WebhookController> logger) : ControllerBase
@@ -237,6 +240,44 @@ public class WebhookController(
         return result == InboundEmailResult.UnknownRecipient
             ? NotFound(new { error = "Unknown recipient" })
             : Ok();
+    }
+
+    // Notificación de Microsoft Graph: llegó un correo al buzón de un usuario con Outlook conectado.
+    [HttpPost("outlook")]
+    public Task<IActionResult> Outlook([FromQuery] string? validationToken)
+        => ReceiveOutlookAsync(validationToken, lifecycle: false);
+
+    // Avisos de ciclo de vida de la suscripción de Graph: hay que volver a autorizarla (más o menos cada hora),
+    // Graph la borró, o no pudo entregar algunas notificaciones.
+    [HttpPost("outlook/lifecycle")]
+    public Task<IActionResult> OutlookLifecycle([FromQuery] string? validationToken)
+        => ReceiveOutlookAsync(validationToken, lifecycle: true);
+
+    private async Task<IActionResult> ReceiveOutlookAsync(string? validationToken, bool lifecycle)
+    {
+        // Al crear la suscripción, Graph valida la URL: hay que devolverle el token en texto plano antes de 10 s.
+        // Graph nunca manda HTML, pero se escapa igual porque cualquiera puede llamar a esta URL.
+        if (validationToken is not null)
+            return Content(WebUtility.HtmlEncode(validationToken), "text/plain");
+
+        var rawBody = await ReadRequestBodyAsync(Request);
+
+        JsonElement payload;
+        try
+        {
+            using var document = JsonDocument.Parse(rawBody);
+            payload = document.RootElement.Clone();
+        }
+        catch (JsonException ex)
+        {
+            logger.LogError(ex, "Invalid JSON payload received from Microsoft Graph.");
+            return Accepted();
+        }
+
+        // Graph exige respuesta en 3 s: si tarda, retrasa y hasta descarta notificaciones. Por eso solo se
+        // valida y se encola; el correo lo procesa OutlookNotificationWorker.
+        outlookWebhookService.Enqueue(payload, lifecycle);
+        return Accepted();
     }
 
     private static async Task<string> ReadRequestBodyAsync(HttpRequest request)

@@ -1,5 +1,6 @@
 ﻿using CobraBotPro.Application.AgentServices;
 using CobraBotPro.Application.ExpenseServices.AskExpenseAnalyst;
+using CobraBotPro.Application.OutlookServices.Common;
 using CobraBotPro.Application.PendingExpenseServices.Common;
 using CobraBotPro.Application.SavingsServices.Common;
 using CobraBotPro.Application.Services;
@@ -22,6 +23,7 @@ using CobraBotPro.Infrastructure.ExpenseManagement;
 using CobraBotPro.Infrastructure.GmailManagement;
 using CobraBotPro.Infrastructure.GmailManagement.Parsing;
 using CobraBotPro.Infrastructure.NotificationManagement;
+using CobraBotPro.Infrastructure.OutlookManagement;
 using CobraBotPro.Infrastructure.PendingExpenseManagement;
 using CobraBotPro.Infrastructure.UserUsageManagement;
 using CobraBotPro.Infrastructure.UserSettingsManagement;
@@ -63,6 +65,7 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<IGmailConnectionRepository, GmailConnectionRepository>();
         services.AddScoped<IPendingExpenseRepository, PendingExpenseRepository>();
         services.AddScoped<IEmailForwardingAddressRepository, EmailForwardingAddressRepository>();
+        services.AddScoped<IOutlookConnectionRepository, OutlookConnectionRepository>();
         services.AddScoped<IDeviceTokenRepository, DeviceTokenRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IAgentService, AgentService>();
@@ -94,18 +97,26 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<BankEmailIngestor>();
         services.AddScoped<IEmailForwardingDomain, EmailForwardingDomain>();
         services.AddScoped<InboundEmailWebhookService>();
+        services.AddScoped<OutlookAccess>();
+        services.AddScoped<OutlookBankEmails>();
+        services.AddScoped<OutlookWebhookService>();
+        services.AddSingleton<OutlookNotificationQueue>();
         services.ConfigureBankEmailParsing();
         services.AddMemoryCache();
-        // Las keys cifran los refresh tokens de Google: si no se persisten, cada redeploy
-        // invalida las conexiones de Gmail ya guardadas.
+        // Las keys cifran los refresh tokens de Google y Microsoft: si no se persisten, cada redeploy
+        // invalida las conexiones de Gmail y Outlook ya guardadas.
         services.ConfigureDataProtection(configuration);
         services.AddHostedService<GmailWatchRenewalService>();
+        services.AddHostedService<OutlookNotificationWorker>();
+        services.AddHostedService<OutlookSubscriptionRenewalService>();
         services.AddHttpClient<ISpeechToTextService, SpeechToTextService>();
         services.AddHttpClient<ILemonSqueezyApiService, LemonSqueezyApiService>();
         services.AddHttpClient<IRevenueCatApiService, RevenueCatApiService>();
         services.AddHttpClient<ISupabaseAdminService, SupabaseAdminService>();
         services.AddHttpClient<IExchangeRateService, ExchangeRateService>();
         services.AddHttpClient<IGoogleOAuthService, GoogleOAuthService>();
+        services.AddHttpClient<IMicrosoftOAuthService, MicrosoftOAuthService>();
+        services.AddHttpClient<IOutlookMailService, OutlookMailService>();
         services.AddHttpClient<IPushNotificationService, ExpoPushNotificationService>();
 
         services.ConfigureKernelPlugins(configuration);

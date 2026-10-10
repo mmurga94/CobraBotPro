@@ -53,6 +53,8 @@ public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options
 
     public DbSet<EmailForwardingAddress> EmailForwardingAddresses { get; set; }
 
+    public DbSet<OutlookConnection> OutlookConnections { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CobraBotProDbContext).Assembly);
@@ -79,6 +81,7 @@ public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options
         modelBuilder.Entity<DeviceToken>().HasQueryFilter(d => d.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<PaymentMethod>().HasQueryFilter(m => m.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<EmailForwardingAddress>().HasQueryFilter(a => a.UserId == currentUserService.GetCurrentUserId());
+        modelBuilder.Entity<OutlookConnection>().HasQueryFilter(c => c.UserId == currentUserService.GetCurrentUserId());
     }
 
     public override int SaveChanges()

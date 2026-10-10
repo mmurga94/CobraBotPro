@@ -123,7 +123,7 @@
 
     <header>
       <h1>Política de Privacidad</h1>
-      <p>Cerdito &nbsp;·&nbsp; Última actualización: marzo 2026</p>
+      <p>Cerdito &nbsp;·&nbsp; Última actualización: octubre 2026</p>
     </header>
 
     <section>
@@ -144,11 +144,24 @@
         <li>Contraseña (almacenada de forma cifrada; nunca la vemos en texto plano)</li>
       </ul>
 
-      <p><strong>Datos de gastos</strong></p>
+      <p><strong>Datos de gastos e ingresos</strong></p>
       <ul>
-        <li>Monto, descripción, fecha y moneda de cada gasto registrado</li>
-        <li>Categorías y super-categorías que creas para organizar tus gastos</li>
-        <li>Etiquetas opcionales que asignes a los gastos</li>
+        <li>Monto, descripción, fecha, moneda y medio de pago de cada gasto registrado</li>
+        <li>Categorías, super-categorías, etiquetas, plantillas y presupuestos que creás para organizar tus gastos</li>
+        <li>Tus ingresos, tu ahorro inicial y tus metas de ahorro</li>
+        <li>
+          Medios de pago: el nombre que les des y, si se crearon a partir de un correo de tu banco,
+          el banco y los últimos 4 dígitos de la tarjeta
+        </li>
+      </ul>
+
+      <p><strong>Consumos detectados en tus correos (opcional)</strong></p>
+      <ul>
+        <li>
+          Si activás la sincronización del correo, los consumos que encontramos en los correos de tu banco
+          quedan pendientes hasta que los guardás o los descartás. Lo explicamos en detalle en la
+          <a href="#correos">sección 3</a>.
+        </li>
       </ul>
 
       <p><strong>Preferencias</strong></p>
@@ -156,12 +169,26 @@
         <li>Moneda local seleccionada para conversión de importes</li>
       </ul>
 
+      <p><strong>Notificaciones</strong></p>
+      <ul>
+        <li>El identificador de notificaciones de tu teléfono, para avisarte de cada consumo detectado</li>
+      </ul>
+
       <p><strong>Fotos de comprobantes (opcional)</strong></p>
       <ul>
         <li>
-          Si usás la función de importar desde foto, la imagen es enviada a nuestro servidor
-          para extraer los datos del gasto mediante OCR. La imagen <strong>no se almacena</strong>
-          de forma permanente; se procesa y se descarta.
+          Si usás la función de importar desde foto, la imagen se envía a nuestro servidor y a OpenAI
+          para extraer los datos del gasto. La imagen <strong>no se almacena</strong> de forma permanente;
+          se procesa y se descarta.
+        </li>
+      </ul>
+
+      <p><strong>Analista IA y «¿Puedo gastar?» (opcional)</strong></p>
+      <ul>
+        <li>
+          Las preguntas que hacés y sus respuestas. Para responderte enviamos a OpenAI tu pregunta junto con
+          los datos de tus gastos, ingresos y metas que hacen falta. La conversación se guarda en tu teléfono;
+          en nuestro servidor, la respuesta se guarda como máximo una hora.
         </li>
       </ul>
 
@@ -180,19 +207,88 @@
       </ul>
     </section>
 
+    <section id="correos">
+      <h2>3. Correos de tu banco (opcional)</h2>
+      <p>
+        Cerdito puede registrar automáticamente los consumos que tu banco te avisa por correo. Es opcional:
+        lo activás en la app, en <strong>Sincronizar correo</strong>, de una de estas formas.
+      </p>
+
+      <p><strong>Outlook o Hotmail: conectando tu cuenta</strong></p>
+      <ul>
+        <li>
+          Al conectarla, Microsoft te pide que autorices a Cerdito a leer tu correo. Ese permiso queda
+          guardado cifrado en nuestro servidor.
+        </li>
+        <li>
+          Cuando te llega un correo nuevo, miramos solo quién lo envía para saber si es de tu banco.
+          <strong>Solo abrimos los correos de los bancos que reconocemos</strong>; el resto no lo abrimos
+          ni lo guardamos.
+        </li>
+      </ul>
+
+      <p><strong>Gmail u otro correo: reenviándolos</strong></p>
+      <ul>
+        <li>
+          Creás en tu correo un filtro que reenvía los correos de tu banco a tu dirección de Cerdito. No
+          tenemos acceso a tu cuenta: solo recibimos lo que reenviás.
+        </li>
+        <li>
+          Los correos reenviados pasan por Cloudflare, que nos los entrega. Si Gmail nos envía el correo
+          para confirmar el reenvío, guardamos su enlace para mostrártelo en la app.
+        </li>
+      </ul>
+
+      <p>
+        Si conectaste tu cuenta de Gmail directamente con una versión anterior de la app, esa conexión
+        funciona igual que la de Outlook, con un permiso de solo lectura de Google, hasta que la quites.
+        El uso que hace Cerdito de la información recibida de las API de Google cumple la
+        <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Política
+        de Datos de Usuario de los Servicios de API de Google</a>, incluidos sus requisitos de Uso Limitado.
+      </p>
+
+      <p><strong>En todos los casos</strong></p>
+      <ul>
+        <li>
+          De cada correo del banco guardamos solo el consumo: comercio, monto, moneda, fecha, el banco y el
+          asunto del correo, la tarjeta o billetera usada (nombre y últimos 4 dígitos) y un identificador del
+          correo para no registrarlo dos veces. <strong>No guardamos el contenido completo del correo.</strong>
+        </li>
+        <li>
+          Si el formato de un correo de tu banco cambió y no lo reconocemos, enviamos ese correo a OpenAI
+          para extraer el consumo.
+        </li>
+        <li>
+          Usamos los correos de tu banco solo para registrar tus consumos y avisarte de cada uno. No los
+          usamos para publicidad, no los vendemos ni los usamos para entrenar modelos de IA, y nadie de
+          nuestro equipo los lee, salvo que nos des permiso para resolver un problema o que lo exija la ley.
+        </li>
+        <li>
+          Podés dejar de sincronizar cuando quieras: en <strong>Sincronizar correo</strong> quitás la
+          conexión (borramos el permiso al instante) o borrás el filtro de reenvío en tu correo. También
+          podés quitarle el acceso a Cerdito desde tu cuenta de
+          <a href="https://account.microsoft.com/privacy/app-access" target="_blank" rel="noopener">Microsoft</a>
+          o de <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener">Google</a>.
+        </li>
+      </ul>
+    </section>
+
     <section>
-      <h2>3. Cómo usamos los datos</h2>
+      <h2>4. Cómo usamos los datos</h2>
       <ul>
         <li>Autenticar tu cuenta y mantener tu sesión activa</li>
-        <li>Almacenar y mostrarte tus gastos registrados</li>
-        <li>Procesar imágenes de comprobantes para pre-completar gastos (OCR)</li>
+        <li>Almacenar y mostrarte tus gastos, ingresos y metas</li>
+        <li>Registrar los consumos que tu banco te avisa por correo, si activaste la sincronización del correo</li>
+        <li>Avisarte con notificaciones de los consumos detectados y recordarte registrar tus gastos</li>
+        <li>Extraer los datos de un gasto desde la foto de un comprobante</li>
+        <li>Responder tus preguntas al Analista IA y a «¿Puedo gastar?»</li>
         <li>Aplicar tu moneda local en la conversión de importes</li>
       </ul>
       <p>No usamos tus datos para publicidad, análisis de comportamiento ni ningún fin distinto al funcionamiento de la app.</p>
     </section>
 
     <section>
-      <h2>4. Permisos del dispositivo</h2>
+      <h2>5. Permisos del dispositivo</h2>
 
       <p>La app puede solicitar los siguientes permisos, únicamente cuando los necesitás:</p>
 
@@ -202,31 +298,47 @@
       <div class="highlight-box">
         <p><span class="badge">Galería / Fotos</span> Para seleccionar una imagen existente de un comprobante. Solo se activa si elegís esa opción.</p>
       </div>
+      <div class="highlight-box">
+        <p><span class="badge">Notificaciones</span> Para avisarte de cada consumo detectado en tus correos y para el recordatorio diario, que podés apagar desde el menú de la app.</p>
+      </div>
 
-      <p>Podés revocar estos permisos en cualquier momento desde la configuración de tu dispositivo. Hacerlo solo desactiva la función de importar desde foto; el resto de la app sigue funcionando.</p>
+      <p>Podés revocar estos permisos en cualquier momento desde la configuración de tu dispositivo. Hacerlo solo desactiva la función que los usa; el resto de la app sigue funcionando.</p>
     </section>
 
     <section>
-      <h2>5. Dónde almacenamos los datos</h2>
+      <h2>6. Dónde almacenamos los datos</h2>
       <p>
-        Todos los datos de gastos, categorías y preferencias se almacenan en servidores seguros en la nube.
-        La autenticación es gestionada por <strong>Supabase</strong> (proveedor de infraestructura de identidad).
-        Podés consultar la política de privacidad de Supabase en
+        Tus datos (gastos, ingresos, metas, consumos detectados y preferencias) se almacenan en servidores
+        seguros en la nube. La autenticación es gestionada por <strong>Supabase</strong> (proveedor de
+        infraestructura de identidad). Podés consultar la política de privacidad de Supabase en
         <a href="https://supabase.com/privacy" target="_blank" rel="noopener">supabase.com/privacy</a>.
       </p>
       <p>
-        En tu dispositivo solo guardamos el token de sesión (JWT) necesario para mantenerte autenticado.
-        No almacenamos localmente ningún dato sensible adicional.
+        En tu teléfono guardamos tu sesión y una copia de algunos datos para que la app abra más rápido,
+        como tus categorías, tus plantillas y la conversación con el Analista IA.
       </p>
     </section>
 
     <section>
-      <h2>6. Terceros</h2>
-      <p>La app utiliza exclusivamente los siguientes servicios externos:</p>
+      <h2>7. Terceros</h2>
+      <p>La app usa los siguientes servicios externos, cada uno solo para lo indicado:</p>
       <ul>
         <li><strong>Supabase</strong> — gestión de autenticación y sesiones</li>
         <li><strong>RevenueCat</strong> — gestión y validación de suscripciones premium</li>
         <li><strong>App Store / Google Play</strong> — procesamiento de los pagos de la suscripción</li>
+        <li>
+          <strong>OpenAI</strong> — las funciones con IA: extraer un gasto desde una foto, el Analista IA y
+          «¿Puedo gastar?», el ícono y color automático de una categoría y leer un correo de tu banco cuyo
+          formato no reconocemos. Según sus condiciones para empresas, OpenAI no usa estos datos para
+          entrenar sus modelos.
+        </li>
+        <li><strong>Microsoft</strong> — si conectás tu Outlook, nos da acceso a tu correo con el permiso que vos autorizás</li>
+        <li><strong>Google</strong> — si conectaste tu Gmail con una versión anterior, nos da acceso de solo lectura a tu correo</li>
+        <li><strong>Cloudflare</strong> — recibe los correos que reenviás a tu dirección de Cerdito y nos los entrega</li>
+        <li>
+          <strong>Expo, Apple y Google</strong> — entregan las notificaciones a tu teléfono, así que reciben
+          su texto (por ejemplo, el comercio y el monto de un consumo)
+        </li>
       </ul>
       <p>
         No compartimos tus datos con plataformas de publicidad, redes de análisis ni ningún otro
@@ -235,7 +347,7 @@
     </section>
 
     <section>
-      <h2>7. Sin publicidad ni rastreo</h2>
+      <h2>8. Sin publicidad ni rastreo</h2>
       <div class="highlight-box">
         <p>
           Cerdito <strong>no incluye</strong> SDK de publicidad, analytics de comportamiento
@@ -246,30 +358,33 @@
     </section>
 
     <section>
-      <h2>8. Seguridad</h2>
+      <h2>9. Seguridad</h2>
       <ul>
         <li>Toda comunicación entre la app y los servidores viaja cifrada mediante HTTPS</li>
         <li>Las contraseñas se almacenan con hash seguro (gestionado por Supabase)</li>
         <li>Los tokens de sesión expiran y se renuevan automáticamente</li>
+        <li>Los permisos de acceso a tu correo se guardan cifrados y se borran al desconectarlo o al eliminar tu cuenta</li>
       </ul>
     </section>
 
     <section>
-      <h2>9. Tus derechos</h2>
+      <h2>10. Tus derechos</h2>
       <p>Podés en cualquier momento:</p>
       <ul>
         <li>Acceder a todos tus datos desde la propia app</li>
-        <li>Editar o eliminar cualquier gasto, categoría o etiqueta</li>
+        <li>Editar o eliminar cualquier gasto, ingreso, categoría o etiqueta, y descartar los consumos detectados</li>
+        <li>Desconectar tu correo desde la app, en <strong>Sincronizar correo</strong></li>
         <li>
           Eliminar tu cuenta y todos tus datos de forma permanente desde la app
-          (menú → <strong>Eliminar cuenta</strong>). También podés solicitarlo por correo o
-          siguiendo las instrucciones de <a href="eliminar-cuenta.html">esta página</a>.
+          (menú → <strong>Eliminar cuenta</strong>), incluidos los consumos detectados y el acceso a tu
+          correo. También podés solicitarlo por correo o siguiendo las instrucciones de
+          <a href="eliminar-cuenta.html">esta página</a>.
         </li>
       </ul>
     </section>
 
     <section>
-      <h2>10. Menores de edad</h2>
+      <h2>11. Menores de edad</h2>
       <p>
         La app no está dirigida a menores de 13 años. No recopilamos conscientemente
         datos de menores. Si creés que un menor registró una cuenta, contactanos para eliminarla.
@@ -277,7 +392,7 @@
     </section>
 
     <section>
-      <h2>11. Cambios a esta política</h2>
+      <h2>12. Cambios a esta política</h2>
       <p>
         Si realizamos cambios significativos, actualizaremos la fecha indicada al inicio de esta página.
         Te recomendamos revisarla periódicamente.
@@ -285,7 +400,7 @@
     </section>
 
     <section>
-      <h2>12. Contacto</h2>
+      <h2>13. Contacto</h2>
       <p>
         Para cualquier consulta sobre privacidad o para solicitar la eliminación de tus datos,
         escribinos a: <a href="mailto:mmvapps09@gmail.com">mmvapps09@gmail.com</a>

@@ -1,0 +1,6 @@
+using CobraBotPro.Application.OutlookServices.GetOutlookConnectionStatus.Models;
+using MediatR;
+
+namespace CobraBotPro.Application.OutlookServices.GetOutlookConnectionStatus.RequestAndHandler;
+
+public class GetOutlookConnectionStatusRequest : IRequest<OutlookConnectionStatusResponse>;
