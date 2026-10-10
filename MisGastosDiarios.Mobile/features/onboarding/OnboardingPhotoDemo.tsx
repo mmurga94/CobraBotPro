@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
+import { useAiConsent } from '@/features/aiConsent/useAiConsent'
 import { ExpenseCategory } from '@/features/expenses/api/expenseCategoriesApi'
 import { expensesApi } from '@/features/expenses/api/expensesApi'
 import { EditableExpenseRow } from '@/features/expenses/types'
@@ -65,6 +66,7 @@ export function OnboardingPhotoDemo({ currency, onComplete, onSkip, guided = fal
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [showCreateCat, setShowCreateCat] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const aiConsent = useAiConsent()
   const catScrollRef = useRef<ScrollView | null>(null)
   const nextLocalId = useRef(guided ? -(GUIDED_CATEGORIES.length + 1) : -1)
 
@@ -92,7 +94,15 @@ export function OnboardingPhotoDemo({ currency, onComplete, onSkip, guided = fal
     }, 1400)
   }
 
+  // La foto la lee la IA: se pide el permiso antes de sacarla (sin cuenta todavía, queda en el teléfono).
+  async function canUseAi(): Promise<boolean> {
+    const allowed = await aiConsent.ensure()
+    setError(allowed ? null : 'Sin tu permiso no podemos leer la foto. Puedes saltar este paso.')
+    return allowed
+  }
+
   async function pickFromCamera() {
+    if (!(await canUseAi())) return
     const { status } = await ImagePicker.requestCameraPermissionsAsync()
     if (status !== 'granted') {
       Alert.alert('Permiso requerido', 'Se necesita acceso a la cámara.')
@@ -103,6 +113,7 @@ export function OnboardingPhotoDemo({ currency, onComplete, onSkip, guided = fal
   }
 
   async function pickFromGallery() {
+    if (!(await canUseAi())) return
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       quality: 0.8,
@@ -252,6 +263,8 @@ export function OnboardingPhotoDemo({ currency, onComplete, onSkip, guided = fal
         <TouchableOpacity style={styles.skipBtn} onPress={onSkip} disabled={isAnalyzing}>
           <Text style={styles.skipText}>Saltar por ahora</Text>
         </TouchableOpacity>
+
+        {aiConsent.sheet}
       </View>
     )
   }

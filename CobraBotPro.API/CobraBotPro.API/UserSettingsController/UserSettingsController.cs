@@ -1,5 +1,6 @@
 using CobraBotPro.Application.UserSettingsServices.GetUserSettings.Models;
 using CobraBotPro.Application.UserSettingsServices.GetUserSettings.RequestAndHandler;
+using CobraBotPro.Application.UserSettingsServices.SetAiConsent.RequestAndHandler;
 using CobraBotPro.Application.UserSettingsServices.UpdateUserSettings.RequestAndHandler;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -24,6 +25,15 @@ public class UserSettingsController(IMediator mediator) : ControllerBase
         await mediator.Send(new UpdateUserSettingsRequest { LocalCurrency = dto.LocalCurrency });
         return NoContent();
     }
+
+    [HttpPut("ai-consent")]
+    public async Task<IActionResult> SetAiConsent([FromBody] SetAiConsentDto dto)
+    {
+        await mediator.Send(new SetAiConsentRequest { Accepted = dto.Accepted });
+        return NoContent();
+    }
 }
 
 public record UpdateUserSettingsDto(string LocalCurrency);
+
+public record SetAiConsentDto(bool Accepted);

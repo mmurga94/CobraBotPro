@@ -10,7 +10,8 @@ App mobile de gestión de gastos personales. Es la versión mobile de CobraBotPr
 | Importar gastos desde foto (OCR via API) | ✅ |
 | Consumos automáticos desde los correos del banco (Outlook: conectando la cuenta; Gmail: reenviándolos a su dirección de Cerdito) | ✅ |
 | Push notifications de consumos detectados | ✅ |
-| Analista IA de gastos (chat: cómo mejorar, dónde recortar, metas de ahorro) | ✅ |
+| Analista IA de gastos (chat: cómo mejorar, dónde recortar, metas de ahorro; hasta 100 preguntas por mes) | ✅ |
+| Permiso para la IA: aviso antes de mandar datos a OpenAI por primera vez; se quita desde el menú | ✅ |
 | Analizar: resumen del período (contra el anterior al mismo día, proyección de cierre, insights), tendencias de 6/12 meses, hábitos (finde vs semana, día de la semana, calendario, cada cuánto —"interdiario"—, quincenas, lo que se repite, pagos fijos) y detalle por categoría. Los números los calcula el backend | ✅ |
 | "¿Puedo gastar?": consulta rápida, responde sí / con tope / no y hasta cuánto | ✅ |
 | Ahorro total (ahorro inicial + ingresos − gastos de cada mes) y metas de ahorro; el analista los ve | ✅ |
@@ -92,6 +93,7 @@ features/
   outlook/                  # Conexión OAuth con Outlook: api, useOutlookConnection (permiso con openAuthSessionAsync)
                             #   y OutlookCard (conectar, conectado, perdió el acceso)
   analyst/                  # Analista IA: api, useAnalystChat (conversación fuera de la pantalla y guardada en el teléfono), burbujas
+  aiConsent/                # Permiso para la IA: aiConsent (backend + pendiente local), useAiConsent (ensure + la hoja)
   analysis/                 # Tab Analizar: solo muestra lo que calcula el backend. useExpenseAnalysis (GET
                             #   /expense-analysis), useAnalysisRequest (comparación del Resumen y detalle de
                             #   categoría), types.ts (el JSON), vistas y gráficos; utils/ solo formatea
@@ -116,6 +118,7 @@ lib/
   supabase.ts               # Cliente Supabase
 constants/
   Colors.ts                 # Paleta de colores (light/dark)
+  legalLinks.ts             # URLs de la política de privacidad y los términos (landing)
 ```
 
 ## Navegación
@@ -197,6 +200,23 @@ plano (handler de `dailyReminder.ts`).
 **Arranque:** si el teléfono ya verificó al usuario como suscriptor, la app entra sin esperar a
 RevenueCat ni al backend y verifica por detrás (`SubscriptionContext`); si ya no está activo, el guard
 lo manda al paywall.
+
+## Permiso para la IA
+
+Apple exige avisar y pedir permiso antes de mandar datos personales a una IA de terceros (regla 5.1.2(i)).
+Antes de la primera pregunta al Analista IA o a "¿Puedo gastar?" y antes de leer una foto (importar o la demo
+del onboarding), `useAiConsent().ensure()` muestra una hoja con lo que va a OpenAI: "Aceptar" o "Ahora no".
+Sin permiso no se manda nada.
+
+- Cada pantalla pone su propia hoja (`sheet`), también dentro de los modales: en iOS un Modal que no es hijo del
+  que está abierto no siempre aparece encima.
+- Con cuenta, el permiso lo guarda el backend (`aiConsentAt` en `GET /usersettings`). El backend también lo usa:
+  sin permiso, un correo del banco que la plantilla no entiende no va al LLM y se ignora.
+- En el onboarding todavía no hay cuenta: queda en el teléfono y se sube al entrar (también si al aceptar no había
+  conexión).
+- Se quita desde el menú ("IA con tus datos"). Si se suma una función con IA, va en la hoja (`SHARED_DATA`) y en la
+  política de privacidad.
+- El ícono y color automático de una categoría no lo piden: solo mandan su nombre.
 
 ## Sincronizar correo
 
@@ -302,15 +322,18 @@ antepone `EXPO_PUBLIC_API_BASE_URL` (sin prefijo `/api`). Endpoints usados:
 - Plantillas: `GET/POST /expense-templates`, `DELETE /expense-templates/{id}`
 - Ingresos: `GET /incomes` (con `?startDate&endDate`), `POST /incomes`, `PUT /incomes/{id}`,
   `DELETE /incomes/{id}` (siempre en moneda local)
-- Analista IA: `POST /expense-analyst/chat` (se manda la conversación completa; `gpt-6.1-sol` por la
+- Analista IA: `POST /expense-analyst/chat` (se manda la conversación completa; el modelo por la
   Responses API consulta gastos, hábitos, presupuestos, ingresos, ahorro, metas y medios de pago con herramientas y elige el período,
-  hasta 24 meses). Cada pregunta lleva un `requestId`: el backend la analiza fuera del request
+  hasta 24 meses). Cupo por mes (`AnalystQuota`): las primeras 10 preguntas van con `gpt-6.1-sol` y las siguientes
+  con `gpt-6-luna`, unas 20 veces más barato, hasta 100. La respuesta trae `remaining` (la app avisa desde 10) y al
+  llegar al máximo es `done` con el aviso en `answer`, para que las versiones viejas no se queden esperando.
+  Cada pregunta lleva un `requestId`: el backend la analiza fuera del request
   (`ExpenseAnalystJobs`) y guarda la respuesta 1 hora; cada llamada espera hasta ~25 s y si no terminó
   responde `pending`, y la app vuelve a preguntar con el mismo id. Así, si el usuario sale de la app y
   Android corta la conexión, al volver la respuesta está ahí. La conversación y la pregunta pendiente se
   guardan en AsyncStorage.
 - "¿Puedo gastar?": `POST /expense-analyst/can-i-spend` con `{ question }` → `{ verdict: 'yes' | 'limited' |
-  'no', maxAmount, reason }`. Una sola llamada al modelo con razonamiento bajo y sin herramientas: el
+  'no', maxAmount, reason }`. Una sola llamada a `gpt-6-luna` (no cuenta en el cupo) sin herramientas: el
   backend le pasa en el prompt el mes en curso, los hábitos, presupuestos, ingresos y metas. Responde
   dentro del request (sin `requestId` ni `pending`).
 - Metas de ahorro: `GET/POST /savings-goals`, `PUT /savings-goals/{id}`, `DELETE /savings-goals/{id}`
@@ -330,7 +353,7 @@ antepone `EXPO_PUBLIC_API_BASE_URL` (sin prefijo `/api`). Endpoints usados:
     proyección (mes en curso) o el promedio mensual (mes cerrado).
   - `GET /expense-analysis/category?key=cat:<id>|super:<id>|none`: el detalle de una categoría (404 si ya no
     existe).
-- Settings: `GET /usersettings`
+- Settings: `GET /usersettings` (con `aiConsentAt`), `PUT /usersettings/ai-consent` con `{ accepted }`
 - Reenvío de correos: `GET /email-forwarding` (crea la dirección la primera vez), `POST /email-forwarding/regenerate`,
   `POST /email-forwarding/confirmation-opened`
 - Outlook: `GET /outlook/status`, `POST /outlook/connect/start` (devuelve `consentUrl`), `DELETE /outlook/connect`,

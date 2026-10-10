@@ -20,7 +20,16 @@ public class UserSettings : IHasUserId
 
     public DateTime? SavingsStartDate { get; private set; }
 
+    /// <summary>
+    /// Cuándo aceptó que sus datos vayan a la IA (OpenAI): el Analista IA, "¿Puedo gastar?", las fotos que
+    /// importa y los correos del banco que las plantillas no reconocen. Null si no aceptó o lo quitó.
+    /// </summary>
+    public DateTime? AiConsentAt { get; private set; }
+
     public static UserSettings CreateDefault() => new();
+
+    /// <summary>Aceptar de nuevo conserva la fecha de la primera vez.</summary>
+    public void SetAiConsent(bool accepted, DateTime now) => AiConsentAt = accepted ? AiConsentAt ?? now : null;
 
     public void UpdateLocalCurrency(Currency currency) => LocalCurrency = currency;
 

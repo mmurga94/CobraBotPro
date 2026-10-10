@@ -13,6 +13,7 @@ import { useFlushOnboardingData } from '@/features/onboarding/useFlushOnboarding
 import { syncDailyReminder } from '@/features/notifications/dailyReminder';
 import { usePushNotifications } from '@/features/notifications/usePushNotifications';
 import { requestQuickAdd } from '@/features/expenses/quickAddLauncher';
+import { hasAiConsent } from '@/features/aiConsent/aiConsent';
 import { initRevenueCat } from '@/lib/revenuecatClient';
 
 initRevenueCat();
@@ -102,11 +103,13 @@ function RootLayoutNav({ fontsLoaded }: { fontsLoaded: boolean }) {
 
   // Recordatorio diario de gastos: una vez que el usuario está dentro y pagado, pedimos permiso
   // (si hace falta) y agendamos la notificación local de las 22:00. Guard para correrlo una sola vez.
+  // También se sube el permiso de la IA que dio en el onboarding, antes de tener cuenta.
   const reminderSyncedRef = useRef(false);
   useEffect(() => {
     if (session && isActive && firstSyncDone && !reminderSyncedRef.current) {
       reminderSyncedRef.current = true;
       syncDailyReminder();
+      void hasAiConsent();
     }
   }, [session, isActive, firstSyncDone]);
 

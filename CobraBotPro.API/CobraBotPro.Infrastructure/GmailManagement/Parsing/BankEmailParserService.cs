@@ -19,6 +19,7 @@ internal class BankEmailParserService(
         string body,
         string localCurrency,
         DateTime receivedAt,
+        bool allowAi,
         CancellationToken cancellationToken = default)
     {
         // Los bancos muestran la hora de Lima; el correo trae UTC. Sin convertir, un movimiento
@@ -47,6 +48,12 @@ internal class BankEmailParserService(
 
         // La plantilla reconoció el remitente pero no el contenido: el banco probablemente cambió
         // el formato. El LLM cubre el hueco y este log avisa que hay que actualizar la plantilla.
+        if (!allowAi)
+        {
+            logger.LogWarning("La plantilla de {Bank} no pudo parsear el correo y el usuario no aceptó la IA: se ignora.", template.Bank);
+            return null;
+        }
+
         logger.LogWarning("La plantilla de {Bank} no pudo parsear el correo; se usará el LLM.", template.Bank);
 
         var fromLlm = await llmParser.ParseAsync(from, subject, body, localCurrency, localReceivedAt, cancellationToken);

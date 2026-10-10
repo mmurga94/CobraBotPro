@@ -20,11 +20,14 @@ public class ExpenseAnalystJobsTests
     private sealed class FakeAnalyst : IExpenseAnalystService
     {
         public int Calls;
+        public AnalystDepth? Depth;
         public Func<Task<string>> Answer = () => Task.FromResult("Vas bien.");
 
-        public Task<string> AnswerAsync(string context, IReadOnlyList<AnalystMessage> messages, CancellationToken cancellationToken)
+        public Task<string> AnswerAsync(
+            string context, IReadOnlyList<AnalystMessage> messages, AnalystDepth depth, CancellationToken cancellationToken)
         {
             Interlocked.Increment(ref Calls);
+            Depth = depth;
             return Answer();
         }
 
@@ -32,8 +35,16 @@ public class ExpenseAnalystJobsTests
             => throw new NotSupportedException();
     }
 
-    private static ExpenseAnalystJobs CreateJobs(FakeAnalyst analyst, TimeSpan maxWait)
+    /// <param name="questionsThisMonth">Las que el usuario ya hizo en el mes.</param>
+    private static ExpenseAnalystJobs CreateJobs(FakeAnalyst analyst, TimeSpan maxWait, int questionsThisMonth = 0)
     {
+        var usage = new Mock<IUserUsageRepository>();
+        usage.Setup(r => r.GetOrCreateByUserIdAsync()).ReturnsAsync(new UserUsage
+        {
+            MonthlyAnalystQuestionCount = questionsThisMonth,
+            LastResetDate = DateTime.UtcNow,
+        });
+
         var categories = new Mock<IExpenseCategoryRepository>();
         categories.Setup(r => r.GetByUserAsync()).ReturnsAsync(Array.Empty<ExpenseCategory>());
         var currentUser = new Mock<ICurrentUserService>();
@@ -51,6 +62,9 @@ public class ExpenseAnalystJobsTests
         services.AddScoped<SavingsBalanceService>();
         services.AddSingleton(Mock.Of<IUserSettingsRepository>());
         services.AddScoped<ExpenseAnalystData>();
+        services.AddSingleton(usage.Object);
+        services.AddSingleton(Mock.Of<IUnitOfWork>());
+        services.AddScoped<AnalystQuota>();
 
         return new ExpenseAnalystJobs(
             services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
@@ -68,7 +82,7 @@ public class ExpenseAnalystJobsTests
 
         var result = await jobs.GetOrStartAsync(UserId, "q1", Question, CancellationToken.None);
 
-        result.Should().Be(new AnalystJobResult(AnalystJobStatus.Done, "Vas bien."));
+        result.Should().Be(new AnalystJobResult(AnalystJobStatus.Done, "Vas bien.", Remaining: 99));
     }
 
     [Fact]
@@ -88,8 +102,8 @@ public class ExpenseAnalystJobsTests
         answer.SetResult("Comes fuera 1 de cada 2 días.");
         var onReturn = await jobs.GetOrStartAsync(UserId, "q1", Question, CancellationToken.None);
 
-        onReturn.Should().Be(new AnalystJobResult(AnalystJobStatus.Done, "Comes fuera 1 de cada 2 días."));
-        analyst.Calls.Should().Be(1, "la misma pregunta no se vuelve a analizar");
+        onReturn.Should().Be(new AnalystJobResult(AnalystJobStatus.Done, "Comes fuera 1 de cada 2 días.", Remaining: 99));
+        analyst.Calls.Should().Be(1, "la misma pregunta no se vuelve a analizar ni a contar");
     }
 
     [Fact]
@@ -116,7 +130,34 @@ public class ExpenseAnalystJobsTests
         analyst.Answer = () => Task.FromResult("Ahora sí.");
         var retried = await jobs.GetOrStartAsync(UserId, "q1", Question, CancellationToken.None);
 
-        retried.Should().Be(new AnalystJobResult(AnalystJobStatus.Done, "Ahora sí."));
+        retried.Status.Should().Be(AnalystJobStatus.Done);
+        retried.Answer.Should().Be("Ahora sí.");
         analyst.Calls.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task ShouldUseTheLightModelAfterTheDeepQuestionsOfTheMonth()
+    {
+        var analyst = new FakeAnalyst();
+        var jobs = CreateJobs(analyst, TimeSpan.FromSeconds(5), questionsThisMonth: AnalystQuota.DeepQuestionsPerMonth);
+
+        await jobs.GetOrStartAsync(UserId, "q1", Question, CancellationToken.None);
+
+        analyst.Depth.Should().Be(AnalystDepth.Light);
+    }
+
+    [Fact]
+    public async Task ShouldAnswerWithTheLimitWithoutAskingTheModel()
+    {
+        var analyst = new FakeAnalyst();
+        var jobs = CreateJobs(analyst, TimeSpan.FromSeconds(5), questionsThisMonth: AnalystQuota.MonthlyQuestions);
+
+        var result = await jobs.GetOrStartAsync(UserId, "q1", Question, CancellationToken.None);
+
+        // "done" y no un estado nuevo: las versiones de la app que no lo conocen seguirían preguntando para siempre.
+        result.Status.Should().Be(AnalystJobStatus.Done);
+        result.Answer.Should().StartWith($"Ya hiciste las {AnalystQuota.MonthlyQuestions} preguntas de este mes.");
+        result.Remaining.Should().Be(0);
+        analyst.Calls.Should().Be(0);
     }
 }

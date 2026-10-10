@@ -10,6 +10,9 @@ public class UserUsage : IHasUserId
 
     public int MonthlyVoiceMessageCount { get; set; }
 
+    /// <summary>Preguntas al Analista IA en el mes (la app mobile).</summary>
+    public int MonthlyAnalystQuestionCount { get; set; }
+
     public DateTime LastResetDate { get; set; }
 
     public DateTime CreatedAt { get; set; }
@@ -28,6 +31,7 @@ public class UserUsage : IHasUserId
     public void ResetForNewMonth()
     {
         MonthlyVoiceMessageCount = 0;
+        MonthlyAnalystQuestionCount = 0;
         LastResetDate = DateTime.UtcNow;
         UpdatedAt = DateTime.UtcNow;
     }
@@ -35,6 +39,12 @@ public class UserUsage : IHasUserId
     public void IncrementVoiceMessageCount()
     {
         MonthlyVoiceMessageCount++;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    public void IncrementAnalystQuestionCount()
+    {
+        MonthlyAnalystQuestionCount++;
         UpdatedAt = DateTime.UtcNow;
     }
 }

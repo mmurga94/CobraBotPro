@@ -30,7 +30,7 @@ public class IngestOutlookMessageHandlerTests
 
         parser.Setup(p => p.IsKnownSender(It.IsAny<string>()))
             .Returns((string from) => from.Contains("notificacionesbcp.com.pe"));
-        parser.Setup(p => p.ParseAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+        parser.Setup(p => p.ParseAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ParsedBankTransaction(true, "IKF 000 CIUDAD 00", 6.50m, new DateTime(2026, 8, 15), "PEN", "BCP"));
 
         pendingRepository.Setup(r => r.GetExistingExternalIdsAsync(It.IsAny<IEnumerable<string>>())).ReturnsAsync([]);

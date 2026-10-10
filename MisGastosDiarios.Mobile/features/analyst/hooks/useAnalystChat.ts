@@ -24,9 +24,11 @@ type ChatState = {
   messages: AnalystMessage[]
   isThinking: boolean
   error: string | null
+  /** Preguntas que le quedan en el mes, según la última respuesta. */
+  remaining: number | null
 }
 
-let state: ChatState = { messages: [], isThinking: false, error: null }
+let state: ChatState = { messages: [], isThinking: false, error: null, remaining: null }
 // La pregunta que espera respuesta. Se guarda en el teléfono para retomarla aunque la app se cierre.
 let pendingQuestion: PendingQuestion | null = null
 // Cada espera nueva reemplaza a la anterior (p. ej. una que quedó colgada al volver de segundo plano).
@@ -77,6 +79,7 @@ async function waitForAnswer() {
         update({
           messages: [...question.history, { role: 'assistant', content: (reply.answer ?? '').trim() }],
           isThinking: false,
+          remaining: reply.remaining ?? null,
         })
         return
       }
@@ -122,7 +125,7 @@ function hydrateFromStorage() {
 
 onClearPersistedCaches(() => {
   pendingQuestion = null
-  state = { messages: [], isThinking: false, error: null }
+  state = { messages: [], isThinking: false, error: null, remaining: null }
   AsyncStorage.removeItem(STORAGE_KEY).catch(() => {})
 })
 

@@ -23,7 +23,7 @@ public class IngestForwardedEmailHandlerTests
     {
         parser.Setup(p => p.IsKnownSender(It.IsAny<string>()))
             .Returns((string from) => from.Contains("notificacionesbcp.com.pe"));
-        parser.Setup(p => p.ParseAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+        parser.Setup(p => p.ParseAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ParsedBankTransaction(true, "IKF 000 CIUDAD 00", 6.50m, new DateTime(2026, 8, 15), "PEN", "BCP"));
 
         pendingRepository.Setup(r => r.GetExistingExternalIdsAsync(It.IsAny<IEnumerable<string>>())).ReturnsAsync([]);
@@ -48,7 +48,7 @@ public class IngestForwardedEmailHandlerTests
         address.ConfirmationRequestedBy.Should().Be("yo@gmail.com");
         address.AwaitsConfirmation.Should().BeTrue();
 
-        parser.Verify(p => p.ParseAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Never);
+        parser.Verify(p => p.ParseAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
         push.Verify(p => p.SendToCurrentUserAsync(
             "Confirma el reenvío de Gmail", It.Is<string>(b => b.Contains("yo@gmail.com")), It.IsAny<object?>(), It.IsAny<int?>(),
             It.IsAny<string?>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Once);
@@ -62,7 +62,7 @@ public class IngestForwardedEmailHandlerTests
         created.Should().Be(1);
         createdPending.Single().ExternalId.Should().Be("<abc@bcp>");
         address.LastEmailReceivedAt.Should().NotBeNull();
-        parser.Verify(p => p.ParseAsync(BcpSender, "Realizaste un consumo", "S/ 6.50", "PEN", It.IsAny<DateTime>(), It.IsAny<CancellationToken>()));
+        parser.Verify(p => p.ParseAsync(BcpSender, "Realizaste un consumo", "S/ 6.50", "PEN", It.IsAny<DateTime>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()));
         push.Verify(p => p.SendToCurrentUserAsync(
             "Nuevo consumo", It.IsAny<string>(), It.IsAny<object?>(), It.IsAny<int?>(),
             It.IsAny<string?>(), true, It.IsAny<CancellationToken>()), Times.Once);
@@ -78,7 +78,7 @@ public class IngestForwardedEmailHandlerTests
             $"---------- Forwarded message ---------\nFrom: {BcpSender}\nSubject: Realizaste un consumo con tu Tarjeta\nTo: <yo@gmail.com>\nS/ 6.50",
             DateTime.UtcNow));
 
-        parser.Verify(p => p.ParseAsync(BcpSender, "Realizaste un consumo con tu Tarjeta", "S/ 6.50", "PEN", It.IsAny<DateTime>(), It.IsAny<CancellationToken>()));
+        parser.Verify(p => p.ParseAsync(BcpSender, "Realizaste un consumo con tu Tarjeta", "S/ 6.50", "PEN", It.IsAny<DateTime>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()));
         createdPending.Single().ExternalId.Should().Be("<fwd@mail.gmail.com>");
     }
 
