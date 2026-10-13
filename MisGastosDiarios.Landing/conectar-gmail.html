@@ -81,54 +81,6 @@
 
     .lead { color: #d1d5db; font-size: 1.05rem; margin-bottom: 1.5rem; }
 
-    .have {
-      background: rgba(22, 163, 74, 0.10);
-      border: 1px solid rgba(22, 163, 74, 0.35);
-      border-radius: 12px;
-      padding: 0.85rem 1rem;
-      margin-bottom: 1.75rem;
-      font-size: 0.95rem;
-    }
-
-    .to-copy {
-      list-style: none;
-      counter-reset: copy;
-      margin: 0.75rem 0;
-    }
-
-    .to-copy li {
-      counter-increment: copy;
-      position: relative;
-      padding: 0.6rem 0.75rem 0.6rem 2.6rem;
-      margin-top: 0.5rem;
-      border-radius: 10px;
-      background: rgba(0, 0, 0, 0.25);
-    }
-
-    .to-copy li::before {
-      content: counter(copy);
-      position: absolute;
-      left: 0.75rem;
-      top: 0.65rem;
-      width: 1.4rem;
-      height: 1.4rem;
-      border-radius: 50%;
-      background: var(--green);
-      color: #fff;
-      font-size: 0.8rem;
-      font-weight: 700;
-      line-height: 1.4rem;
-      text-align: center;
-    }
-
-    code {
-      padding: 0.05rem 0.35rem;
-      border-radius: 5px;
-      background: rgba(255, 255, 255, 0.08);
-      font-size: 0.85em;
-      word-break: break-word;
-    }
-
     .step-intro { margin-bottom: 1.25rem; color: #d1d5db; }
 
     /* Los correos de los bancos, para copiar */
@@ -150,6 +102,7 @@
       color: #f9fafb;
       font-size: 0.85rem;
       line-height: 1.5;
+      word-break: break-word;
     }
 
     .copy-btn {
@@ -345,28 +298,6 @@
       Hazlo en la computadora; solo el paso 2 es en el celular. Toma unos 3 minutos.
     </p>
 
-    <div class="have">
-      <p>
-        ✉️ <strong>Antes de empezar</strong>, ten a mano el correo <strong>«Cerdito: cómo conectar tu Gmail»</strong>
-        que te enviaste desde la app. En los pasos vas a copiar y pegar en Gmail estas <strong>2 cosas</strong>:
-      </p>
-      <ol class="to-copy">
-        <li>
-          <strong>Tu dirección de Cerdito</strong>: una dirección de correo que Cerdito creó solo para ti.
-          Está en ese correo, debajo de «TU DIRECCIÓN DE CERDITO». La pegas en el <a href="#paso-1">paso 1</a>.
-        </li>
-        <li>
-          <strong>Los correos de los bancos</strong>: desde estos correos los bancos te avisan de cada consumo. Son
-          los mismos para todos, así que están aquí en la guía, en el <a href="#paso-3">paso 3</a>, con su botón
-          «Copiar».
-        </li>
-      </ol>
-      <p class="hint">
-        ¿No tienes el correo? Tu dirección también está en la app, en <strong>Sincronizar correo → Gmail</strong>,
-        con su botón «Copiar».
-      </p>
-    </div>
-
     <ol class="overview">
       <li><a href="#paso-1"><span class="num">1</span>Agrega tu dirección<span class="where">💻 Computadora</span></a></li>
       <li><a href="#paso-2"><span class="num">2</span>Confirma el reenvío<span class="where">📱 Celular</span></a></li>
@@ -402,7 +333,10 @@
         <li data-step="1">
           <p><strong>Pega tu dirección de Cerdito</strong> y haz clic en <strong>«Siguiente»</strong>.</p>
           <p class="paste">
-            📋 Cópiala del correo que te enviaste: está debajo de «TU DIRECCIÓN DE CERDITO».
+            📋 Tu dirección de Cerdito es una dirección de correo que Cerdito creó solo para ti. Cópiala del correo
+            «Cerdito: cómo conectar tu Gmail» que te enviaste desde la app: está debajo de «TU DIRECCIÓN DE CERDITO».
+            ¿No tienes ese correo? También está en la app, en <strong>Sincronizar correo → Gmail</strong>, con su
+            botón «Copiar».
           </p>
           <img class="shot" src="assets/gmail/gmail-add-forwarding-dialog.png" width="572" height="256" alt="La ventana para pegar la dirección de reenvío" loading="lazy" />
         </li>
