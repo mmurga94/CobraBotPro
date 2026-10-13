@@ -8,6 +8,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native'
 import {
@@ -43,6 +44,8 @@ function toggle<T>(list: T[], id: T): T[] {
 
 export default function OnboardingScreen() {
   const router = useRouter()
+  // Teléfonos bajos: la bienvenida achica la mascota y el título para que entre sin cortarse.
+  const compact = useWindowDimensions().height < 700
   const [step, setStep] = useState<Step>('welcome')
   const [goals, setGoals] = useState<OnboardingGoal[]>([])
   const [today, setToday] = useState<string[]>([])
@@ -196,7 +199,8 @@ export default function OnboardingScreen() {
   if (step === 'currency') {
     return (
       <Screen>
-        <View style={styles.body}>
+        {/* flex: la lista se achica al alto que queda y hace scroll; sin esto empuja el botón fuera de la pantalla. */}
+        <View style={[styles.body, styles.flex]}>
           {progress}
           <Text style={styles.title}>¿En qué moneda manejas tu plata?</Text>
           <Text style={styles.subtitle}>La usaremos para mostrar tus gastos. Puedes cambiarla después.</Text>
@@ -228,8 +232,14 @@ export default function OnboardingScreen() {
   return (
     <Screen edges={['bottom']}>
       <LinearGradient colors={['#052e16', '#111827']} style={styles.hero}>
-        <Image source={require('../assets/images/mascot.png')} style={styles.mascot} resizeMode="contain" />
-        <Text style={styles.heroTitle}>Anotar gastos es un fastidio. Cerdito lo hace por ti.</Text>
+        <Image
+          source={require('../assets/images/mascot.png')}
+          style={[styles.mascot, compact && styles.mascotCompact]}
+          resizeMode="contain"
+        />
+        <Text style={[styles.heroTitle, compact && styles.heroTitleCompact]}>
+          Anotar gastos es un fastidio. Cerdito lo hace por ti.
+        </Text>
         <Text style={styles.heroSubtitle}>Pagas con tu tarjeta y al toque te llega el aviso, con el gasto ya ordenado.</Text>
 
         <View style={styles.push}>
@@ -274,7 +284,9 @@ const styles = StyleSheet.create({
 
   hero: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
   mascot: { width: 165, height: 110, marginBottom: 14 },
+  mascotCompact: { width: 105, height: 70, marginBottom: 8 },
   heroTitle: { color: '#f9fafb', fontSize: 28, fontWeight: '800', textAlign: 'center', marginBottom: 10, letterSpacing: -0.5 },
+  heroTitleCompact: { fontSize: 24 },
   heroSubtitle: { color: '#86efac', fontSize: 16, textAlign: 'center', lineHeight: 23, marginBottom: 20 },
   push: {
     width: '100%',
