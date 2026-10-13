@@ -17,17 +17,26 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ExpenseCardFields, ExpenseCardValue, cardStyles, currencySymbol } from '@/features/expenses/components/ExpenseCardFields'
 import { toLocalIsoDate } from '@/features/expenses/utils/periodRange'
 import { DEMO_CATEGORIES, DEMO_PUSH, demoCategoryName } from './demoData'
-import { CoachBubble, DemoBadge } from './OnboardingUI'
+import { CoachBubble, DemoBadge, PrimaryButton } from './OnboardingUI'
 
 // Demo de la notificación de un consumo, de ejemplo: no pide permisos ni manda nada al backend. Imita
 // la push real (el texto que arma BankEmailIngestor) y sus botones: en Android trae Descartar ·
 // Guardar · Editar; en iOS la push no tiene botones y al tocarla se abre la revisión, así que la demo
-// hace lo mismo. La revisión es la misma tarjeta del app (ExpenseCardFields).
+// hace lo mismo. La revisión es la misma tarjeta del app (ExpenseCardFields). Al resolverla, muestra
+// lo que se ganó antes de seguir.
 
 const IS_IOS = Platform.OS === 'ios'
 
+const BENEFITS: { icon: keyof typeof Ionicons.glyphMap; text: string }[] = [
+  { icon: 'flash', text: 'Llega apenas pagas' },
+  { icon: 'pricetag-outline', text: 'Ya viene con su categoría' },
+  { icon: 'copy-outline', text: 'Te avisa si ya lo tenías anotado' },
+]
+
 interface Props {
   currency: string
+  /** El banco o billetera que eligió y cuyos avisos ya lee Cerdito (el primero), para nombrarlo. */
+  source?: string
   onNext: () => void
 }
 
@@ -35,7 +44,7 @@ function clockLabel(d: Date): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
-export function OnboardingNotificationDemo({ currency, onNext }: Props) {
+export function OnboardingNotificationDemo({ currency, source, onNext }: Props) {
   const { height } = useWindowDimensions()
   const insets = useSafeAreaInsets()
   const compact = height < 760
@@ -49,23 +58,19 @@ export function OnboardingNotificationDemo({ currency, onNext }: Props) {
     detail: '',
   }))
   const [reviewOpen, setReviewOpen] = useState(false)
-  const [result, setResult] = useState<{ text: string; saved: boolean } | null>(null)
+  const [result, setResult] = useState<{ title: string; saved: boolean } | null>(null)
   // La push "llega" un momento después de abrir la pantalla; mientras tanto no responde.
   const [ready, setReady] = useState(false)
   const arrival = useRef(new Animated.Value(0)).current
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
     Animated.timing(arrival, { toValue: 1, duration: 380, delay: 450, useNativeDriver: true }).start(() => setReady(true))
   }, [arrival])
 
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current)
-  }, [])
-
   const amount = `${currencySymbol(currency)} ${DEMO_PUSH.amount.toFixed(2)}`
   const title = 'Nuevo consumo'
   const body = `${amount} en ${DEMO_PUSH.description}. Categoría automática: ${demoCategoryName(DEMO_PUSH.categoryId)}.`
+  const heading = source === 'Yape' ? 'Yapeas y al toque te llega esto' : 'Pagas con tu tarjeta y al toque te llega esto'
 
   function resolve(save: boolean) {
     if (result) return
@@ -73,19 +78,17 @@ export function OnboardingNotificationDemo({ currency, onNext }: Props) {
     const name = demoCategoryName(review.categoryId)
     const description = review.description.trim() || DEMO_PUSH.description
     setResult({
-      text: save ? (name ? `${description} guardado en ${name}` : `${description} guardado`) : `${description} descartado`,
+      title: save ? (name ? `${description} guardado en ${name}` : `${description} guardado`) : `${description} descartado`,
       saved: save,
     })
-    // Se deja ver el resultado antes de seguir.
-    timer.current = setTimeout(onNext, 1100)
   }
 
   return (
     <View style={styles.container}>
       <View style={[styles.header, compact && styles.headerCompact]}>
         <DemoBadge />
-        <Text style={styles.heading}>Y te avisa de cada consumo</Text>
-        <Text style={styles.subheading}>Pagas con tu tarjeta y te llega esto:</Text>
+        <Text style={styles.heading}>{heading}</Text>
+        <Text style={styles.subheading}>Cerdito lee el aviso de {source ?? 'tu banco'} y lo anota por ti.</Text>
       </View>
 
       <ScrollView
@@ -99,9 +102,24 @@ export function OnboardingNotificationDemo({ currency, onNext }: Props) {
         </Text>
 
         {result ? (
-          <View style={[styles.resultChip, !result.saved && styles.resultChipDiscarded]}>
-            <Ionicons name={result.saved ? 'checkmark' : 'close'} size={14} color={result.saved ? '#4ade80' : '#9ca3af'} />
-            <Text style={styles.resultText}>{result.text}</Text>
+          <View style={styles.result}>
+            <View style={[styles.resultIcon, !result.saved && styles.resultIconDiscarded]}>
+              <Ionicons name={result.saved ? 'checkmark' : 'close'} size={28} color="#fff" />
+            </View>
+            <Text style={styles.resultTitle}>{result.title}</Text>
+            <Text style={styles.resultSubtitle}>
+              {IS_IOS ? 'Sin escribir nada.' : 'Sin abrir la app y sin escribir nada.'}
+            </Text>
+            <View style={styles.benefits}>
+              {BENEFITS.map(b => (
+                <View key={b.icon} style={styles.benefitRow}>
+                  <View style={styles.benefitIcon}>
+                    <Ionicons name={b.icon} size={18} color="#4ade80" />
+                  </View>
+                  <Text style={styles.benefitText}>{b.text}</Text>
+                </View>
+              ))}
+            </View>
           </View>
         ) : (
           <Animated.View
@@ -153,13 +171,21 @@ export function OnboardingNotificationDemo({ currency, onNext }: Props) {
         )}
       </ScrollView>
 
-      <View style={styles.note}>
-        <Ionicons name="mail-outline" size={18} color="#9ca3af" />
-        <Text style={styles.noteText}>Con tu cuenta, conecta Outlook o Gmail y los consumos de tu banco llegan solos.</Text>
-      </View>
-      <TouchableOpacity style={styles.skipBtn} onPress={onNext} activeOpacity={0.7}>
-        <Text style={styles.skipText}>Saltar</Text>
-      </TouchableOpacity>
+      {result ? (
+        <View style={styles.footer}>
+          <PrimaryButton label="Continuar" onPress={onNext} />
+        </View>
+      ) : (
+        <>
+          <View style={styles.note}>
+            <Ionicons name="mail-outline" size={18} color="#9ca3af" />
+            <Text style={styles.noteText}>Con tu cuenta, conecta Outlook o Gmail y los consumos de tu banco llegan solos.</Text>
+          </View>
+          <TouchableOpacity style={styles.skipBtn} onPress={onNext} activeOpacity={0.7}>
+            <Text style={styles.skipText}>Saltar</Text>
+          </TouchableOpacity>
+        </>
+      )}
 
       <Modal
         visible={reviewOpen}
@@ -222,7 +248,7 @@ const styles = StyleSheet.create({
 
   header: { alignItems: 'center', paddingHorizontal: 28, paddingBottom: 20 },
   headerCompact: { paddingBottom: 12 },
-  heading: { color: '#ffffff', fontSize: 24, lineHeight: 30, fontWeight: '800', textAlign: 'center', marginBottom: 8 },
+  heading: { color: '#f9fafb', fontSize: 24, lineHeight: 30, fontWeight: '800', textAlign: 'center', marginBottom: 8 },
   subheading: { color: '#9ca3af', fontSize: 15, lineHeight: 22, textAlign: 'center' },
 
   lockScreen: {
@@ -230,34 +256,45 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     borderRadius: 28,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.10)',
-    backgroundColor: 'rgba(0,0,0,0.35)',
+    borderColor: '#1f2937',
+    backgroundColor: '#030712',
   },
   lockContent: { alignItems: 'center', paddingTop: 28, paddingHorizontal: 12, paddingBottom: 16 },
   lockContentCompact: { paddingTop: 16 },
-  clock: { color: '#ffffff', fontSize: 60, lineHeight: 66, fontWeight: '300', letterSpacing: -1 },
+  clock: { color: '#f9fafb', fontSize: 60, lineHeight: 66, fontWeight: '300', letterSpacing: -1 },
   clockCompact: { fontSize: 44, lineHeight: 50 },
   date: { color: '#d1d5db', fontSize: 14, marginBottom: 20 },
 
-  resultChip: {
-    flexDirection: 'row',
+  result: { width: '100%', alignItems: 'center', paddingHorizontal: 4 },
+  resultIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#16a34a',
     alignItems: 'center',
-    gap: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: '#4ade8066',
-    backgroundColor: 'rgba(74,222,128,0.12)',
+    justifyContent: 'center',
+    marginBottom: 12,
   },
-  resultChipDiscarded: { borderColor: 'rgba(255,255,255,0.15)', backgroundColor: 'rgba(156,163,175,0.14)' },
-  resultText: { color: '#e5e7eb', fontSize: 13, fontWeight: '600' },
+  resultIconDiscarded: { backgroundColor: '#4b5563' },
+  resultTitle: { color: '#f9fafb', fontSize: 20, lineHeight: 26, fontWeight: '800', textAlign: 'center' },
+  resultSubtitle: { color: '#86efac', fontSize: 14, marginTop: 4, marginBottom: 20, textAlign: 'center' },
+  benefits: { width: '100%', gap: 12 },
+  benefitRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  benefitIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: '#16a34a26',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  benefitText: { flex: 1, color: '#e5e7eb', fontSize: 15 },
 
   pushWrap: { width: '100%' },
   push: { width: '100%', borderRadius: 20, backgroundColor: '#f3f4f6', padding: 14, paddingBottom: IS_IOS ? 14 : 6 },
-  pushCoach: { borderWidth: 3, borderColor: '#0A84FF' },
+  pushCoach: { borderWidth: 3, borderColor: '#16a34a' },
   pushHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
-  appIcon: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#e5e7eb' },
+  appIcon: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#16a34a' },
   appName: { color: '#374151', fontSize: 12, fontWeight: '600' },
   pushWhen: { color: '#4b5563', fontSize: 12 },
   pushTitle: { color: '#111827', fontSize: 15, fontWeight: '700', marginBottom: 2 },
@@ -271,25 +308,26 @@ const styles = StyleSheet.create({
     borderTopColor: '#9ca3af',
   },
   pushAction: { flex: 1, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  pushActionCoach: { borderWidth: 2, borderColor: '#0A84FF', backgroundColor: '#0A84FF1f' },
-  pushActionText: { color: '#1d4ed8', fontSize: 14, fontWeight: '700' },
+  pushActionCoach: { borderWidth: 2, borderColor: '#16a34a', backgroundColor: '#16a34a1f' },
+  pushActionText: { color: '#15803d', fontSize: 14, fontWeight: '700' },
   coach: { marginTop: 6 },
 
   note: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 24, paddingTop: 14 },
   noteText: { flex: 1, color: '#9ca3af', fontSize: 13, lineHeight: 18 },
   skipBtn: { alignItems: 'center', justifyContent: 'center', minHeight: 44 },
   skipText: { color: '#9ca3af', fontSize: 14 },
+  footer: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 16 },
 
   overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.6)' },
   sheet: {
-    backgroundColor: '#0d1528',
+    backgroundColor: '#1f2937',
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     paddingTop: 8,
     paddingHorizontal: 16,
   },
   handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: '#4b5563', marginBottom: 12 },
-  sheetTitle: { color: '#ffffff', fontSize: 18, fontWeight: '700', marginHorizontal: 4, marginBottom: 12 },
+  sheetTitle: { color: '#f9fafb', fontSize: 18, fontWeight: '700', marginHorizontal: 4, marginBottom: 12 },
   reviewCard: { marginHorizontal: 2 },
   sheetCoach: { marginTop: 12 },
   reviewActions: { flexDirection: 'row', justifyContent: 'space-around', paddingHorizontal: 32, paddingTop: 14 },

@@ -19,11 +19,13 @@ import { useOfferings } from '@/features/subscriptions/hooks/useOfferings';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useSubscription } from '@/features/subscriptions/SubscriptionContext';
 import { onboardingStorage, OnboardingGoal } from '@/features/onboarding/onboardingStorage';
+import { joinEs, primaryGoal } from '@/features/onboarding/answers';
 import { PRIVACY_POLICY_URL, TERMS_URL } from '@/constants/legalLinks';
 
-// Título del paywall según la meta elegida en el onboarding (corto y personalizado). Fallback
+// Título del paywall según la primera meta elegida en el onboarding (corto y personalizado). Fallback
 // genérico si no hay meta (p. ej. usuario existente que no pasó por el onboarding).
 const PAYWALL_HEADLINE: Record<OnboardingGoal, string> = {
+  auto: 'Tus gastos se anotan solos. Tú solo los revisas.',
   track: 'Cada mes, tus gastos claros sin que tengas que pensarlo.',
   month: 'Que ningún fin de mes te vuelva a agarrar desprevenido.',
   save: 'Mira crecer tu ahorro mes a mes, sin esfuerzo.',
@@ -85,10 +87,17 @@ export default function PaywallScreen() {
   const [purchasing, setPurchasing] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [goal, setGoal] = useState<OnboardingGoal | null>(null);
+  // Bancos y billeteras que eligió en el onboarding y cuyos avisos ya lee Cerdito.
+  const [banks, setBanks] = useState<string[]>([]);
 
   useEffect(() => {
-    onboardingStorage.getGoal().then(setGoal);
+    onboardingStorage.getGoals().then(goals => setGoal(primaryGoal(goals)));
+    onboardingStorage.getBanks().then(setBanks);
   }, []);
+
+  const features = banks.length > 0
+    ? [{ icon: 'bell', text: `Tus consumos de ${joinEs(banks)}, anotados solos` }, ...FEATURES.slice(1)]
+    : FEATURES;
 
   const activePackage = selectedPackage ?? packages[0] ?? null;
 
@@ -214,7 +223,7 @@ export default function PaywallScreen() {
         {/* Beneficios */}
         <View style={styles.featuresContainer}>
           <Text style={styles.featuresTitle}>¿Qué incluye?</Text>
-          {FEATURES.map((f) => (
+          {features.map((f) => (
             <View key={f.text} style={styles.featureRow}>
               <View style={styles.featureIconWrap}>
                 <FontAwesome name={f.icon as any} size={14} color="#4ade80" />

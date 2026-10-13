@@ -101,8 +101,9 @@ features/
   goals/                    # Metas de ahorro: api, useSavingsGoals, goalsStore, GoalCard, GoalFormModal
   savings/                  # Ahorro total: api, useSavings (se recalcula al cambiar gastos/ingresos),
                             #   SavingsCard, InitialSavingsModal
-  onboarding/               # Onboarding sin sesión: demos de la foto y del aviso, "Tu mes", demoData, onboardingStorage
-                            #   (moneda y meta hasta tener cuenta) y useFlushOnboardingData (las sube)
+  onboarding/               # Onboarding sin sesión: preguntas (answers), "Tu plan", demos del aviso y de la foto,
+                            #   "Tu mes", onboardingStorage (moneda, metas y bancos hasta tener cuenta) y
+                            #   useFlushOnboardingData (sube la moneda)
   pending/                  # Cola de consumos detectados + pendingStore (notificador de cambios)
     components/PendingReview.tsx  # Revisión con el mazo de cards (pantalla /pending)
   notifications/
@@ -146,20 +147,30 @@ constants/
 
 ## Onboarding
 
-Sin sesión la app abre `/onboarding`: bienvenida → meta → moneda → demo de la foto → demo del aviso → "Tu mes"
-(análisis y presupuesto) → paywall. Usa el tema del app y sus mismos componentes, con datos de ejemplo
-(`features/onboarding/demoData.ts`).
+Sin sesión la app abre `/onboarding`, en el verde del funnel (igual que el paywall):
 
-- Las demos son cortas y de ejemplo: no piden permisos, no llaman al backend ni a la IA, y nada pasa a la cuenta.
+bienvenida → preguntas → "Tu plan" → demo del aviso → demo de la foto → "Tu mes" → paywall
+
+- Bienvenida: los avisos de consumos primero, con una push de ejemplo.
+- Preguntas (`features/onboarding/answers.ts`), todas de selección múltiple salvo la moneda: metas, cómo lleva
+  sus gastos hoy, qué le pasa más seguido, cómo paga, de qué banco son sus tarjetas (solo si paga con tarjeta) y
+  moneda. `BANKS` lista los bancos que el backend lee (las plantillas de `BankEmailParserService`); al sumar una
+  plantilla, se suma ahí. Yape va en los medios de pago.
+- "Tu plan" (`OnboardingPlan`): un momento de "Armando tu plan…" y lo que hará Cerdito según las respuestas, con
+  los avisos de sus bancos primero. Si solo marcó "Otro banco", lo dice y ofrece foto o a mano.
+- Las demos son cortas y de ejemplo (`demoData.ts`): no piden permisos, no llaman al backend ni a la IA, y nada
+  pasa a la cuenta.
+  - Aviso (`OnboardingNotificationDemo`): una push con el texto de `BankEmailIngestor`, nombrando el banco que
+    eligió. En Android trae sus botones; en iOS, como la real, no: al tocarla (o con Editar) se abre la revisión
+    con `ExpenseCardFields`. Al resolverla muestra lo que se ganó y sigue con "Continuar".
   - Foto (`OnboardingPhotoDemo`): una captura dibujada; "Analizar ejemplo" muestra los gastos ya categorizados con
     `ExpenseCard`, como en el tab Gastos.
-  - Aviso (`OnboardingNotificationDemo`): una push con el texto de `BankEmailIngestor`. En Android trae sus
-    botones; en iOS, como la real, no: al tocarla (o con Editar) se abre la revisión con `ExpenseCardFields`.
 - "Tu mes" (`OnboardingMonthPreview`) arma Analizar y Presupuesto con sus tarjetas: `HighlightCard` +
   `GradientAmount` + `DeltaBadge`, `DonutChart`, `InsightsCarousel`, y `BudgetSummaryCard` + `BudgetCardRow`
   (`features/budgets/components/BudgetCards.tsx`, las mismas del tab Presupuesto).
-- La meta cambia el subtítulo de "Tu mes" y el título del paywall. La moneda queda en el teléfono y se sube al
-  tener cuenta y suscripción (`useFlushOnboardingData`).
+- La primera meta elegida cambia el subtítulo de "Tu mes" y el título del paywall; los bancos compatibles que
+  eligió aparecen en el primer beneficio del paywall. La moneda queda en el teléfono y se sube al tener cuenta y
+  suscripción (`useFlushOnboardingData`).
 - Ya no hay demo real con foto ni A/B test: el backend todavía recibe `POST /expenses/extract-from-image-demo` y
   `/experiments/onboarding/*` de las versiones anteriores.
 

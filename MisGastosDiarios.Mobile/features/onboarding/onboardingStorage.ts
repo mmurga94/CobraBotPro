@@ -13,12 +13,16 @@ const KEYS = {
   // Marca que la moneda falta subirla. Sin ella, una moneda que quedó de versiones anteriores
   // (que no la subían si no había gastos) no pisa la que el usuario haya cambiado desde entonces.
   currencyPending: 'onboarding:currencyPending',
+  // Una sola meta, de versiones anteriores (antes era de selección única).
   goal: 'onboarding:goal',
+  goals: 'onboarding:goals',
+  // Bancos y billeteras elegidos cuyos avisos ya lee Cerdito (por nombre): el paywall los nombra.
+  banks: 'onboarding:banks',
 }
 
-// Meta que el usuario elige al inicio del onboarding. Se usa para adaptar el copy de las
-// pantallas siguientes.
-export type OnboardingGoal = 'track' | 'month' | 'save'
+// Metas que el usuario elige al inicio del onboarding (varias). Adaptan el copy de "Tu mes" y del
+// paywall.
+export type OnboardingGoal = 'auto' | 'track' | 'month' | 'save'
 
 // Gasto categorizado durante el onboarding. `categoryLocalId` referencia el id sintético
 // (negativo) de una categoría cacheada en `categories`.
@@ -48,11 +52,21 @@ export const onboardingStorage = {
     await AsyncStorage.multiSet([[KEYS.currency, currency], [KEYS.currencyPending, '1']])
   },
 
-  async getGoal(): Promise<OnboardingGoal | null> {
-    return AsyncStorage.getItem(KEYS.goal) as Promise<OnboardingGoal | null>
+  async getGoals(): Promise<OnboardingGoal[]> {
+    const [raw, legacy] = await Promise.all([AsyncStorage.getItem(KEYS.goals), AsyncStorage.getItem(KEYS.goal)])
+    if (raw) return JSON.parse(raw)
+    return legacy ? [legacy as OnboardingGoal] : []
   },
-  async setGoal(goal: OnboardingGoal): Promise<void> {
-    await AsyncStorage.setItem(KEYS.goal, goal)
+  async setGoals(goals: OnboardingGoal[]): Promise<void> {
+    await AsyncStorage.setItem(KEYS.goals, JSON.stringify(goals))
+  },
+
+  async getBanks(): Promise<string[]> {
+    const raw = await AsyncStorage.getItem(KEYS.banks)
+    return raw ? JSON.parse(raw) : []
+  },
+  async setBanks(banks: string[]): Promise<void> {
+    await AsyncStorage.setItem(KEYS.banks, JSON.stringify(banks))
   },
 
   async hasPending(): Promise<boolean> {
@@ -66,6 +80,8 @@ export const onboardingStorage = {
 
   // Limpia los datos pendientes tras persistirlos. NO toca el flag `seen`.
   async clearPending(): Promise<void> {
-    await AsyncStorage.multiRemove([KEYS.categories, KEYS.expenses, KEYS.currency, KEYS.currencyPending, KEYS.goal])
+    await AsyncStorage.multiRemove([
+      KEYS.categories, KEYS.expenses, KEYS.currency, KEYS.currencyPending, KEYS.goal, KEYS.goals, KEYS.banks,
+    ])
   },
 }
