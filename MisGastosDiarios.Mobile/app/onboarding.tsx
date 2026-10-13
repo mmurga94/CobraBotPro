@@ -1,6 +1,7 @@
+import { Ionicons } from '@expo/vector-icons'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useRouter } from 'expo-router'
-import { useState } from 'react'
+import { ReactNode, useState } from 'react'
 import {
   Image,
   ScrollView,
@@ -9,185 +10,197 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
-import { ExpenseCategory } from '@/features/expenses/api/expenseCategoriesApi'
-import { OnboardingExpenseList } from '@/features/onboarding/OnboardingExpenseList'
+import {
+  BANKS,
+  CURRENCIES,
+  GOALS,
+  Option,
+  PAINS,
+  PainId,
+  PAYMENTS,
+  PaymentId,
+  supportedSources,
+  TODAY,
+  usesCard,
+} from '@/features/onboarding/answers'
+import { OnboardingMonthPreview } from '@/features/onboarding/OnboardingMonthPreview'
+import { OnboardingNotificationDemo } from '@/features/onboarding/OnboardingNotificationDemo'
 import { OnboardingPhotoDemo } from '@/features/onboarding/OnboardingPhotoDemo'
+import { OnboardingPlan } from '@/features/onboarding/OnboardingPlan'
+import { AnswerNote, ChoiceRow, OnboardingScreen as Screen, PrimaryButton } from '@/features/onboarding/OnboardingUI'
 import { ProgressDots } from '@/features/onboarding/ProgressDots'
-import { onboardingStorage, OnboardingExpense, OnboardingGoal } from '@/features/onboarding/onboardingStorage'
-import { AbVariant, DEFAULT_VARIANT, ensureVariant, reportViewed } from '@/features/onboarding/abExperiment'
+import { onboardingStorage, OnboardingGoal } from '@/features/onboarding/onboardingStorage'
 
-type Step = 'welcome' | 'goal' | 'currency' | 'guidedDemo' | 'demo' | 'done'
+// Preguntas (todas de selección múltiple, salvo la moneda) → "Tu plan" → demo del aviso → demo de la
+// foto → "Tu mes" → paywall. Las respuestas personalizan el plan, las demos y el paywall.
+type Step =
+  | 'welcome' | 'goals' | 'today' | 'pains' | 'payments' | 'bank' | 'currency'
+  | 'plan' | 'notification' | 'photo' | 'month'
 
-const GOALS: { id: OnboardingGoal; label: string }[] = [
-  { id: 'track', label: 'Saber a dónde se me va la plata' },
-  { id: 'month', label: 'Llegar a fin de mes sin sustos' },
-  { id: 'save', label: 'Por fin empezar a ahorrar' },
-]
-
-// Subtítulo de la pantalla final según la meta elegida al inicio.
-const DONE_SUBTITLE: Record<OnboardingGoal, string> = {
-  track: 'Ahí está, claro como el agua: en qué se te va cada sol.',
-  month: 'Listo. Ya sabes exactamente cuánto llevas gastado.',
-  save: 'Ahora que lo ves todo, sabes dónde puedes empezar a ahorrar.',
+function toggle<T>(list: T[], id: T): T[] {
+  return list.includes(id) ? list.filter(x => x !== id) : [...list, id]
 }
-
-const CURRENCIES: { code: string; label: string }[] = [
-  { code: 'PEN', label: 'Sol peruano' },
-  { code: 'USD', label: 'Dólar' },
-  { code: 'MXN', label: 'Peso mexicano' },
-  { code: 'COP', label: 'Peso colombiano' },
-  { code: 'ARS', label: 'Peso argentino' },
-  { code: 'CLP', label: 'Peso chileno' },
-  { code: 'BOB', label: 'Boliviano' },
-  { code: 'UYU', label: 'Peso uruguayo' },
-  { code: 'PYG', label: 'Guaraní' },
-  { code: 'GTQ', label: 'Quetzal' },
-  { code: 'EUR', label: 'Euro' },
-]
 
 export default function OnboardingScreen() {
   const router = useRouter()
   const [step, setStep] = useState<Step>('welcome')
+  const [goals, setGoals] = useState<OnboardingGoal[]>([])
+  const [today, setToday] = useState<string[]>([])
+  const [pains, setPains] = useState<PainId[]>([])
+  const [payments, setPayments] = useState<PaymentId[]>([])
+  const [banks, setBanks] = useState<string[]>([])
   const [currency, setCurrency] = useState('PEN')
-  const [goal, setGoal] = useState<OnboardingGoal | null>(null)
-  const [savedExpenses, setSavedExpenses] = useState<OnboardingExpense[]>([])
-  const [savedCategories, setSavedCategories] = useState<ExpenseCategory[]>([])
-  // Variante del A/B test (a = con demo real, b = sin demo real). Se asigna al pulsar "Empezar".
-  const [variant, setVariant] = useState<AbVariant>(DEFAULT_VARIANT)
 
-  // Entrada al funnel. Navega de inmediato (la pantalla welcome se desmonta, así un segundo tap
-  // no re-dispara nada), asigna la variante por la vía local rápida y reporta "viewed" en
-  // background (best-effort, single-flight: un solo POST aunque se llame varias veces).
-  function handleStart() {
-    setStep('goal')
-    ensureVariant().then(setVariant)
-    reportViewed()
+  // El banco solo se pregunta si paga con tarjeta.
+  const asksBank = usesCard(payments)
+  const sources = supportedSources(asksBank ? banks : [], payments)
+  const progressSteps: Step[] = [
+    'goals', 'today', 'pains', 'payments', ...(asksBank ? ['bank' as const] : []), 'currency',
+    'notification', 'photo', 'month',
+  ]
+  const progress = <ProgressDots total={progressSteps.length} current={progressSteps.indexOf(step)} />
+
+  async function handleGoalsContinue() {
+    await onboardingStorage.setGoals(goals)
+    setStep('today')
   }
 
-  // Fin de la demo guiada. En variante 'a' sigue a la demo real; en 'b' va directo al 'done'
-  // mostrando los gastos de la demo guiada (datos de ejemplo: NO se persisten a la cuenta).
-  async function handleGuidedComplete(expenses: OnboardingExpense[], categories: ExpenseCategory[]) {
-    if (variant === 'b') {
-      await onboardingStorage.setCurrency(currency)
-      if (expenses.length === 0) {
-        finish()
-        return
-      }
-      setSavedExpenses(expenses)
-      setSavedCategories(categories)
-      setStep('done')
-      return
-    }
-    setStep('demo')
-  }
-
-  async function handleGoalContinue() {
-    if (!goal) return
-    await onboardingStorage.setGoal(goal)
-    setStep('currency')
-  }
-
-  async function handleDemoComplete(expenses: OnboardingExpense[], categories: ExpenseCategory[]) {
-    await onboardingStorage.setExpenses(expenses)
-    await onboardingStorage.setCategories(categories)
+  async function handleCurrencyContinue() {
     await onboardingStorage.setCurrency(currency)
-    // Sin gastos guardados no hay nada que mostrar: directo al paywall.
-    if (expenses.length === 0) {
-      finish()
-      return
-    }
-    setSavedExpenses(expenses)
-    setSavedCategories(categories)
-    setStep('done')
-  }
-
-  async function handleDemoSkip() {
-    await onboardingStorage.setCurrency(currency)
-    finish()
+    await onboardingStorage.setBanks(sources)
+    setStep('plan')
   }
 
   function finish() {
     router.replace('/paywall')
   }
 
-  if (step === 'guidedDemo') {
+  function question<T extends string>({ title, options, selected, onToggle, onContinue, subtitle, note }: {
+    title: string
+    options: Option<T>[]
+    selected: T[]
+    onToggle: (id: T) => void
+    onContinue: () => void
+    subtitle?: string
+    note?: ReactNode
+  }) {
     return (
-      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-        <View style={styles.demoProgress}>
-          <ProgressDots total={4} current={2} />
-        </View>
-        <OnboardingPhotoDemo
-          key="guided"
-          guided
-          currency={currency}
-          onComplete={handleGuidedComplete}
-          onSkip={handleDemoSkip}
-        />
-      </SafeAreaView>
-    )
-  }
-
-  if (step === 'demo') {
-    return (
-      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-        <View style={styles.demoProgress}>
-          <ProgressDots total={4} current={3} />
-        </View>
-        <OnboardingPhotoDemo
-          key="real"
-          currency={currency}
-          onComplete={handleDemoComplete}
-          onSkip={handleDemoSkip}
-        />
-      </SafeAreaView>
-    )
-  }
-
-  if (step === 'goal') {
-    return (
-      <SafeAreaView style={styles.safe}>
-        <View style={styles.body}>
-          <ProgressDots total={4} current={0} />
-          <Text style={styles.title}>¿Qué quieres que el cerdito te ayude a lograr?</Text>
-          <View style={styles.goalList}>
-            {GOALS.map(g => {
-              const selected = g.id === goal
-              return (
-                <TouchableOpacity
-                  key={g.id}
-                  style={[styles.goalRow, selected && styles.goalRowSelected]}
-                  onPress={() => setGoal(g.id)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={[styles.goalLabel, selected && styles.goalLabelSelected]}>{g.label}</Text>
-                </TouchableOpacity>
-              )
-            })}
+      <Screen>
+        <ScrollView style={styles.flex} contentContainerStyle={styles.body}>
+          {progress}
+          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.subtitle}>{subtitle ?? 'Elige todas las que quieras.'}</Text>
+          <View style={styles.optionList}>
+            {options.map(o => (
+              <ChoiceRow key={o.id} multi label={o.label} selected={selected.includes(o.id)} onPress={() => onToggle(o.id)} />
+            ))}
           </View>
-        </View>
+          {note && <View style={styles.note}>{note}</View>}
+        </ScrollView>
         <View style={styles.footer}>
-          <TouchableOpacity
-            style={[styles.cta, !goal && styles.ctaDisabled]}
-            onPress={handleGoalContinue}
-            disabled={!goal}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.ctaText}>Continuar</Text>
-          </TouchableOpacity>
+          <PrimaryButton label="Continuar" onPress={onContinue} disabled={selected.length === 0} />
         </View>
-      </SafeAreaView>
+      </Screen>
     )
+  }
+
+  // Demos y "Tu mes": de ejemplo, nada se guarda en la cuenta.
+  if (step === 'notification' || step === 'photo' || step === 'month') {
+    return (
+      <Screen edges={['top', 'bottom']}>
+        <View style={styles.demoProgress}>{progress}</View>
+        {step === 'notification' && (
+          <OnboardingNotificationDemo currency={currency} source={sources[0]} onNext={() => setStep('photo')} />
+        )}
+        {step === 'photo' && <OnboardingPhotoDemo currency={currency} onNext={() => setStep('month')} />}
+        {step === 'month' && <OnboardingMonthPreview currency={currency} goals={goals} onNext={finish} />}
+      </Screen>
+    )
+  }
+
+  if (step === 'plan') {
+    return (
+      <Screen edges={['top', 'bottom']}>
+        <OnboardingPlan
+          goals={goals}
+          pains={pains}
+          payments={payments}
+          sources={sources}
+          onNext={() => setStep('notification')}
+        />
+      </Screen>
+    )
+  }
+
+  if (step === 'goals') {
+    return question({
+      title: '¿Qué quieres lograr con Cerdito?',
+      options: GOALS,
+      selected: goals,
+      onToggle: id => setGoals(prev => toggle(prev, id)),
+      onContinue: handleGoalsContinue,
+    })
+  }
+
+  if (step === 'today') {
+    return question({
+      title: '¿Cómo llevas tus gastos hoy?',
+      options: TODAY,
+      selected: today,
+      onToggle: id => setToday(prev => toggle(prev, id)),
+      onContinue: () => setStep('pains'),
+      note: today.length > 0 && (
+        <AnswerNote icon="sparkles" text="Con Cerdito no anotas: los consumos de tu banco te llegan solos." />
+      ),
+    })
+  }
+
+  if (step === 'pains') {
+    return question({
+      title: '¿Qué te pasa más seguido?',
+      options: PAINS,
+      selected: pains,
+      onToggle: id => setPains(prev => toggle(prev, id)),
+      onContinue: () => setStep('payments'),
+    })
+  }
+
+  if (step === 'payments') {
+    return question({
+      title: '¿Cómo pagas normalmente?',
+      options: PAYMENTS,
+      selected: payments,
+      onToggle: id => setPayments(prev => toggle(prev, id)),
+      onContinue: () => setStep(asksBank ? 'bank' : 'currency'),
+      note: payments.includes('yape') && (
+        <AnswerNote icon="shield-checkmark-outline" text="Cerdito ya lee los avisos de Yape." />
+      ),
+    })
+  }
+
+  if (step === 'bank') {
+    const known = banks.some(id => id !== 'other')
+    return question({
+      title: '¿De qué banco son tus tarjetas?',
+      subtitle: 'Para ver si sus avisos te pueden llegar solos.',
+      options: BANKS,
+      selected: banks,
+      onToggle: id => setBanks(prev => toggle(prev, id)),
+      onContinue: () => setStep('currency'),
+      note: banks.length > 0 && (known
+        ? <AnswerNote icon="shield-checkmark-outline" text="Cerdito ya lee sus avisos." />
+        : <AnswerNote icon="information-circle-outline" text="Todavía no leemos los avisos de ese banco. Igual anotas con una foto o a mano, en segundos." />),
+    })
   }
 
   if (step === 'currency') {
     return (
-      <SafeAreaView style={styles.safe}>
+      <Screen>
         <View style={styles.body}>
-          <ProgressDots total={4} current={1} />
+          {progress}
           <Text style={styles.title}>¿En qué moneda manejas tu plata?</Text>
           <Text style={styles.subtitle}>La usaremos para mostrar tus gastos. Puedes cambiarla después.</Text>
-          <ScrollView style={styles.currencyList} contentContainerStyle={{ paddingVertical: 8 }}>
+          <ScrollView style={styles.currencyList} contentContainerStyle={styles.currencyContent}>
             {CURRENCIES.map(c => {
               const selected = c.code === currency
               return (
@@ -205,83 +218,101 @@ export default function OnboardingScreen() {
           </ScrollView>
         </View>
         <View style={styles.footer}>
-          <TouchableOpacity style={styles.cta} onPress={() => setStep('guidedDemo')} activeOpacity={0.85}>
-            <Text style={styles.ctaText}>Continuar</Text>
-          </TouchableOpacity>
+          <PrimaryButton label="Continuar" onPress={handleCurrencyContinue} />
         </View>
-      </SafeAreaView>
+      </Screen>
     )
   }
 
-  if (step === 'done') {
-    return (
-      <LinearGradient colors={['#000614', '#071734']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.flex}>
-        <SafeAreaView style={styles.flex} edges={['top', 'bottom']}>
-          <View style={styles.flex}>
-            <OnboardingExpenseList
-              expenses={savedExpenses}
-              categories={savedCategories}
-              localCurrency={currency}
-              ListHeaderComponent={
-                <View style={styles.doneHeader}>
-                  <Text style={styles.doneTitle}>
-                    🎉 {savedExpenses.length} gastos ordenados en 30 segundos. A mano te habrían tomado{' '}
-                    {Math.max(1, Math.round(savedExpenses.length * 0.7))} minutos.
-                  </Text>
-                  {goal && <Text style={styles.doneSubtitle}>{DONE_SUBTITLE[goal]}</Text>}
-                </View>
-              }
-            />
-          </View>
-          <View style={styles.footer}>
-            <TouchableOpacity style={styles.cta} onPress={finish} activeOpacity={0.85}>
-              <Text style={styles.ctaText}>Empezar</Text>
-            </TouchableOpacity>
-          </View>
-        </SafeAreaView>
-      </LinearGradient>
-    )
-  }
-
-  // step === 'welcome'
+  // step === 'welcome': los avisos primero, con una push de ejemplo.
   return (
-    <SafeAreaView style={styles.safe} edges={['bottom']}>
+    <Screen edges={['bottom']}>
       <LinearGradient colors={['#052e16', '#111827']} style={styles.hero}>
         <Image source={require('../assets/images/mascot.png')} style={styles.mascot} resizeMode="contain" />
         <Text style={styles.heroTitle}>Anotar gastos es un fastidio. Cerdito lo hace por ti.</Text>
-        <Text style={styles.heroSubtitle}>Tómale foto a tus movimientos y deja que Cerdito ordene todo.</Text>
+        <Text style={styles.heroSubtitle}>Pagas con tu tarjeta y al toque te llega el aviso, con el gasto ya ordenado.</Text>
+
+        <View style={styles.push}>
+          <View style={styles.pushHeader}>
+            <Image source={require('../assets/images/mascot.png')} style={styles.pushIcon} resizeMode="cover" />
+            <Text style={styles.pushApp}>Cerdito</Text>
+            <Text style={styles.pushWhen}>· ahora</Text>
+          </View>
+          <Text style={styles.pushTitle}>Nuevo consumo</Text>
+          <Text style={styles.pushBody}>S/ 25.40 en Rappi. Categoría automática: Restaurantes.</Text>
+        </View>
+
+        <View style={styles.featureList}>
+          <View style={styles.featureRow}>
+            <View style={styles.featureIcon}>
+              <Ionicons name="camera-outline" size={19} color="#4ade80" />
+            </View>
+            <Text style={styles.featureText}>¿Efectivo? Foto del ticket o a mano en segundos</Text>
+          </View>
+          <View style={styles.featureRow}>
+            <View style={styles.featureIcon}>
+              <Ionicons name="wallet-outline" size={19} color="#4ade80" />
+            </View>
+            <Text style={styles.featureText}>Presupuesto y análisis: cuánto te queda y en qué se te va</Text>
+          </View>
+        </View>
       </LinearGradient>
       <View style={styles.footer}>
-        <TouchableOpacity style={styles.cta} onPress={handleStart} activeOpacity={0.85}>
-          <Text style={styles.ctaText}>Empezar</Text>
-        </TouchableOpacity>
+        <PrimaryButton label="Empezar" onPress={() => setStep('goals')} />
         <TouchableOpacity style={styles.loginLink} onPress={() => router.push('/login')} activeOpacity={0.7}>
           <Text style={styles.loginLinkText}>Ya tengo cuenta</Text>
         </TouchableOpacity>
       </View>
-    </SafeAreaView>
+    </Screen>
   )
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#111827' },
   flex: { flex: 1 },
   demoProgress: { paddingTop: 8 },
-  body: { flex: 1, paddingHorizontal: 28, paddingTop: 32, alignItems: 'center' },
+  body: { paddingHorizontal: 24, paddingTop: 32, paddingBottom: 16, alignItems: 'center' },
 
-  doneHeader: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 8 },
-  doneTitle: { color: '#f9fafb', fontSize: 22, fontWeight: '800', lineHeight: 30, marginBottom: 10 },
-  doneSubtitle: { color: '#86efac', fontSize: 15, fontWeight: '600', lineHeight: 22 },
+  hero: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
+  mascot: { width: 165, height: 110, marginBottom: 14 },
+  heroTitle: { color: '#f9fafb', fontSize: 28, fontWeight: '800', textAlign: 'center', marginBottom: 10, letterSpacing: -0.5 },
+  heroSubtitle: { color: '#86efac', fontSize: 16, textAlign: 'center', lineHeight: 23, marginBottom: 20 },
+  push: {
+    width: '100%',
+    borderRadius: 18,
+    backgroundColor: '#f3f4f6',
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.35,
+    shadowRadius: 20,
+    elevation: 8,
+  },
+  pushHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
+  pushIcon: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#16a34a' },
+  pushApp: { color: '#374151', fontSize: 12, fontWeight: '600' },
+  pushWhen: { color: '#4b5563', fontSize: 12 },
+  pushTitle: { color: '#111827', fontSize: 14, fontWeight: '700' },
+  pushBody: { color: '#1f2937', fontSize: 13, lineHeight: 18 },
+  featureList: { width: '100%', marginTop: 22, gap: 12 },
+  featureRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  featureIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: '#16a34a26',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  featureText: { flex: 1, color: '#e5e7eb', fontSize: 15, lineHeight: 21 },
 
-  hero: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28 },
-  mascot: { width: 200, height: 170, marginBottom: 16 },
-  heroTitle: { color: '#f9fafb', fontSize: 28, fontWeight: '800', textAlign: 'center', marginBottom: 12, letterSpacing: -0.5 },
-  heroSubtitle: { color: '#86efac', fontSize: 16, textAlign: 'center', lineHeight: 24 },
-
-  title: { color: '#f9fafb', fontSize: 24, fontWeight: '800', textAlign: 'center', marginBottom: 10 },
-  subtitle: { color: '#9ca3af', fontSize: 15, textAlign: 'center', lineHeight: 22, marginBottom: 20 },
+  title: { color: '#f9fafb', fontSize: 24, fontWeight: '800', textAlign: 'center', marginBottom: 8 },
+  subtitle: { color: '#9ca3af', fontSize: 15, textAlign: 'center', lineHeight: 22, marginBottom: 24 },
+  optionList: { width: '100%', gap: 12 },
+  note: { width: '100%', marginTop: 16 },
 
   currencyList: { width: '100%', flexGrow: 0 },
+  currencyContent: { paddingVertical: 8, gap: 10 },
   currencyRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -292,7 +323,6 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: '#374151',
     backgroundColor: '#1f2937',
-    marginBottom: 10,
   },
   currencyRowSelected: { borderColor: '#16a34a', backgroundColor: '#052e1666' },
   currencyCode: { color: '#9ca3af', fontSize: 15, fontWeight: '800', width: 48 },
@@ -300,24 +330,7 @@ const styles = StyleSheet.create({
   currencyLabel: { color: '#d1d5db', fontSize: 15, flex: 1 },
   currencyLabelSelected: { color: '#f9fafb' },
 
-  goalList: { width: '100%', marginTop: 8 },
-  goalRow: {
-    paddingVertical: 18,
-    paddingHorizontal: 18,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: '#374151',
-    backgroundColor: '#1f2937',
-    marginBottom: 12,
-  },
-  goalRowSelected: { borderColor: '#16a34a', backgroundColor: '#052e1666' },
-  goalLabel: { color: '#d1d5db', fontSize: 16, fontWeight: '600' },
-  goalLabelSelected: { color: '#f9fafb' },
-
   footer: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 16 },
-  cta: { backgroundColor: '#16a34a', borderRadius: 16, paddingVertical: 17, alignItems: 'center' },
-  ctaDisabled: { backgroundColor: '#374151' },
-  ctaText: { color: '#fff', fontSize: 17, fontWeight: '800', letterSpacing: 0.2 },
   loginLink: { alignItems: 'center', paddingVertical: 14, marginTop: 4 },
   loginLinkText: { color: '#4ade80', fontSize: 14, fontWeight: '600' },
 })

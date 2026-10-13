@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native'
 
-// Indicador de progreso para los pasos de configuración del onboarding (goal, currency).
+// Indicador de progreso de los pasos del onboarding (preguntas, demos y tu mes).
 // `current` es el índice (0-based) del paso activo.
 export function ProgressDots({ total, current }: { total: number; current: number }) {
   return (

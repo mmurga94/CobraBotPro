@@ -15,9 +15,6 @@ export const expensesApi = {
     apiClient.post('/expenses/bulk', { expenses: items }),
   extractFromImage: (formData: FormData): Promise<ExtractedExpenseItem[]> =>
     apiClient.postForm('/expenses/extract-from-image', formData),
-  // Endpoint público para el onboarding (sin sesión). Solo extrae, no persiste.
-  extractFromImageDemo: (formData: FormData, currency: string): Promise<ExtractedExpenseItem[]> =>
-    apiClient.postFormPublic(`/expenses/extract-from-image-demo?currency=${encodeURIComponent(currency)}`, formData),
   updateExpense: (id: number, data: UpdateExpenseDto): Promise<void> =>
     apiClient.put(`/expenses/${id}`, data),
   deleteExpense: (id: number): Promise<void> =>

@@ -66,33 +66,6 @@ async function postForm<T>(path: string, formData: FormData): Promise<T> {
   return undefined as T
 }
 
-// Variante sin Authorization para endpoints públicos (p. ej. la demo del onboarding,
-// que corre antes de que exista sesión).
-async function postFormPublic<T>(path: string, formData: FormData): Promise<T> {
-  const res = await fetch(`${BASE_URL}${path}`, {
-    method: 'POST',
-    body: formData,
-  })
-  if (!res.ok) throw new Error(`HTTP ${res.status}`)
-  const contentType = res.headers.get('content-type')
-  if (contentType?.includes('application/json')) return res.json()
-  return undefined as T
-}
-
-// Variante sin Authorization para endpoints públicos con cuerpo JSON (p. ej. los eventos del
-// A/B test del onboarding, que corren antes de que exista sesión).
-async function postPublic<T>(path: string, body: unknown): Promise<T> {
-  const res = await fetch(`${BASE_URL}${path}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-  if (!res.ok) throw new Error(`HTTP ${res.status}`)
-  const contentType = res.headers.get('content-type')
-  if (contentType?.includes('application/json')) return res.json()
-  return undefined as T
-}
-
 async function put<T>(path: string, body: unknown): Promise<T> {
   const { data: { session } } = await supabase.auth.getSession()
   const token = session?.access_token ?? ''
@@ -120,4 +93,4 @@ async function del<T>(path: string): Promise<T> {
   return undefined as T
 }
 
-export const apiClient = { get, post, postForm, postFormPublic, postPublic, put, delete: del }
+export const apiClient = { get, post, postForm, put, delete: del }

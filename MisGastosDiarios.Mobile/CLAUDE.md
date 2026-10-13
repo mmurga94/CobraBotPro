@@ -101,6 +101,9 @@ features/
   goals/                    # Metas de ahorro: api, useSavingsGoals, goalsStore, GoalCard, GoalFormModal
   savings/                  # Ahorro total: api, useSavings (se recalcula al cambiar gastos/ingresos),
                             #   SavingsCard, InitialSavingsModal
+  onboarding/               # Onboarding sin sesión: preguntas (answers), "Tu plan", demos del aviso y de la foto,
+                            #   "Tu mes", onboardingStorage (moneda, metas y bancos hasta tener cuenta) y
+                            #   useFlushOnboardingData (sube la moneda)
   pending/                  # Cola de consumos detectados + pendingStore (notificador de cambios)
     components/PendingReview.tsx  # Revisión con el mazo de cards (pantalla /pending)
   notifications/
@@ -141,6 +144,35 @@ constants/
 > "Agregar" abre `ImportFromPhotoModal` (que tiene un botón "Agregar manualmente" →
 > `CreateExpenseModal`); ambos modales se renderizan en `(tabs)/_layout.tsx`. Por eso
 > sus archivos de ruta (`add.tsx`, `menu.tsx`) son stubs `<View/>`.
+
+## Onboarding
+
+Sin sesión la app abre `/onboarding`, en el verde del funnel (igual que el paywall):
+
+bienvenida → preguntas → "Tu plan" → demo del aviso → demo de la foto → "Tu mes" → paywall
+
+- Bienvenida: los avisos de consumos primero, con una push de ejemplo.
+- Preguntas (`features/onboarding/answers.ts`), todas de selección múltiple salvo la moneda: metas, cómo lleva
+  sus gastos hoy, qué le pasa más seguido, cómo paga, de qué banco son sus tarjetas (solo si paga con tarjeta) y
+  moneda. `BANKS` lista los bancos que el backend lee (las plantillas de `BankEmailParserService`); al sumar una
+  plantilla, se suma ahí. Yape va en los medios de pago.
+- "Tu plan" (`OnboardingPlan`): un momento de "Armando tu plan…" y lo que hará Cerdito según las respuestas, con
+  los avisos de sus bancos primero. Si solo marcó "Otro banco", lo dice y ofrece foto o a mano.
+- Las demos son cortas y de ejemplo (`demoData.ts`): no piden permisos, no llaman al backend ni a la IA, y nada
+  pasa a la cuenta.
+  - Aviso (`OnboardingNotificationDemo`): una push con el texto de `BankEmailIngestor`, nombrando el banco que
+    eligió. En Android trae sus botones; en iOS, como la real, no: al tocarla (o con Editar) se abre la revisión
+    con `ExpenseCardFields`. Al resolverla muestra lo que se ganó y sigue con "Continuar".
+  - Foto (`OnboardingPhotoDemo`): una captura dibujada; "Analizar ejemplo" muestra los gastos ya categorizados con
+    `ExpenseCard`, como en el tab Gastos.
+- "Tu mes" (`OnboardingMonthPreview`) arma Analizar y Presupuesto con sus tarjetas: `HighlightCard` +
+  `GradientAmount` + `DeltaBadge`, `DonutChart`, `InsightsCarousel`, y `BudgetSummaryCard` + `BudgetCardRow`
+  (`features/budgets/components/BudgetCards.tsx`, las mismas del tab Presupuesto).
+- La primera meta elegida cambia el subtítulo de "Tu mes" y el título del paywall; los bancos compatibles que
+  eligió aparecen en el primer beneficio del paywall. La moneda queda en el teléfono y se sube al tener cuenta y
+  suscripción (`useFlushOnboardingData`).
+- Ya no hay demo real con foto ni A/B test: el backend todavía recibe `POST /expenses/extract-from-image-demo` y
+  `/experiments/onboarding/*` de las versiones anteriores.
 
 ## Estado y datos (sin React Query)
 
@@ -204,16 +236,16 @@ lo manda al paywall.
 ## Permiso para la IA
 
 Apple exige avisar y pedir permiso antes de mandar datos personales a una IA de terceros (regla 5.1.2(i)).
-Antes de la primera pregunta al Analista IA o a "¿Puedo gastar?" y antes de leer una foto (importar o la demo
-del onboarding), `useAiConsent().ensure()` muestra una hoja con lo que va a OpenAI: "Aceptar" o "Ahora no".
+Antes de la primera pregunta al Analista IA o a "¿Puedo gastar?" y antes de leer una foto (importar),
+`useAiConsent().ensure()` muestra una hoja con lo que va a OpenAI: "Aceptar" o "Ahora no".
 Sin permiso no se manda nada.
 
 - Cada pantalla pone su propia hoja (`sheet`), también dentro de los modales: en iOS un Modal que no es hijo del
   que está abierto no siempre aparece encima.
 - Con cuenta, el permiso lo guarda el backend (`aiConsentAt` en `GET /usersettings`). El backend también lo usa:
   sin permiso, un correo del banco que la plantilla no entiende no va al LLM y se ignora.
-- En el onboarding todavía no hay cuenta: queda en el teléfono y se sube al entrar (también si al aceptar no había
-  conexión).
+- Si al aceptar no hay conexión, queda en el teléfono y se sube después (también el que se dio sin cuenta en el
+  onboarding de versiones anteriores).
 - Se quita desde el menú ("IA con tus datos"). Si se suma una función con IA, va en la hoja (`SHARED_DATA`) y en la
   política de privacidad.
 - El ícono y color automático de una categoría no lo piden: solo mandan su nombre.

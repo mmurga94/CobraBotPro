@@ -1,26 +1,9 @@
 import { Ionicons } from '@expo/vector-icons'
 import { StyleSheet, Text, View } from 'react-native'
-import { IoniconName } from '@/features/expenses/constants/categoryIcons'
-
-// Datos predefinidos de la demo guiada. Se mantienen sincronizados:
-// - lo que dibuja <MockStatement /> (la "foto" de movimientos),
-// - los gastos que la simulación "extrae",
-// - la categoría que cada gasto trae ya seleccionada.
-export const MOCK_GUIDED_CATEGORIES: { name: string; color: string; icon: IoniconName }[] = [
-  { name: 'Transporte', color: '#60a5fa', icon: 'car' },
-  { name: 'Restaurantes', color: '#fb923c', icon: 'restaurant' },
-  { name: 'Supermercado', color: '#4ade80', icon: 'cart' },
-]
-
-// `categoryIndex` referencia la categoría de MOCK_GUIDED_CATEGORIES que queda seleccionada.
-export const MOCK_STATEMENT_ITEMS: { description: string; amount: number; categoryIndex: number }[] = [
-  { description: 'Uber', amount: 12.9, categoryIndex: 0 },
-  { description: 'Starbucks', amount: 18.5, categoryIndex: 1 },
-  { description: 'Metro', amount: 64.3, categoryIndex: 2 },
-]
+import { DEMO_PHOTO_ITEMS } from './demoData'
 
 // "Captura" de movimientos dibujada con Views (sin imágenes). Imita el screenshot de una app
-// bancaria para que la demo guiada se sienta como subir una foto real.
+// bancaria para que la demo de la foto se sienta como subir una foto real.
 export function MockStatement() {
   return (
     <View style={styles.frame}>
@@ -28,10 +11,10 @@ export function MockStatement() {
         <View style={styles.dot} />
         <Text style={styles.headerText}>Movimientos</Text>
       </View>
-      {MOCK_STATEMENT_ITEMS.map((item, i) => (
-        <View key={i} style={[styles.row, i < MOCK_STATEMENT_ITEMS.length - 1 && styles.rowBorder]}>
+      {DEMO_PHOTO_ITEMS.map((item, i) => (
+        <View key={i} style={[styles.row, i < DEMO_PHOTO_ITEMS.length - 1 && styles.rowBorder]}>
           <View style={styles.rowIcon}>
-            <Ionicons name="card-outline" size={16} color="#9ca3af" />
+            <Ionicons name="card-outline" size={16} color="#6b7280" />
           </View>
           <Text style={styles.rowDesc}>{item.description}</Text>
           <Text style={styles.rowAmount}>-{item.amount.toFixed(2)}</Text>

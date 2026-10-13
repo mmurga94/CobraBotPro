@@ -6,10 +6,11 @@ import { supabase } from '@/lib/supabase'
 /**
  * Permiso para que los datos del usuario vayan a la IA (OpenAI): Apple exige pedirlo antes de compartirlos (regla
  * 5.1.2(i)). Con cuenta lo guarda el backend, que también lo usa para decidir si un correo del banco que no
- * reconoce puede ir a la IA. En el onboarding todavía no hay cuenta: queda en el teléfono y se sube al entrar.
+ * reconoce puede ir a la IA. Sin conexión (o sin cuenta, en el onboarding de versiones anteriores) queda en el
+ * teléfono y se sube después.
  */
 
-// Aceptó sin cuenta (onboarding) o sin conexión: falta subirlo.
+// Aceptó sin conexión (o sin cuenta, en versiones anteriores): falta subirlo.
 const PENDING_KEY = 'ai-consent:pending'
 
 // Lo que dice el backend. null: todavía no se consultó.
@@ -36,7 +37,7 @@ async function uploadPending(): Promise<void> {
   }
 }
 
-/** Si ya aceptó. Se llama también al entrar, para subir el permiso que dio en el onboarding. */
+/** Si ya aceptó. Se llama también al entrar, para subir el permiso que quedó pendiente. */
 export async function hasAiConsent(): Promise<boolean> {
   if ((await AsyncStorage.getItem(PENDING_KEY)) === '1') {
     void uploadPending()
