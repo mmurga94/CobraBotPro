@@ -14,7 +14,6 @@ import {
   View,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { EmailSyncHint } from '@/features/emailForwarding/components/EmailSyncHint'
 import { useCreateExpense } from '../hooks/useCreateExpense'
 import { useUpdateExpense } from '../hooks/useUpdateExpense'
 import { useExpenseCategories } from '../hooks/useExpenseCategories'
@@ -39,8 +38,6 @@ interface Props {
   expense?: Expense
   /** Alta: muestra un acceso a importar desde foto (el alta manual es lo primero que se abre). */
   onImportFromPhoto?: () => void
-  /** Alta: muestra la sugerencia de sincronizar el correo (si no lo sincronizó) y abre esa pantalla. */
-  onOpenEmailSync?: () => void
   /** Alta: plantilla elegida en la pantalla del "+", que se aplica al abrir. */
   initialTemplate?: ExpenseTemplate | null
 }
@@ -71,7 +68,7 @@ function makeValueFromExpense(e: Expense): ExpenseCardValue {
   }
 }
 
-export function ExpenseFormModal({ visible, onClose, onSuccess, localCurrency, expense, onImportFromPhoto, onOpenEmailSync, initialTemplate }: Props) {
+export function ExpenseFormModal({ visible, onClose, onSuccess, localCurrency, expense, onImportFromPhoto, initialTemplate }: Props) {
   const isEdit = !!expense
   const { categories } = useExpenseCategories()
   const paymentMethods = usePaymentMethods()
@@ -290,8 +287,6 @@ export function ExpenseFormModal({ visible, onClose, onSuccess, localCurrency, e
                 : <Text style={styles.submitBtnText}>{isEdit ? 'Guardar Cambios' : 'Registrar Gasto'}</Text>
               }
             </TouchableOpacity>
-
-            {!isEdit && onOpenEmailSync && <EmailSyncHint active={visible} onOpen={onOpenEmailSync} />}
           </ScrollView>
         </KeyboardAvoidingView>
 

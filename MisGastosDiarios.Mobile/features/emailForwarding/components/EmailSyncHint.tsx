@@ -5,16 +5,16 @@ import { Ionicons } from '@expo/vector-icons'
 import { outlookApi } from '@/features/outlook/api/outlookApi'
 import { emailForwardingApi } from '../api/emailForwardingApi'
 
-// Pista chica en el alta manual: sincronizando el correo, los consumos de la tarjeta se anotan solos. Solo
+// Pista chica en "Agregar gasto" (el "+"): sincronizando el correo, los consumos de la tarjeta se anotan solos. Solo
 // mientras no tenga Outlook conectado ni le llegue nada por el reenvío de Gmail, y hasta que la cierre.
 
 const DISMISSED_KEY = 'emailSyncHint:dismissed'
 
-// Conectado no cambia en la sesión: una vez visto, no se vuelve a preguntar cada vez que se abre el alta.
+// Conectado no cambia en la sesión: una vez visto, no se vuelve a preguntar cada vez que se abre el "+".
 let connectedCache = false
 
 interface Props {
-  /** El alta está abierta: recién ahí se consulta. */
+  /** "Agregar gasto" está abierto: recién ahí se consulta. */
   active: boolean
   onOpen: () => void
 }

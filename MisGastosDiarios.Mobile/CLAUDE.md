@@ -144,11 +144,10 @@ constants/
   Gastos, Ingresos, Ahorro y metas, Analizar, Analista IA, ¿Puedo gastar?, Categorías, Medios de pago y
   "Configuración" (`app/settings.tsx`: permiso de la IA, política de privacidad y eliminar cuenta). Abajo, Cerrar
   sesión.
-- **Agregar ("+")** (`ImportFromPhotoModal`, "Agregar gasto"): primero "Agregar manualmente" en verde, después las
-  plantillas y, "o desde una foto", la importación.
-- **Alta manual** (`ExpenseFormModal`): debajo de "Registrar Gasto", una sugerencia chica de sincronizar el correo
-  (`EmailSyncHint`) mientras no tenga Outlook conectado ni le llegue nada por el reenvío de Gmail; se cierra con ✕
-  y no vuelve.
+- **Agregar ("+")** (`ImportFromPhotoModal`, "Agregar gasto"): dos botones, "Agregar manualmente" (verde) y "Desde
+  una foto" (lleva a la importación, con flecha para volver); debajo, las plantillas y una sugerencia chica de
+  sincronizar el correo (`EmailSyncHint`) mientras no tenga Outlook conectado ni le llegue nada por el reenvío de
+  Gmail (con ✕ no vuelve). El "Desde foto" del alta manual abre directo en la importación (`startAtPhoto`).
 
 > Los tabs **Agregar** y **Menú** no navegan a una pantalla: usan un `tabBarButton`
 > personalizado en `(tabs)/_layout.tsx` que abre un modal/drawer sobre el tab activo.

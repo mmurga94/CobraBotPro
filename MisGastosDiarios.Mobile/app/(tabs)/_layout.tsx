@@ -36,6 +36,8 @@ function TabIcon({ name, focused }: { name: keyof typeof Ionicons.glyphMap; focu
 export default function TabLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  // "Desde foto" del alta manual abre directo en la foto; el "+", en "Agregar gasto" (manual o foto).
+  const [importAtPhoto, setImportAtPhoto] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [templateToUse, setTemplateToUse] = useState<ExpenseTemplate | null>(null);
   const { localCurrency } = useUserSettings();
@@ -102,7 +104,10 @@ export default function TabLayout() {
             title: 'Agregar',
             tabBarButton: () => (
               <Pressable
-                onPress={() => setImportOpen(true)}
+                onPress={() => {
+                  setImportAtPhoto(false);
+                  setImportOpen(true);
+                }}
                 style={({ pressed }) => [styles.addButtonWrapper, pressed && { opacity: 0.85 }]}
               >
                 <View style={styles.addButtonCircle}>
@@ -140,6 +145,8 @@ export default function TabLayout() {
         onSuccess={() => {}}
         localCurrency={localCurrency}
         onAddManual={() => switchModal(() => setImportOpen(false), () => setCreateOpen(true))}
+        startAtPhoto={importAtPhoto}
+        onOpenEmailSync={() => switchModal(() => setImportOpen(false), () => router.push('/email-sync'))}
         onUseTemplate={template => switchModal(() => setImportOpen(false), () => {
           setTemplateToUse(template);
           setCreateOpen(true);
@@ -154,11 +161,10 @@ export default function TabLayout() {
         initialTemplate={templateToUse}
         onSuccess={() => {}}
         localCurrency={localCurrency}
-        onImportFromPhoto={() => switchModal(() => setCreateOpen(false), () => setImportOpen(true))}
-        onOpenEmailSync={() => switchModal(() => {
-          setCreateOpen(false);
-          setTemplateToUse(null);
-        }, () => router.push('/email-sync'))}
+        onImportFromPhoto={() => switchModal(() => setCreateOpen(false), () => {
+          setImportAtPhoto(true);
+          setImportOpen(true);
+        })}
       />
     </>
   );
