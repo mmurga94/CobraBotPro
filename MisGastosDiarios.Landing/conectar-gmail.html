@@ -10,8 +10,10 @@
     Guía con capturas para conectar Gmail, la que abre el correo de "Enviarme estos pasos por correo" de la app
     (MisGastosDiarios.Mobile/features/emailForwarding/utils/sendSetupSteps.ts). Sigue los pasos de la pantalla
     "Conectar con Gmail" (app/email-forwarding.tsx): si cambian ahí, se cambian acá.
-    La dirección y los correos de los bancos (el filtro) de cada usuario van en el correo, bajo los títulos
-    «TU DIRECCIÓN DE CERDITO» y «LOS CORREOS DE LOS BANCOS» que nombra esta página: la página es la misma para todos.
+    La dirección de cada usuario va en el correo, bajo el título «TU DIRECCIÓN DE CERDITO» que nombra esta página.
+    Los correos de los bancos (lo que va en «De» del filtro) son los mismos para todos y están acá, en
+    #correos-bancos: son los remitentes de las plantillas del backend (SenderDomains), y GmailGuideTests revisa
+    que estén todos.
     Las capturas son las de la app (assets/images/email-forwarding), sin datos de nadie.
   -->
   <style>
@@ -128,6 +130,41 @@
     }
 
     .step-intro { margin-bottom: 1.25rem; color: #d1d5db; }
+
+    /* Los correos de los bancos, para copiar */
+    .copy-box {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-top: 0.6rem;
+      padding: 0.75rem;
+      border: 1px solid rgba(74, 222, 128, 0.45);
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.3);
+    }
+
+    .copy-box code {
+      flex: 1;
+      padding: 0;
+      background: none;
+      color: #f9fafb;
+      font-size: 0.85rem;
+      line-height: 1.5;
+    }
+
+    .copy-btn {
+      flex: none;
+      padding: 0.6rem 1.1rem;
+      border: none;
+      border-radius: 8px;
+      background: var(--green);
+      color: #fff;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover { background: #15803d; }
 
     /* Los 4 pasos de un vistazo */
     .overview {
@@ -294,6 +331,7 @@
       .overview { grid-template-columns: repeat(2, 1fr); }
       .step { padding: 1.25rem 1rem; }
       .substeps > li { padding-left: 2.4rem; }
+      .copy-box { flex-direction: column; align-items: stretch; }
     }
   </style>
 </head>
@@ -309,23 +347,23 @@
 
     <div class="have">
       <p>
-        ✉️ <strong>Antes de empezar</strong>, abre el correo <strong>«Cerdito: cómo conectar tu Gmail»</strong> que te
-        enviaste desde la app. En los pasos vas a copiar de ahí y pegar en Gmail estas <strong>2 cosas</strong>:
+        ✉️ <strong>Antes de empezar</strong>, ten a mano el correo <strong>«Cerdito: cómo conectar tu Gmail»</strong>
+        que te enviaste desde la app. En los pasos vas a copiar y pegar en Gmail estas <strong>2 cosas</strong>:
       </p>
       <ol class="to-copy">
         <li>
           <strong>Tu dirección de Cerdito</strong>: una dirección de correo que Cerdito creó solo para ti.
-          En el correo está debajo de «TU DIRECCIÓN DE CERDITO». La pegas en el <a href="#paso-1">paso 1</a>.
+          Está en ese correo, debajo de «TU DIRECCIÓN DE CERDITO». La pegas en el <a href="#paso-1">paso 1</a>.
         </li>
         <li>
-          <strong>Los correos de los bancos</strong>: los correos desde los que los bancos te avisan de cada consumo.
-          Están todos juntos en una línea, así: <code>notificacionesbcp.com.pe OR viabcp.com OR …</code>
-          En el correo están debajo de «LOS CORREOS DE LOS BANCOS». Los pegas en el <a href="#paso-3">paso 3</a>.
+          <strong>Los correos de los bancos</strong>: desde estos correos los bancos te avisan de cada consumo. Son
+          los mismos para todos, así que están aquí en la guía, en el <a href="#paso-3">paso 3</a>, con su botón
+          «Copiar».
         </li>
       </ol>
       <p class="hint">
-        ¿No tienes el correo? Las 2 cosas también están en la app, en <strong>Sincronizar correo → Gmail</strong>,
-        cada una con su botón «Copiar».
+        ¿No tienes el correo? Tu dirección también está en la app, en <strong>Sincronizar correo → Gmail</strong>,
+        con su botón «Copiar».
       </p>
     </div>
 
@@ -425,11 +463,14 @@
           <img class="shot" src="assets/gmail/gmail-search-options.png" width="440" height="112" alt="El ícono de opciones de búsqueda de Gmail" loading="lazy" />
         </li>
         <li data-step="3">
-          <p>En el primer campo, <strong>«De»</strong>, <strong>pega los correos de los bancos</strong>.</p>
+          <p>En el primer campo, <strong>«De»</strong>, <strong>pega los correos de los bancos</strong>. Cópialos de aquí:</p>
+          <div class="copy-box">
+            <code id="correos-bancos">notificacionesbcp.com.pe OR viabcp.com OR bcp.com.pe OR netinterbank.com.pe OR interbank.com.pe OR interbank.pe OR bbva.com.pe OR bbva.pe OR yape.pe OR yape.com.pe OR dinersenlinea.pe OR pe.notificaciones.bancofalabella.com OR bancofalabella.com OR servicioalcliente.sip.pe OR sip.pe</code>
+            <button type="button" class="copy-btn" id="copiar-correos">Copiar</button>
+          </div>
           <p class="paste">
-            📋 Cópialos del correo que te enviaste: están debajo de «LOS CORREOS DE LOS BANCOS». Copia toda la línea
-            junta, del primero al último, tal como está (con los «OR»: así Gmail entiende que sirve cualquiera de
-            ellos). No escribas nada en los demás campos.
+            📋 Con el botón «Copiar» se copian todos juntos, tal como están (con los «OR»: así Gmail entiende que
+            sirve cualquiera de ellos). Pégalos así, sin cambiar nada, y no escribas nada en los demás campos.
           </p>
           <img class="shot" src="assets/gmail/gmail-filter-from.png" width="720" height="94" alt="El campo De de la búsqueda de Gmail" loading="lazy" />
         </li>
@@ -467,5 +508,20 @@
       <p>© 2026 MMV Apps · Cerdito</p>
     </footer>
   </main>
+  <script>
+    // Sin permiso para el portapapeles, deja los correos seleccionados para copiarlos con el teclado.
+    const copyButton = document.getElementById('copiar-correos')
+    copyButton.addEventListener('click', async () => {
+      const senders = document.getElementById('correos-bancos')
+      try {
+        await navigator.clipboard.writeText(senders.textContent)
+        copyButton.textContent = '¡Copiado!'
+      } catch {
+        getSelection().selectAllChildren(senders)
+        copyButton.textContent = 'Presiona Ctrl+C (⌘C en Mac)'
+      }
+      setTimeout(() => { copyButton.textContent = 'Copiar' }, 3000)
+    })
+  </script>
 </body>
 </html>

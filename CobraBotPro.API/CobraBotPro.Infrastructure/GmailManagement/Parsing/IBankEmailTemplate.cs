@@ -10,6 +10,11 @@ internal interface IBankEmailTemplate
 {
     string Bank { get; }
 
+    /// <summary>
+    /// Los remitentes del banco: van en el filtro de Gmail del usuario. La guía web para conectar Gmail
+    /// (MisGastosDiarios.Landing/conectar-gmail.html) los trae escritos: al sumar uno, se suma allá (lo revisa
+    /// GmailGuideTests).
+    /// </summary>
     string[] SenderDomains { get; }
 
     bool CanHandle(string from, string subject);

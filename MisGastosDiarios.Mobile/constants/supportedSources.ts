@@ -1,6 +1,7 @@
 // Bancos y billeteras cuyos avisos de consumo lee Cerdito: uno por cada plantilla de BankEmailParserService
 // (backend). Al sumar una plantilla, se suma acá: la lista la muestran el onboarding (preguntas y plan), el
-// paywall y "Sincronizar correo".
+// paywall y "Sincronizar correo". Sus remitentes se suman también en la guía web para conectar Gmail
+// (MisGastosDiarios.Landing/conectar-gmail.html).
 
 export type CardType = 'debit' | 'credit'
 

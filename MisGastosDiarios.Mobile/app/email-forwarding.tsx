@@ -100,7 +100,7 @@ export default function EmailForwardingScreen() {
             {stepsSent && (
               <View style={styles.sentNote}>
                 <Ionicons name="checkmark-circle" size={16} color="#4ade80" />
-                <Text style={styles.sentNoteText}>Abre el correo en la computadora: trae lo que vas a copiar y los pasos con imágenes.</Text>
+                <Text style={styles.sentNoteText}>Abre el correo en la computadora: trae tu dirección y el enlace a los pasos con imágenes.</Text>
               </View>
             )}
             {/* Si cambian los pasos, cambiarlos también en la guía web (MisGastosDiarios.Landing/conectar-gmail.html). */}

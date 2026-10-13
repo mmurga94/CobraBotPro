@@ -333,14 +333,16 @@ correo a la API, que crea el pendiente y manda la push de siempre.
   La guía web usa copias en `MisGastosDiarios.Landing/assets/gmail/`: si se cambia una, se cambia allá también.
   `aspectRatio` en `gmailGuide.ts` es ancho / alto del archivo: si se cambia una imagen, se actualiza ahí.
 - El texto para el campo "De" del filtro (`senderFilter`) lo arma el backend con los remitentes de sus
-  plantillas: al sumar un banco, el filtro se actualiza solo.
+  plantillas: al sumar un banco, el de la app se actualiza solo; el de la guía web se suma a mano (abajo).
 - Gmail se configura en la computadora: el botón "Enviarme estos pasos por correo", al inicio de los
-  pasos, abre la app de correo con un correo para el propio usuario (su email de login) que trae solo lo
-  que va a copiar (la dirección y el filtro) y el enlace a la guía web con los pasos y sus capturas
+  pasos, abre la app de correo con un correo para el propio usuario (su email de login) que trae solo su
+  dirección (lo único que es suyo) y el enlace a la guía web con los pasos y sus capturas
   (`conectar-gmail.html` de la landing), y la pantalla le dice que siga desde su correo en la computadora.
   Es un `mailto:`, sin servidor de correo; sin app de correo abre el menú de compartir. La guía es la
-  misma para todos: la dirección y el filtro no van en el enlace (no queda la dirección en una URL, ni se
-  puede armar un enlace que muestre otra dirección como si fuera la del usuario).
+  misma para todos: trae los correos de los bancos con su botón «Copiar» (los mismos para todos; si se
+  suma una plantilla en el backend, se suman ahí, y `GmailGuideTests` falla si falta alguno), y la
+  dirección no va en el enlace (no queda en una URL, ni se puede armar un enlace que muestre otra dirección
+  como si fuera la del usuario).
 - "Cambiar dirección" (`POST /email-forwarding/regenerate`) invalida la anterior: lo que siga llegando
   ahí rebota.
 
