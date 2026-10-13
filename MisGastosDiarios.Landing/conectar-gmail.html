@@ -10,7 +10,8 @@
     Guía con capturas para conectar Gmail, la que abre el correo de "Enviarme estos pasos por correo" de la app
     (MisGastosDiarios.Mobile/features/emailForwarding/utils/sendSetupSteps.ts). Sigue los pasos de la pantalla
     "Conectar con Gmail" (app/email-forwarding.tsx): si cambian ahí, se cambian acá.
-    La dirección y el filtro de cada usuario van en el correo, no acá: la página es la misma para todos.
+    La dirección y los correos de los bancos (el filtro) de cada usuario van en el correo, bajo los títulos
+    «TU DIRECCIÓN DE CERDITO» y «LOS CORREOS DE LOS BANCOS» que nombra esta página: la página es la misma para todos.
     Las capturas son las de la app (assets/images/email-forwarding), sin datos de nadie.
   -->
   <style>
@@ -79,9 +80,6 @@
     .lead { color: #d1d5db; font-size: 1.05rem; margin-bottom: 1.5rem; }
 
     .have {
-      display: flex;
-      gap: 0.75rem;
-      align-items: flex-start;
       background: rgba(22, 163, 74, 0.10);
       border: 1px solid rgba(22, 163, 74, 0.35);
       border-radius: 12px;
@@ -90,7 +88,46 @@
       font-size: 0.95rem;
     }
 
-    .have .icon { font-size: 1.2rem; line-height: 1.4; }
+    .to-copy {
+      list-style: none;
+      counter-reset: copy;
+      margin: 0.75rem 0;
+    }
+
+    .to-copy li {
+      counter-increment: copy;
+      position: relative;
+      padding: 0.6rem 0.75rem 0.6rem 2.6rem;
+      margin-top: 0.5rem;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.25);
+    }
+
+    .to-copy li::before {
+      content: counter(copy);
+      position: absolute;
+      left: 0.75rem;
+      top: 0.65rem;
+      width: 1.4rem;
+      height: 1.4rem;
+      border-radius: 50%;
+      background: var(--green);
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 700;
+      line-height: 1.4rem;
+      text-align: center;
+    }
+
+    code {
+      padding: 0.05rem 0.35rem;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      font-size: 0.85em;
+      word-break: break-word;
+    }
+
+    .step-intro { margin-bottom: 1.25rem; color: #d1d5db; }
 
     /* Los 4 pasos de un vistazo */
     .overview {
@@ -271,18 +308,31 @@
     </p>
 
     <div class="have">
-      <span class="icon">✉️</span>
       <p>
-        Ten a mano el correo <strong>«Cerdito: cómo conectar tu Gmail»</strong> que te enviaste desde la app:
-        ahí están <strong>tu dirección de Cerdito</strong> y <strong>el filtro</strong> que vas a copiar y pegar.
-        También los encuentras en la app, en <strong>Sincronizar correo → Gmail</strong>.
+        ✉️ <strong>Antes de empezar</strong>, abre el correo <strong>«Cerdito: cómo conectar tu Gmail»</strong> que te
+        enviaste desde la app. En los pasos vas a copiar de ahí y pegar en Gmail estas <strong>2 cosas</strong>:
+      </p>
+      <ol class="to-copy">
+        <li>
+          <strong>Tu dirección de Cerdito</strong>: una dirección de correo que Cerdito creó solo para ti.
+          En el correo está debajo de «TU DIRECCIÓN DE CERDITO». La pegas en el <a href="#paso-1">paso 1</a>.
+        </li>
+        <li>
+          <strong>Los correos de los bancos</strong>: los correos desde los que los bancos te avisan de cada consumo.
+          Están todos juntos en una línea, así: <code>notificacionesbcp.com.pe OR viabcp.com OR …</code>
+          En el correo están debajo de «LOS CORREOS DE LOS BANCOS». Los pegas en el <a href="#paso-3">paso 3</a>.
+        </li>
+      </ol>
+      <p class="hint">
+        ¿No tienes el correo? Las 2 cosas también están en la app, en <strong>Sincronizar correo → Gmail</strong>,
+        cada una con su botón «Copiar».
       </p>
     </div>
 
     <ol class="overview">
       <li><a href="#paso-1"><span class="num">1</span>Agrega tu dirección<span class="where">💻 Computadora</span></a></li>
       <li><a href="#paso-2"><span class="num">2</span>Confirma el reenvío<span class="where">📱 Celular</span></a></li>
-      <li><a href="#paso-3"><span class="num">3</span>Crea el filtro<span class="where">💻 Computadora</span></a></li>
+      <li><a href="#paso-3"><span class="num">3</span>Reenvía los correos del banco<span class="where">💻 Computadora</span></a></li>
       <li><a href="#paso-4"><span class="num">4</span>Listo<span class="where">🎉</span></a></li>
     </ol>
 
@@ -313,7 +363,9 @@
         </li>
         <li data-step="1">
           <p><strong>Pega tu dirección de Cerdito</strong> y haz clic en <strong>«Siguiente»</strong>.</p>
-          <p class="paste">📋 Tu dirección de Cerdito está en el correo que te enviaste.</p>
+          <p class="paste">
+            📋 Cópiala del correo que te enviaste: está debajo de «TU DIRECCIÓN DE CERDITO».
+          </p>
           <img class="shot" src="assets/gmail/gmail-add-forwarding-dialog.png" width="572" height="256" alt="La ventana para pegar la dirección de reenvío" loading="lazy" />
         </li>
         <li data-step="1">
@@ -350,8 +402,8 @@
         </li>
       </ol>
       <p class="warning">
-        Vuelve a la computadora y <strong>recarga Gmail</strong>. No hace falta activar el reenvío en esa pantalla:
-        el filtro del paso 3 reenvía solo los correos de tu banco.
+        Vuelve a la computadora y <strong>recarga Gmail</strong> (tecla F5). No actives nada más en esa pantalla
+        de Gmail: en el paso 3 eliges que a Cerdito le lleguen solo los correos de tu banco.
       </p>
     </section>
 
@@ -360,25 +412,33 @@
         <span class="num">3</span>
         <div>
           <span class="badge">💻 En la computadora</span>
-          <h2>Crea el filtro de tu banco</h2>
+          <h2>Reenvía a Cerdito los correos de tu banco</h2>
         </div>
       </div>
+      <p class="step-intro">
+        Aquí le dices a Gmail que le pase a Cerdito solo los correos de los bancos, y ninguno más. Gmail a esto lo
+        llama «filtro»: por eso los botones dicen «Crear filtro».
+      </p>
       <ol class="substeps">
         <li data-step="3">
           <p>En Gmail, haz clic en el <strong>ícono de opciones</strong> de la barra de búsqueda, a la derecha.</p>
           <img class="shot" src="assets/gmail/gmail-search-options.png" width="440" height="112" alt="El ícono de opciones de búsqueda de Gmail" loading="lazy" />
         </li>
         <li data-step="3">
-          <p><strong>Pega el filtro en «De»</strong>.</p>
-          <p class="paste">📋 El filtro está en el correo que te enviaste. Los demás campos, déjalos vacíos.</p>
+          <p>En el primer campo, <strong>«De»</strong>, <strong>pega los correos de los bancos</strong>.</p>
+          <p class="paste">
+            📋 Cópialos del correo que te enviaste: están debajo de «LOS CORREOS DE LOS BANCOS». Copia toda la línea
+            junta, del primero al último, tal como está (con los «OR»: así Gmail entiende que sirve cualquiera de
+            ellos). No escribas nada en los demás campos.
+          </p>
           <img class="shot" src="assets/gmail/gmail-filter-from.png" width="720" height="94" alt="El campo De de la búsqueda de Gmail" loading="lazy" />
         </li>
         <li data-step="3">
-          <p>Haz clic en <strong>«Crear filtro»</strong>.</p>
+          <p>Haz clic en <strong>«Crear filtro»</strong>, abajo, al lado de «Buscar».</p>
           <img class="shot" src="assets/gmail/gmail-filter-create.png" width="720" height="137" alt="El botón Crear filtro" loading="lazy" />
         </li>
         <li data-step="3">
-          <p>Marca <strong>«Reenviar a»</strong> y elige <strong>tu dirección de Cerdito</strong>.</p>
+          <p>Marca la casilla <strong>«Reenviar a»</strong> y, en la lista, elige <strong>tu dirección de Cerdito</strong>.</p>
           <img class="shot" src="assets/gmail/gmail-filter-forward-to.png" width="640" height="282" alt="La opción Reenviar a con la dirección de Cerdito" loading="lazy" />
         </li>
         <li data-step="3">
@@ -398,7 +458,8 @@
       </div>
       <p>Cada consumo nuevo de tu tarjeta te llega como notificación de Cerdito para que lo revises.</p>
       <p class="hint">
-        Para probar ahora: reenvía a tu dirección de Cerdito un correo de consumo de tu banco.
+        Para probar ahora: abre en Gmail un correo de un consumo de tu banco, haz clic en «Reenviar» y envíalo a tu
+        dirección de Cerdito.
       </p>
     </section>
 

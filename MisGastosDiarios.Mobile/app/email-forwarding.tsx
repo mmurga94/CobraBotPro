@@ -38,7 +38,7 @@ export default function EmailForwardingScreen() {
   function confirmRegenerate() {
     Alert.alert(
       'Cambiar dirección',
-      'La dirección actual dejará de recibir correos. Tendrás que agregar la nueva en Gmail y cambiarla en el filtro.',
+      'La dirección actual dejará de recibir correos. Tendrás que hacer otra vez los pasos en Gmail con la nueva.',
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -100,7 +100,7 @@ export default function EmailForwardingScreen() {
             {stepsSent && (
               <View style={styles.sentNote}>
                 <Ionicons name="checkmark-circle" size={16} color="#4ade80" />
-                <Text style={styles.sentNoteText}>Abre el correo en la computadora: trae tu dirección, el filtro y los pasos con imágenes.</Text>
+                <Text style={styles.sentNoteText}>Abre el correo en la computadora: trae lo que vas a copiar y los pasos con imágenes.</Text>
               </View>
             )}
             {/* Si cambian los pasos, cambiarlos también en la guía web (MisGastosDiarios.Landing/conectar-gmail.html). */}
@@ -108,8 +108,8 @@ export default function EmailForwardingScreen() {
               <Step number={1} title="Agrega tu dirección">
                 <Text style={styles.stepText}>
                   En la computadora, abre Gmail y haz clic en ⚙ → «Ver toda la configuración» → «Reenvío y correo
-                  POP/IMAP» → «Agregar una dirección de reenvío». Pega tu dirección de Cerdito y acepta los avisos
-                  de Gmail.
+                  POP/IMAP» → «Agregar una dirección de reenvío». Pega tu dirección de Cerdito (la de arriba, con
+                  su botón «Copiar») y acepta los avisos de Gmail.
                 </Text>
                 <GuideImages images={ADD_ADDRESS_GUIDE} />
               </Step>
@@ -120,18 +120,19 @@ export default function EmailForwardingScreen() {
                 </Text>
                 <GuideImages images={CONFIRM_GUIDE} />
               </Step>
-              <Step number={3} title="Crea el filtro de tu banco">
+              <Step number={3} title="Reenvía a Cerdito los correos de tu banco">
                 <Text style={styles.stepText}>
-                  En Gmail, haz clic en el ícono de opciones de la barra de búsqueda (a la derecha) y pega esto en
-                  «De»:
+                  Así a Cerdito le llegan solo los correos de los bancos, y ninguno más (Gmail lo llama «filtro»).
+                  En Gmail, haz clic en el ícono de opciones de la barra de búsqueda (a la derecha). En el primer
+                  campo, «De», pega estos correos de los bancos:
                 </Text>
                 <View style={styles.filterBox}>
                   <Text style={styles.filterText} selectable>{data.senderFilter}</Text>
                   <CopyButton value={data.senderFilter} />
                 </View>
                 <Text style={styles.stepText}>
-                  Haz clic en «Crear filtro», marca «Reenviar a», elige tu dirección de Cerdito y haz clic en
-                  «Crear filtro».
+                  Cópialos con «Copiar»: van todos juntos, tal como están. Después haz clic en «Crear filtro», marca
+                  «Reenviar a», elige tu dirección de Cerdito y haz clic otra vez en «Crear filtro».
                 </Text>
                 <GuideImages images={FILTER_GUIDE} />
               </Step>
@@ -225,7 +226,7 @@ function ConfirmationCard({ confirmation, onOpened }: { confirmation: Forwarding
           <Ionicons name="checkmark-circle" size={18} color="#4ade80" />
           <Text style={styles.confirmedTitle}>Reenvío confirmado</Text>
         </View>
-        <Text style={styles.confirmedText}>Sigue con el filtro de tu banco (paso 3).</Text>
+        <Text style={styles.confirmedText}>Sigue con el paso 3: reenvía a Cerdito los correos de tu banco.</Text>
         <TouchableOpacity onPress={() => setExpanded(true)} style={styles.notConfirmedBtn} activeOpacity={0.7}>
           <Text style={styles.notConfirmedText}>No confirmé el reenvío</Text>
           <Ionicons name="chevron-down" size={14} color="#a78bfa" />

@@ -325,6 +325,8 @@ correo a la API, que crea el pendiente y manda la push de siempre.
   reaparece completo.
 - Los pasos solo dicen qué tocar. Tienen que coincidir con la guía web
   (`MisGastosDiarios.Landing/conectar-gmail.html`).
+- Lenguaje simple, sin dar nada por obvio: al usuario no se le dice "filtro" a secas sino "los correos de
+  los bancos" (lo que va en «De»), y se le dice de dónde copiar cada cosa y dónde pegarla.
 - Cada paso puede traer capturas de Gmail ("Ver imágenes", plegadas): están en
   `assets/images/email-forwarding/`, recortadas alrededor de lo que se toca, con una flecha roja y sin
   datos personales (los correos que se ven son genéricos: tu.correo@gmail.com, tu-direccion@...).

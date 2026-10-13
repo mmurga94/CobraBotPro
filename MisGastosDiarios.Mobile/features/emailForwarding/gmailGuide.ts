@@ -63,7 +63,7 @@ export const FILTER_GUIDE: GuideImage[] = [
     aspectRatio: 440 / 112,
   },
   {
-    caption: 'Pega el filtro en «De»',
+    caption: 'En «De», pega los correos de los bancos',
     source: require('../../assets/images/email-forwarding/gmail-filter-from.png'),
     aspectRatio: 720 / 94,
   },
