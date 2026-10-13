@@ -145,9 +145,9 @@ constants/
   "Configuración" (`app/settings.tsx`: permiso de la IA, política de privacidad y eliminar cuenta). Abajo, Cerrar
   sesión.
 - **Agregar ("+")** (`ImportFromPhotoModal`, "Agregar gasto"): dos botones, "Agregar manualmente" (verde) y "Desde
-  una foto" (lleva a la importación, con flecha para volver); debajo, las plantillas y una sugerencia chica de
-  sincronizar el correo (`EmailSyncHint`) mientras no tenga Outlook conectado ni le llegue nada por el reenvío de
-  Gmail (con ✕ no vuelve). El "Desde foto" del alta manual abre directo en la importación (`startAtPhoto`).
+  una foto" (lleva a la importación, con flecha para volver); justo debajo, siempre, una fila chica "¿Pagas con
+  tarjeta? Sincroniza tu correo" (`EmailSyncHint`, lleva a "Sincronizar correo"), y después las plantillas. El
+  "Desde foto" del alta manual abre directo en la importación (`startAtPhoto`).
 
 > Los tabs **Agregar** y **Menú** no navegan a una pantalla: usan un `tabBarButton`
 > personalizado en `(tabs)/_layout.tsx` que abre un modal/drawer sobre el tab activo.
