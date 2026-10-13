@@ -101,6 +101,8 @@ features/
   goals/                    # Metas de ahorro: api, useSavingsGoals, goalsStore, GoalCard, GoalFormModal
   savings/                  # Ahorro total: api, useSavings (se recalcula al cambiar gastos/ingresos),
                             #   SavingsCard, InitialSavingsModal
+  onboarding/               # Onboarding sin sesión: demo de notificaciones, lista del cierre, onboardingStorage
+                            #   (moneda y meta hasta tener cuenta) y useFlushOnboardingData (las sube)
   pending/                  # Cola de consumos detectados + pendingStore (notificador de cambios)
     components/PendingReview.tsx  # Revisión con el mazo de cards (pantalla /pending)
   notifications/
@@ -141,6 +143,20 @@ constants/
 > "Agregar" abre `ImportFromPhotoModal` (que tiene un botón "Agregar manualmente" →
 > `CreateExpenseModal`); ambos modales se renderizan en `(tabs)/_layout.tsx`. Por eso
 > sus archivos de ruta (`add.tsx`, `menu.tsx`) son stubs `<View/>`.
+
+## Onboarding
+
+Sin sesión la app abre `/onboarding`: bienvenida → meta → moneda → demo de notificaciones → "Listo" → paywall.
+La bienvenida cuenta todo lo que hace Cerdito (avisos de consumos, foto o a mano, el analista), no solo la foto.
+
+- La demo (`OnboardingNotificationDemo`) es de ejemplo: tres push simuladas con los textos de `BankEmailIngestor`
+  (con categoría automática, sin categoría y posible duplicado). No pide permisos, no llama al backend ni a la IA,
+  y lo que se guarda ahí no pasa a la cuenta. En Android la push trae sus botones; en iOS, como la real, no: al
+  tocarla se abre la revisión.
+- La meta cambia el cierre y el título del paywall. La moneda queda en el teléfono y se sube al tener cuenta y
+  suscripción (`useFlushOnboardingData`).
+- Ya no hay demo real con foto ni A/B test: el backend todavía recibe `POST /expenses/extract-from-image-demo` y
+  `/experiments/onboarding/*` de las versiones anteriores.
 
 ## Estado y datos (sin React Query)
 
@@ -204,16 +220,16 @@ lo manda al paywall.
 ## Permiso para la IA
 
 Apple exige avisar y pedir permiso antes de mandar datos personales a una IA de terceros (regla 5.1.2(i)).
-Antes de la primera pregunta al Analista IA o a "¿Puedo gastar?" y antes de leer una foto (importar o la demo
-del onboarding), `useAiConsent().ensure()` muestra una hoja con lo que va a OpenAI: "Aceptar" o "Ahora no".
+Antes de la primera pregunta al Analista IA o a "¿Puedo gastar?" y antes de leer una foto (importar),
+`useAiConsent().ensure()` muestra una hoja con lo que va a OpenAI: "Aceptar" o "Ahora no".
 Sin permiso no se manda nada.
 
 - Cada pantalla pone su propia hoja (`sheet`), también dentro de los modales: en iOS un Modal que no es hijo del
   que está abierto no siempre aparece encima.
 - Con cuenta, el permiso lo guarda el backend (`aiConsentAt` en `GET /usersettings`). El backend también lo usa:
   sin permiso, un correo del banco que la plantilla no entiende no va al LLM y se ignora.
-- En el onboarding todavía no hay cuenta: queda en el teléfono y se sube al entrar (también si al aceptar no había
-  conexión).
+- Si al aceptar no hay conexión, queda en el teléfono y se sube después (también el que se dio sin cuenta en el
+  onboarding de versiones anteriores).
 - Se quita desde el menú ("IA con tus datos"). Si se suma una función con IA, va en la hoja (`SHARED_DATA`) y en la
   política de privacidad.
 - El ícono y color automático de una categoría no lo piden: solo mandan su nombre.

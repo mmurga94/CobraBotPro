@@ -19,7 +19,6 @@ import { useOfferings } from '@/features/subscriptions/hooks/useOfferings';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useSubscription } from '@/features/subscriptions/SubscriptionContext';
 import { onboardingStorage, OnboardingGoal } from '@/features/onboarding/onboardingStorage';
-import { reportConverted } from '@/features/onboarding/abExperiment';
 import { PRIVACY_POLICY_URL, TERMS_URL } from '@/constants/legalLinks';
 
 // Título del paywall según la meta elegida en el onboarding (corto y personalizado). Fallback
@@ -36,6 +35,7 @@ const SOCIAL_PROOF_QUOTE = 'Por fin sé en qué se me iba el sueldo.';
 const SOCIAL_PROOF_AUTHOR = '— María G.';
 
 const FEATURES = [
+  { icon: 'bell', text: 'Avisos de cada consumo de tu tarjeta' },
   { icon: 'bar-chart', text: 'Registro ilimitado de gastos' },
   { icon: 'camera', text: 'Importa gastos desde fotos con IA' },
   { icon: 'pie-chart', text: 'Análisis y gráficas por categoría' },
@@ -97,8 +97,6 @@ export default function PaywallScreen() {
     setPurchasing(true);
     try {
       await Purchases.purchasePackage(activePackage);
-      // Conversión del A/B test del onboarding (best-effort, idempotente).
-      await reportConverted();
       if (session) {
         await refresh();
       } else {

@@ -103,7 +103,7 @@ function RootLayoutNav({ fontsLoaded }: { fontsLoaded: boolean }) {
 
   // Recordatorio diario de gastos: una vez que el usuario está dentro y pagado, pedimos permiso
   // (si hace falta) y agendamos la notificación local de las 22:00. Guard para correrlo una sola vez.
-  // También se sube el permiso de la IA que dio en el onboarding, antes de tener cuenta.
+  // También se sube el permiso de la IA que quedó pendiente en el teléfono.
   const reminderSyncedRef = useRef(false);
   useEffect(() => {
     if (session && isActive && firstSyncDone && !reminderSyncedRef.current) {

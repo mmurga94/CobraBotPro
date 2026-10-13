@@ -1,14 +1,18 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { ExpenseCategory } from '@/features/expenses/api/expenseCategoriesApi'
 
-// Cache local del onboarding. Todo lo que el usuario hace en el onboarding (categorías que
-// crea + gastos que importa/categoriza + moneda) vive acá hasta que paga y crea su cuenta;
-// recién entonces se persiste en el backend (ver AuthContext).
+// Cache local del onboarding. La moneda (y la meta, que usa el paywall) viven acá hasta que el
+// usuario paga y crea su cuenta; recién entonces la moneda se guarda en el backend (ver
+// useFlushOnboardingData). Las categorías y gastos los guardaba la demo real de versiones
+// anteriores: si quedaron, se suben igual.
 
 const KEYS = {
   categories: 'onboarding:categories',
   expenses: 'onboarding:expenses',
   currency: 'onboarding:currency',
+  // Marca que la moneda falta subirla. Sin ella, una moneda que quedó de versiones anteriores
+  // (que no la subían si no había gastos) no pisa la que el usuario haya cambiado desde entonces.
+  currencyPending: 'onboarding:currencyPending',
   goal: 'onboarding:goal',
 }
 
@@ -31,23 +35,17 @@ export const onboardingStorage = {
     const raw = await AsyncStorage.getItem(KEYS.categories)
     return raw ? JSON.parse(raw) : []
   },
-  async setCategories(categories: ExpenseCategory[]): Promise<void> {
-    await AsyncStorage.setItem(KEYS.categories, JSON.stringify(categories))
-  },
 
   async getExpenses(): Promise<OnboardingExpense[]> {
     const raw = await AsyncStorage.getItem(KEYS.expenses)
     return raw ? JSON.parse(raw) : []
-  },
-  async setExpenses(expenses: OnboardingExpense[]): Promise<void> {
-    await AsyncStorage.setItem(KEYS.expenses, JSON.stringify(expenses))
   },
 
   async getCurrency(): Promise<string | null> {
     return AsyncStorage.getItem(KEYS.currency)
   },
   async setCurrency(currency: string): Promise<void> {
-    await AsyncStorage.setItem(KEYS.currency, currency)
+    await AsyncStorage.multiSet([[KEYS.currency, currency], [KEYS.currencyPending, '1']])
   },
 
   async getGoal(): Promise<OnboardingGoal | null> {
@@ -58,15 +56,16 @@ export const onboardingStorage = {
   },
 
   async hasPending(): Promise<boolean> {
-    const [cats, exps] = await Promise.all([
+    const [cats, exps, currencyPending] = await Promise.all([
       AsyncStorage.getItem(KEYS.categories),
       AsyncStorage.getItem(KEYS.expenses),
+      AsyncStorage.getItem(KEYS.currencyPending),
     ])
-    return !!cats || !!exps
+    return !!cats || !!exps || !!currencyPending
   },
 
   // Limpia los datos pendientes tras persistirlos. NO toca el flag `seen`.
   async clearPending(): Promise<void> {
-    await AsyncStorage.multiRemove([KEYS.categories, KEYS.expenses, KEYS.currency, KEYS.goal])
+    await AsyncStorage.multiRemove([KEYS.categories, KEYS.expenses, KEYS.currency, KEYS.currencyPending, KEYS.goal])
   },
 }
