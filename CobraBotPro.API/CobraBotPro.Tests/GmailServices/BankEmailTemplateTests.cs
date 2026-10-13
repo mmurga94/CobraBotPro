@@ -1,12 +1,13 @@
 using CobraBotPro.Application.Services;
 using CobraBotPro.Domain.Enums;
+using CobraBotPro.Infrastructure.GmailManagement;
 using CobraBotPro.Infrastructure.GmailManagement.Parsing;
 using FluentAssertions;
 
 namespace CobraBotPro.Application.Tests.GmailServices;
 
 /// <summary>
-/// Los cuerpos salen de correos reales de BCP, Interbank, BBVA, Yape y Diners Club, pasados por
+/// Los cuerpos salen de correos reales de BCP, Interbank, BBVA, Yape, Diners Club, Banco Falabella y Sip, pasados por
 /// EmailBodyExtractor y con los datos personales reemplazados. La estructura (etiquetas, saltos
 /// de línea, símbolos de moneda, formatos de fecha) se conservó tal cual: es justamente lo que
 /// las plantillas leen.
@@ -462,6 +463,128 @@ public class BankEmailTemplateTests
     }
 
     [Fact]
+    public void Falabella_CmrPurchase_ReadsHyphenatedDateAndDropsTheMerchantCode()
+    {
+        // El correo es solo HTML: cada par va en su línea, separado por <br/>.
+        var body = EmailBodyExtractor.Extract(null, """
+            <html><head><title>Banco falabella</title></head><body>
+            <table><tr>
+            <td height="61" width="691"><p style="font-size: 40px;">Hola Ana Pérez</p></td>
+            </tr><tr>
+            <td height="100" width="691"><p style="font-size: 23px;">Te informamos que se ha realizado un consumo con tu Tarjeta CMR, te adjuntamos el detalle:</p></td>
+            </tr><tr>
+            <td height="237" width="691"><p style="font-size: 23px;">Realizado por: Ana Pérez Gómez<br/>
+            Tarjeta:  447410******1234<br/>
+            Fecha: 10-octubre-2026<br/>
+            Hora: 05:33<br/>
+            Comercio: Smart Fit Peru           551138789999 Pe<br/>
+            Monto: S/ 9.90 <br/>
+            N&uacute;mero de operaci&oacute;n: 628310100382</p></td>
+            </tr><tr>
+            <td height="302"><p style="text-align:justify;"><strong>Información Importante:</strong><br/>
+            Si compraste en comercios electrónicos (Fazil o Tottus.com entre otros), el monto de tu compra podría variar de acuerdo a la disponibilidad de los productos. Por ello, podrías recibir una nueva notificación con el monto final cuando la compra termine de ser procesada.<br/><br/>
+            Puedes visualizar la compra a través de nuestros canales digitales APP Banco Falabella, Banca por internet, a través de nuestra Banca Telefónica 01 615-4300 o en nuestra Oficinas.<br/>
+            </p></td>
+            </tr></table>
+            </body></html>
+            """);
+
+        var result = new FalabellaTemplate().TryParse("Notificación de Operaciones CMR", body, "PEN", Received);
+
+        result.Should().NotBeNull();
+        result!.IsExpense.Should().BeTrue();
+        result.Description.Should().Be("Smart Fit Peru");
+        result.Amount.Should().Be(9.90m);
+        result.Currency.Should().Be("PEN");
+        result.Date.Should().Be(new DateTime(2026, 10, 10));
+        result.Bank.Should().Be("Banco Falabella");
+        result.PaymentSource.Should().Be(new PaymentSource("banco falabella|1234", "CMR ••1234", PaymentMethodType.CreditCard));
+    }
+
+    [Fact]
+    public void Sip_CreditCardPurchase_ReadsValuesBelowTheirLabelsAndTheCardMaskedWithX()
+    {
+        // Cada etiqueta y su valor van en celdas distintas: quedan en líneas separadas.
+        var body = EmailBodyExtractor.Extract(null, """
+            <table width="600" align="center">
+              <tbody>
+                <tr><td align="center"><div><p>
+                  Hola, ANA.
+                </p></div></td></tr>
+                <tr><td align="center"><div><p>
+                  <b style="font-size: 20px;">
+                    Has realizado una transacci&oacute;n <br>
+            con tu Tarjeta de Cr&eacute;dito Sip.
+                  </b>
+                </p></div></td></tr>
+                <tr><td><table>
+                  <tr><td style="padding: 15px 0;"><table width="100%">
+                    <tr style="vertical-align: bottom;">
+                      <td align="left">
+                        Tarjeta Titular:
+                      </td>
+                      <td align="right">
+                        XXXXXXXXXXXX5678
+                      </td>
+                    </tr>
+                  </table></td></tr>
+                  <tr><td style="padding: 15px 0;"><table width="100%">
+                    <tr style="vertical-align: bottom;">
+                      <td align="left">
+                        Establecimiento:
+                      </td>
+                      <td align="right">
+                        IKF 18 TRUJILLO 2
+                      </td>
+                    </tr>
+                  </table></td></tr>
+                  <tr><td style="padding: 15px 0;"><table width="100%">
+                    <tr style="vertical-align: bottom;">
+                      <td align="left">
+                        Monto:
+                      </td>
+                      <td align="right">
+                        S/. 44.70
+                      </td>
+                    </tr>
+                  </table></td></tr>
+                  <tr><td style="padding: 15px 0;"><table width="100%">
+                    <tr style="vertical-align: bottom;">
+                      <td align="left">
+                       Fecha de operaci&oacute;n:
+                      </td>
+                      <td align="right">
+                        09/10/2026 a las 14:40
+                      </td>
+                    </tr>
+                  </table></td></tr>
+                </table></td></tr>
+                <tr><td align="center"><div>
+                  Si no reconoces la operaci&oacute;n, comun&iacute;cate de inmediato al (01) 619-3100.
+                </div></td></tr>
+                <tr><td><p>
+                  Para tu seguridad: <br>
+            Sip jam&aacute;s solicitar&aacute; el n&uacute;mero, fecha de <br>
+            vencimiento, CVV o claves de tu tarjeta, ni <br>
+            pedir&aacute; que la entregues mediante visitas.
+                </p></td></tr>
+              </tbody>
+            </table>
+            """);
+
+        var result = new SipTemplate().TryParse("Sip, realizaste un consumo con tu Tarjeta de Crédito Sip", body, "PEN", Received);
+
+        result.Should().NotBeNull();
+        result!.IsExpense.Should().BeTrue();
+        result.Description.Should().Be("IKF 18 TRUJILLO 2");
+        result.Amount.Should().Be(44.70m);
+        result.Currency.Should().Be("PEN");
+        result.Date.Should().Be(new DateTime(2026, 10, 9));
+        result.Bank.Should().Be("Sip");
+        result.PaymentSource.Should().Be(new PaymentSource("sip|5678", "Sip Crédito ••5678", PaymentMethodType.CreditCard));
+    }
+
+    [Fact]
     public void Templates_MatchTheirRealSenders()
     {
         new BcpTemplate().CanHandle("BCP Notificaciones <notificaciones@notificacionesbcp.com.pe>", "").Should().BeTrue();
@@ -469,6 +592,8 @@ public class BankEmailTemplateTests
         new InterbankTemplate().CanHandle("Servicio al cliente <servicioalcliente@netinterbank.com.pe>", "").Should().BeTrue();
         new YapeTemplate().CanHandle("YAPE Notificaciones <notificaciones@yape.pe>", "").Should().BeTrue();
         new DinersClubTemplate().CanHandle("Avisos <avisos@dinersenlinea.pe>", "").Should().BeTrue();
+        new FalabellaTemplate().CanHandle("\"Banco Falabella\" <notificaciones@pe.notificaciones.bancofalabella.com>", "").Should().BeTrue();
+        new SipTemplate().CanHandle("Sip <no-reply@servicioalcliente.sip.pe>", "").Should().BeTrue();
     }
 
     [Fact]
@@ -481,5 +606,7 @@ public class BankEmailTemplateTests
         new BbvaTemplate().CanHandle(from, "Oferta").Should().BeFalse();
         new YapeTemplate().CanHandle(from, "Oferta").Should().BeFalse();
         new DinersClubTemplate().CanHandle(from, "Oferta").Should().BeFalse();
+        new FalabellaTemplate().CanHandle(from, "Oferta").Should().BeFalse();
+        new SipTemplate().CanHandle(from, "Oferta").Should().BeFalse();
     }
 }

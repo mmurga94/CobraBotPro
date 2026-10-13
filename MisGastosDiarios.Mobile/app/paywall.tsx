@@ -37,19 +37,22 @@ const PAYWALL_HEADLINE_DEFAULT = 'Lleva el control de tus gastos diarios sin lí
 const SOCIAL_PROOF_QUOTE = 'Por fin sé en qué se me iba el sueldo.';
 const SOCIAL_PROOF_AUTHOR = '— María G.';
 
-type Feature = { icon: string; text: string; detail?: string };
+// `highlight`: lo más importante, en verde y arriba.
+type Feature = { icon: string; text: string; highlight?: boolean };
 
 // Todo lo que trae la suscripción (la tabla "Scope" de CLAUDE.md): al sumar una función, sumarla acá. La
-// primera línea dice de qué bancos lee los avisos y, si eligió alguno en el onboarding, lo nombra.
-const SOURCES_DETAIL = `Lee los avisos de ${joinEs(SUPPORTED_SOURCES.map(s => s.name))}.`;
-
+// primera nombra todos los bancos y billeteras que lee, juntos: ninguno hace más que otro.
 const FEATURES: Feature[] = [
-  { icon: 'bell', text: 'Tus consumos se anotan solos', detail: SOURCES_DETAIL },
+  {
+    icon: 'bell',
+    text: `Tus consumos de ${joinEs(SUPPORTED_SOURCES.map(s => s.name))} se anotan solos`,
+    highlight: true,
+  },
+  { icon: 'camera', text: 'Importa gastos desde una foto con IA', highlight: true },
+  { icon: 'comments', text: 'Analista IA: pregúntale dónde recortar y cómo ahorrar', highlight: true },
+  { icon: 'question-circle', text: '¿Puedo gastar?: te dice al toque si te alcanza', highlight: true },
+  { icon: 'pie-chart', text: 'Análisis: contra el mes pasado, a dónde vas a llegar y tus hábitos', highlight: true },
   { icon: 'envelope', text: 'Conecta Outlook o Gmail en un par de minutos' },
-  { icon: 'camera', text: 'Importa gastos desde una foto con IA' },
-  { icon: 'comments', text: 'Analista IA: pregúntale dónde recortar y cómo ahorrar' },
-  { icon: 'question-circle', text: '¿Puedo gastar?: te dice al toque si te alcanza' },
-  { icon: 'pie-chart', text: 'Análisis: contra el mes pasado, a dónde vas a llegar y tus hábitos' },
   { icon: 'line-chart', text: 'Tendencias de 6 y 12 meses, también por categoría' },
   { icon: 'calculator', text: 'Presupuesto por categoría' },
   { icon: 'money', text: 'Ingresos y cuánto te queda del mes' },
@@ -104,17 +107,10 @@ export default function PaywallScreen() {
   const [purchasing, setPurchasing] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [goal, setGoal] = useState<OnboardingGoal | null>(null);
-  // Bancos y billeteras que eligió en el onboarding y cuyos avisos ya lee Cerdito.
-  const [banks, setBanks] = useState<string[]>([]);
 
   useEffect(() => {
     onboardingStorage.getGoals().then(goals => setGoal(primaryGoal(goals)));
-    onboardingStorage.getBanks().then(setBanks);
   }, []);
-
-  const features = banks.length > 0
-    ? [{ ...FEATURES[0], text: `Tus consumos de ${joinEs(banks)}, anotados solos` }, ...FEATURES.slice(1)]
-    : FEATURES;
 
   const activePackage = selectedPackage ?? packages[0] ?? null;
 
@@ -240,15 +236,12 @@ export default function PaywallScreen() {
         {/* Beneficios */}
         <View style={styles.featuresContainer}>
           <Text style={styles.featuresTitle}>¿Qué incluye?</Text>
-          {features.map((f) => (
+          {FEATURES.map((f) => (
             <View key={f.text} style={styles.featureRow}>
-              <View style={styles.featureIconWrap}>
-                <FontAwesome name={f.icon as any} size={14} color="#4ade80" />
+              <View style={[styles.featureIconWrap, f.highlight && styles.featureIconWrapHighlight]}>
+                <FontAwesome name={f.icon as any} size={14} color={f.highlight ? '#ffffff' : '#4ade80'} />
               </View>
-              <View style={styles.featureTexts}>
-                <Text style={styles.featureText}>{f.text}</Text>
-                {f.detail && <Text style={styles.featureDetail}>{f.detail}</Text>}
-              </View>
+              <Text style={[styles.featureText, f.highlight && styles.featureTextHighlight]}>{f.text}</Text>
             </View>
           ))}
         </View>
@@ -484,18 +477,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  featureTexts: {
-    flex: 1,
-    gap: 2,
+  featureIconWrapHighlight: {
+    backgroundColor: '#16a34a',
   },
   featureText: {
     color: '#e5e7eb',
     fontSize: 14,
+    flex: 1,
   },
-  featureDetail: {
-    color: '#86efac',
-    fontSize: 12,
-    lineHeight: 17,
+  featureTextHighlight: {
+    color: '#4ade80',
+    fontWeight: '700',
   },
 
   // Footer fijo

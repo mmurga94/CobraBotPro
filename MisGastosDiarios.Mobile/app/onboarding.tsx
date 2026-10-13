@@ -72,7 +72,6 @@ export default function OnboardingScreen() {
 
   async function handleCurrencyContinue() {
     await onboardingStorage.setCurrency(currency)
-    await onboardingStorage.setBanks(sources)
     setStep('plan')
   }
 

@@ -6,7 +6,7 @@ using CobraBotPro.Domain.Enums;
 namespace CobraBotPro.Infrastructure.GmailManagement.Parsing;
 
 /// <summary>
-/// Lo que comparten los correos de BCP, Interbank, BBVA y Yape: son constancias con pares
+/// Lo que comparten los correos de BCP, Interbank, BBVA, Yape, Banco Falabella y Sip: son constancias con pares
 /// etiqueta/valor ("Comercio:", "Monto", "Fecha y hora") donde el valor puede estar en la misma
 /// línea o en la siguiente, seguidos de un pie de página legal largo que hay que ignorar.
 /// </summary>
@@ -177,7 +177,7 @@ internal abstract partial class BankEmailTemplateBase : IBankEmailTemplate
         return new PaymentSource($"{Bank}|{last4}".ToLowerInvariant(), $"{Bank}{label} ••{last4}", type);
     }
 
-    private static string? FindCardLast4(string text, string search)
+    protected static string? FindCardLast4(string text, string search)
     {
         foreach (var label in CardNumberLabels)
         {
@@ -449,14 +449,15 @@ internal abstract partial class BankEmailTemplateBase : IBankEmailTemplate
     [GeneratedRegex(@"(?<![\d.,/])(?<amount>\d{1,3}(?:,\d{3})*\.\d{2}|\d+\.\d{2})(?![\d.,/])")]
     private static partial Regex BareAmountRegex();
 
-    // "************1234", "****1234", "**** 1234", "477289******1234", "*1234". Pegado a una letra
-    // no cuenta: "PAYU*1234" es parte del nombre de un comercio.
-    [GeneratedRegex(@"(?<![A-Za-z*])\*+\s?(?<last4>\d{4})(?!\d)")]
+    // "************1234", "****1234", "**** 1234", "477289******1234", "*1234", y con X en Sip
+    // ("XXXXXXXXXXXX1234"). Pegado a una letra no cuenta: "PAYU*1234" es parte del nombre de un comercio.
+    [GeneratedRegex(@"(?<![A-Za-z*])(?:\*+|[Xx]{4,})\s?(?<last4>\d{4})(?!\d)")]
     private static partial Regex MaskedCardRegex();
 
     [GeneratedRegex(@"\b\d{1,2}[/-]\d{1,2}[/-]\d{4}\b")]
     private static partial Regex NumericDateRegex();
 
-    [GeneratedRegex(@"\b(?<day>\d{1,2})\s+(?:de\s+)?(?<month>[a-z]{3,10})\.?,?\s+(?:de\s+)?(?<year>\d{4})\b")]
+    // "5 de octubre de 2026", "5 oct. 2026" y, en Banco Falabella, "10-octubre-2026".
+    [GeneratedRegex(@"\b(?<day>\d{1,2})(?:\s+|-)(?:de\s+)?(?<month>[a-z]{3,10})\.?,?(?:\s+|-)(?:de\s+)?(?<year>\d{4})\b")]
     private static partial Regex TextualDateRegex();
 }

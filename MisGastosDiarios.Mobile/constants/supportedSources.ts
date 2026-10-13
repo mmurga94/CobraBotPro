@@ -18,6 +18,8 @@ export const SUPPORTED_SOURCES: SupportedSource[] = [
   { id: 'interbank', name: 'Interbank', detail: 'Tarjetas de débito y crédito, Plin y pago de servicios', cards: ['debit', 'credit'] },
   { id: 'bbva', name: 'BBVA', detail: 'Tarjetas de débito y crédito', cards: ['debit', 'credit'] },
   { id: 'diners', name: 'Diners Club', detail: 'Tarjeta de crédito', cards: ['credit'] },
+  { id: 'falabella', name: 'Banco Falabella', detail: 'Tarjeta de crédito CMR', cards: ['credit'] },
+  { id: 'sip', name: 'Sip', detail: 'Tarjeta de crédito Sip', cards: ['credit'] },
   { id: 'yape', name: 'Yape', detail: 'Los yapeos que haces', cards: [] },
 ]
 

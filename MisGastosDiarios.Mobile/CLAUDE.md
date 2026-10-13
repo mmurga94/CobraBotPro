@@ -177,10 +177,11 @@ bienvenida → preguntas → "Tu plan" → demo del aviso → demo de la foto �
   (`features/budgets/components/BudgetCards.tsx`, las mismas del tab Presupuesto). Lleva las comparaciones del
   Resumen: el mes pasado a esta altura y completo, la proyección ("a este ritmo cierras con…"), insights de ritmo y
   de la categoría que más subió y bajó, y cada categoría contra el mes pasado.
-- La primera meta elegida cambia el subtítulo de "Tu mes" y el título del paywall; los bancos compatibles que
-  eligió aparecen en el primer beneficio del paywall, que además nombra todos los que lee. El paywall lista todas
-  las funciones de la tabla de arriba: al sumar una, se suma en `FEATURES` de `app/paywall.tsx`. La moneda queda
-  en el teléfono y se sube al tener cuenta y suscripción (`useFlushOnboardingData`).
+- La primera meta elegida cambia el subtítulo de "Tu mes" y el título del paywall. El paywall lista todas las
+  funciones de la tabla de arriba (`FEATURES` de `app/paywall.tsx`: al sumar una, se suma ahí), con las más
+  importantes arriba y en verde. La primera nombra todos los bancos y billeteras que lee, juntos, sin destacar los
+  que eligió: ninguno hace más que otro. La moneda queda en el teléfono y se sube al tener cuenta y suscripción
+  (`useFlushOnboardingData`).
 - Ya no hay demo real con foto ni A/B test: el backend todavía recibe `POST /expenses/extract-from-image-demo` y
   `/experiments/onboarding/*` de las versiones anteriores.
 
