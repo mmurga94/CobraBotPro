@@ -176,10 +176,13 @@ export default function OnboardingScreen() {
       selected: payments,
       onToggle: id => setPayments(prev => toggle(prev, id)),
       onContinue: () => setStep(asksBank ? 'bank' : 'currency'),
-      note: (asksBank || payments.includes('yape')) && (
+      note: (asksBank || payments.includes('yape') || payments.includes('plin')) && (
         <>
           {asksBank && <AnswerNote icon="shield-checkmark-outline" text={cardNote(payments)} />}
           {payments.includes('yape') && <AnswerNote icon="shield-checkmark-outline" text="Cerdito ya lee los avisos de Yape." />}
+          {payments.includes('plin') && (
+            <AnswerNote icon="shield-checkmark-outline" text="Cerdito ya lee los avisos de Plin desde Interbank." />
+          )}
         </>
       ),
     })

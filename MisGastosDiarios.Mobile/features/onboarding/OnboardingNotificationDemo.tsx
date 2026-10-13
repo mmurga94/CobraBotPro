@@ -70,7 +70,9 @@ export function OnboardingNotificationDemo({ currency, source, onNext }: Props) 
   const amount = `${currencySymbol(currency)} ${DEMO_PUSH.amount.toFixed(2)}`
   const title = 'Nuevo consumo'
   const body = `${amount} en ${DEMO_PUSH.description}. Categoría automática: ${demoCategoryName(DEMO_PUSH.categoryId)}.`
-  const heading = source === 'Yape' ? 'Yapeas y al toque te llega esto' : 'Pagas con tu tarjeta y al toque te llega esto'
+  const heading = source === 'Yape' ? 'Yapeas y al toque te llega esto'
+    : source === 'Plin' ? 'Pagas con Plin y al toque te llega esto'
+    : 'Pagas con tu tarjeta y al toque te llega esto'
 
   function resolve(save: boolean) {
     if (result) return

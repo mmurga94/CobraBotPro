@@ -29,15 +29,16 @@ export const PAINS: Option<PainId>[] = [
   { id: 'tight', label: 'Llego justo a fin de mes' },
 ]
 
-export type PaymentId = 'debit' | 'credit' | 'yape' | 'cash'
+export type PaymentId = 'debit' | 'credit' | 'yape' | 'plin' | 'cash'
 export const PAYMENTS: Option<PaymentId>[] = [
   { id: 'debit', label: 'Tarjeta de débito' },
   { id: 'credit', label: 'Tarjeta de crédito' },
   { id: 'yape', label: 'Yape' },
+  { id: 'plin', label: 'Plin' },
   { id: 'cash', label: 'Efectivo' },
 ]
 
-// Los bancos cuyos avisos lee Cerdito (constants/supportedSources). Yape va en los medios de pago.
+// Los bancos cuyos avisos lee Cerdito (constants/supportedSources). Yape y Plin van en los medios de pago.
 export const BANKS: Option[] = [
   ...CARD_BANKS.map(b => ({ id: b.id, label: b.name })),
   { id: 'other', label: 'Otro banco' },
@@ -65,6 +66,7 @@ export function usesCard(payments: PaymentId[]): boolean {
 export function supportedSources(banks: string[], payments: PaymentId[]): string[] {
   const names = BANKS.filter(b => b.id !== 'other' && banks.includes(b.id)).map(b => b.label)
   if (payments.includes('yape')) names.push('Yape')
+  if (payments.includes('plin')) names.push('Plin')
   return names
 }
 

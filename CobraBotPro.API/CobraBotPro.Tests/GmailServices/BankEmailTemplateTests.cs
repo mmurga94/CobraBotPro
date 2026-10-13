@@ -463,6 +463,55 @@ public class BankEmailTemplateTests
     }
 
     [Fact]
+    public void DinersClub_AmountOverAThousandWithoutSeparator_IsReadWhole()
+    {
+        // Correo real (HTML) de un consumo de S/ 1465.00 que llegó como S/ 146: el monto se cortaba en los
+        // primeros 3 dígitos cuando no trae coma de miles.
+        var body = EmailBodyExtractor.Extract(null, """
+            <!DOCTYPE html>
+            <html lang="en">
+               <head><title>Notificación de Transacción</title></head>
+               <body>
+                  <table role="presentation"><tr><td>
+                     <p>Estimado Socio:</p>
+                     <p style="text-align: justify;">Le informamos que usted realizó un consumo el 08/10/2026 a las 15:18:28 horas en el comercio VD+*MAR PICANTE        LI
+                        PE  por un importe de S/ 1465.00. Si tuviera alguna consulta comuníquese con nosotros al (01)615.1111 o escríbanos a <b>socios@dinersclub.com.pe</b>
+                     </p>
+                     <p style="text-align: justify;">Descargue la APP Diners Club Perú y disfrute de todos los beneficios que tenemos para usted.</p>
+                     <p style="text-align: justify;">Atentamente,</p>
+                     <p>DINERS CLUB</p>
+                  </td></tr></table>
+               </body>
+            </html>
+            """);
+
+        var result = new DinersClubTemplate().TryParse("Estimado Socio:", body, "PEN", Received);
+
+        result.Should().NotBeNull();
+        result!.Amount.Should().Be(1465.00m);
+        result.Currency.Should().Be("PEN");
+        result.Description.Should().Be("VD+*MAR PICANTE LI");
+        result.Date.Should().Be(new DateTime(2026, 10, 8));
+    }
+
+    [Theory]
+    [InlineData("S/ 1465.00", 1465.00, "PEN")]
+    [InlineData("S/ 1,465.00", 1465.00, "PEN")]
+    [InlineData("S/. 12500.5", 12500.5, "PEN")]
+    [InlineData("US$ 2500.99", 2500.99, "USD")]
+    [InlineData("S/ 21.00", 21.00, "PEN")]
+    public void SymbolAmount_IsReadWholeWithOrWithoutThousandsSeparator(string amount, decimal expected, string currency)
+    {
+        var result = new DinersClubTemplate().TryParse(
+            "Estimado Socio:",
+            $"Le informamos que usted realizó un consumo el 05/10/2026 a las 14:22:21 horas en el comercio CHIFA FU WA\nPE por un importe de {amount}. Si tuviera alguna consulta comuníquese con nosotros.",
+            "PEN", Received);
+
+        result!.Amount.Should().Be(expected);
+        result.Currency.Should().Be(currency);
+    }
+
+    [Fact]
     public void Falabella_CmrPurchase_ReadsHyphenatedDateAndDropsTheMerchantCode()
     {
         // El correo es solo HTML: cada par va en su línea, separado por <br/>.

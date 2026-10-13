@@ -21,6 +21,7 @@ export const SUPPORTED_SOURCES: SupportedSource[] = [
   { id: 'falabella', name: 'Banco Falabella', detail: 'Tarjeta de crédito CMR', cards: ['credit'] },
   { id: 'sip', name: 'Sip', detail: 'Tarjeta de crédito Sip', cards: ['credit'] },
   { id: 'yape', name: 'Yape', detail: 'Los yapeos que haces', cards: [] },
+  { id: 'plin', name: 'Plin', detail: 'Los plines que haces desde Interbank', cards: [] },
 ]
 
 /** Los bancos con tarjetas, sin las billeteras. */

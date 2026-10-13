@@ -157,10 +157,10 @@ bienvenida → preguntas → "Tu plan" → demo del aviso → demo de la foto �
   sus gastos hoy, qué le pasa más seguido, cómo paga, de qué banco son sus tarjetas (solo si paga con tarjeta) y
   moneda. Los bancos que el backend lee (las plantillas de `BankEmailParserService`) están en
   `constants/supportedSources.ts`, con qué tarjetas de cada uno: al sumar una plantilla, se suma ahí y aparece en
-  la pregunta del banco, en las notas, en el plan, en el paywall y en "Sincronizar correo". Yape va en los medios de
-  pago.
+  la pregunta del banco, en las notas, en el plan, en el paywall y en "Sincronizar correo". Yape y Plin van en los
+  medios de pago (de Plin se leen los avisos de Interbank).
 - Notas verdes debajo de las preguntas (`AnswerNote`): al elegir tarjeta de débito o crédito, de qué bancos lee
-  Cerdito ese tipo de tarjeta; con Yape, que lee sus avisos; en la del banco, cuáles de los elegidos lee y, con
+  Cerdito ese tipo de tarjeta; con Yape o Plin, que lee sus avisos; en la del banco, cuáles de los elegidos lee y, con
   "Otro banco", cuáles lee hoy.
 - "Tu plan" (`OnboardingPlan`): un momento de "Armando tu plan…" y lo que hará Cerdito según las respuestas, con
   los avisos de sus bancos primero. Si solo marcó "Otro banco", lo dice y ofrece foto o a mano.

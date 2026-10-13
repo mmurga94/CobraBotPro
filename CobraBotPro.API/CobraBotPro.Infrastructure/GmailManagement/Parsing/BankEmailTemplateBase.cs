@@ -443,7 +443,9 @@ internal abstract partial class BankEmailTemplateBase : IBankEmailTemplate
         _ => null,
     };
 
-    [GeneratedRegex(@"(?<symbol>US\$|S/\.?|\$|PEN|USD)\s*\**\s*(?<amount>\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)", RegexOptions.IgnoreCase)]
+    // "S/ 1,465.00" o "S/ 1465.00". Los miles con coma exigen al menos una coma: si no, "1465.00" se cortaba en
+    // "146" (las primeras tres cifras ya eran un monto válido). Tampoco se corta antes de otra cifra.
+    [GeneratedRegex(@"(?<symbol>US\$|S/\.?|\$|PEN|USD)\s*\**\s*(?<amount>\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)(?!\d)", RegexOptions.IgnoreCase)]
     private static partial Regex SymbolAmountRegex();
 
     [GeneratedRegex(@"(?<![\d.,/])(?<amount>\d{1,3}(?:,\d{3})*\.\d{2}|\d+\.\d{2})(?![\d.,/])")]
