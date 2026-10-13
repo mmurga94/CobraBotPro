@@ -61,7 +61,6 @@ const FEATURES: Feature[] = [
   { icon: 'bolt', text: 'Plantillas para tus gastos de siempre' },
   { icon: 'tags', text: 'Categorías, super categorías y etiquetas' },
   { icon: 'globe', text: 'Gastos en otras monedas, convertidos a la tuya' },
-  { icon: 'clock-o', text: 'Recordatorio diario para anotar lo del día' },
   { icon: 'bar-chart', text: 'Registro ilimitado de gastos' },
 ];
 

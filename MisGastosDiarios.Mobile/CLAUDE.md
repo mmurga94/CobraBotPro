@@ -11,7 +11,7 @@ App mobile de gestión de gastos personales. Es la versión mobile de CobraBotPr
 | Consumos automáticos desde los correos del banco (Outlook: conectando la cuenta; Gmail: reenviándolos a su dirección de Cerdito) | ✅ |
 | Push notifications de consumos detectados | ✅ |
 | Analista IA de gastos (chat: cómo mejorar, dónde recortar, metas de ahorro; hasta 100 preguntas por mes) | ✅ |
-| Permiso para la IA: aviso antes de mandar datos a OpenAI por primera vez; se quita desde el menú | ✅ |
+| Permiso para la IA: aviso antes de mandar datos a OpenAI por primera vez; se quita desde Configuración | ✅ |
 | Analizar: resumen del período (contra el anterior al mismo día, proyección de cierre, insights), tendencias de 6/12 meses, hábitos (finde vs semana, día de la semana, calendario, cada cuánto —"interdiario"—, quincenas, lo que se repite, pagos fijos) y detalle por categoría. Los números los calcula el backend | ✅ |
 | "¿Puedo gastar?": consulta rápida, responde sí / con tope / no y hasta cuánto | ✅ |
 | Ahorro total (ahorro inicial + ingresos − gastos de cada mes) y metas de ahorro; el analista los ve | ✅ |
@@ -66,6 +66,7 @@ app/                        # Expo Router pages (file-based routing)
   email-sync.tsx            # "Sincronizar correo" (menú): tarjetas de Outlook (conectar) y de Gmail (cómo va el
                             #   reenvío, botón a sus pasos)
   email-forwarding.tsx      # "Conectar con Gmail": dirección de reenvío, confirmación de Gmail y pasos del filtro
+  settings.tsx              # Configuración (menú): permiso de la IA, política de privacidad y eliminar cuenta
   +native-intent.tsx        # Ignora el deep link de regreso del permiso de Outlook (lo atiende openAuthSessionAsync)
   goals.tsx                 # "Ahorro y metas": ahorro total arriba y las metas con su progreso
   can-i-spend.tsx           # "¿Puedo gastar?": consulta rápida al analista
@@ -107,7 +108,8 @@ features/
   pending/                  # Cola de consumos detectados + pendingStore (notificador de cambios)
     components/PendingReview.tsx  # Revisión con el mazo de cards (pantalla /pending)
   notifications/
-    dailyReminder.ts        # Notificación LOCAL diaria de las 22:00
+    foregroundHandler.ts    # Cómo se muestran las push con la app abierta (se importa en app/_layout)
+    dailyReminder.ts        # Cancela el recordatorio diario de las 22:00 que quedó programado (ya no existe)
     pushToken.ts            # Registro del Expo push token en el backend
     pendingActions.ts       # Botones de la push (Guardar/Descartar/Editar...) y su task de background
     usePushNotifications.ts # Tap en la push → /pending con el consumo (o /email-forwarding cuando Gmail pide
@@ -138,7 +140,15 @@ constants/
 
 - **Tabs** (sin animación de transición): Gastos, Analizar, Agregar, Menú
 - **Stack** (con animación push/pop): categories, login
-- **DrawerMenu**: slide-out animado desde la derecha, accede a Gastos / Analizar / Categorías
+- **DrawerMenu**: slide-out animado desde la derecha. Arriba y destacado en verde, "Sincronizar correo"; después
+  Gastos, Ingresos, Ahorro y metas, Analizar, Analista IA, ¿Puedo gastar?, Categorías, Medios de pago y
+  "Configuración" (`app/settings.tsx`: permiso de la IA, política de privacidad y eliminar cuenta). Abajo, Cerrar
+  sesión.
+- **Agregar ("+")** (`ImportFromPhotoModal`, "Agregar gasto"): primero "Agregar manualmente" en verde, después las
+  plantillas y, "o desde una foto", la importación.
+- **Alta manual** (`ExpenseFormModal`): debajo de "Registrar Gasto", una sugerencia chica de sincronizar el correo
+  (`EmailSyncHint`) mientras no tenga Outlook conectado ni le llegue nada por el reenvío de Gmail; se cierra con ✕
+  y no vuelve.
 
 > Los tabs **Agregar** y **Menú** no navegan a una pantalla: usan un `tabBarButton`
 > personalizado en `(tabs)/_layout.tsx` que abre un modal/drawer sobre el tab activo.
@@ -228,7 +238,7 @@ Los ids de categoría no pueden tener `-` ni `:` (expo-notifications no los sopo
 app arma la notificación con `scheduleNotificationAsync` desde la tarea de `pendingActions.ts`. Es la
 única forma de tener botones: una push con título la pinta Android solo cuando la app está en segundo
 plano, sin botones y con el tap yendo a MainActivity. Las push silenciosas no se muestran en primer
-plano (handler de `dailyReminder.ts`).
+plano (handler de `foregroundHandler.ts`).
 
 - **Guardar / Descartar** no abren nada: los resuelve `pendingActions.ts`, con la app cerrada vía
   la task de `expo-task-manager` y con la app abierta vía listener.
@@ -257,7 +267,7 @@ Sin permiso no se manda nada.
   sin permiso, un correo del banco que la plantilla no entiende no va al LLM y se ignora.
 - Si al aceptar no hay conexión, queda en el teléfono y se sube después (también el que se dio sin cuenta en el
   onboarding de versiones anteriores).
-- Se quita desde el menú ("IA con tus datos"). Si se suma una función con IA, va en la hoja (`SHARED_DATA`) y en la
+- Se quita desde Configuración ("IA con tus datos"). Si se suma una función con IA, va en la hoja (`SHARED_DATA`) y en la
   política de privacidad.
 - El ícono y color automático de una categoría no lo piden: solo mandan su nombre.
 

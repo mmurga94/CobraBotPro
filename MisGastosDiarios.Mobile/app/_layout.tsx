@@ -10,7 +10,8 @@ import 'react-native-reanimated';
 import { AuthProvider, useAuth } from '@/features/auth/AuthContext';
 import { SubscriptionProvider, useSubscription } from '@/features/subscriptions/SubscriptionContext';
 import { useFlushOnboardingData } from '@/features/onboarding/useFlushOnboardingData';
-import { syncDailyReminder } from '@/features/notifications/dailyReminder';
+import '@/features/notifications/foregroundHandler';
+import { removeDailyReminder } from '@/features/notifications/dailyReminder';
 import { usePushNotifications } from '@/features/notifications/usePushNotifications';
 import { requestQuickAdd } from '@/features/expenses/quickAddLauncher';
 import { hasAiConsent } from '@/features/aiConsent/aiConsent';
@@ -86,7 +87,7 @@ function RootLayoutNav({ fontsLoaded }: { fontsLoaded: boolean }) {
     if (initializing) return;
     if (session && !firstSyncDone) return;
 
-    const inProtectedRoute = segments[0] === '(tabs)' || segments[0] === 'categories' || segments[0] === 'pending' || segments[0] === 'analyst' || segments[0] === 'category-analysis' || segments[0] === 'incomes' || segments[0] === 'goals' || segments[0] === 'can-i-spend' || segments[0] === 'payment-methods' || segments[0] === 'email-sync' || segments[0] === 'email-forwarding';
+    const inProtectedRoute = segments[0] === '(tabs)' || segments[0] === 'categories' || segments[0] === 'pending' || segments[0] === 'analyst' || segments[0] === 'category-analysis' || segments[0] === 'incomes' || segments[0] === 'goals' || segments[0] === 'can-i-spend' || segments[0] === 'payment-methods' || segments[0] === 'email-sync' || segments[0] === 'email-forwarding' || segments[0] === 'settings';
     const onPaywall = segments[0] === 'paywall';
     const onLogin = segments[0] === 'login';
     const onOnboarding = segments[0] === 'onboarding';
@@ -101,14 +102,17 @@ function RootLayoutNav({ fontsLoaded }: { fontsLoaded: boolean }) {
     }
   }, [session, initializing, firstSyncDone, isActive, segments]);
 
-  // Recordatorio diario de gastos: una vez que el usuario está dentro y pagado, pedimos permiso
-  // (si hace falta) y agendamos la notificación local de las 22:00. Guard para correrlo una sola vez.
-  // También se sube el permiso de la IA que quedó pendiente en el teléfono.
-  const reminderSyncedRef = useRef(false);
+  // El recordatorio diario de las 22:00 ya no existe: se cancela si quedó programado en el teléfono.
   useEffect(() => {
-    if (session && isActive && firstSyncDone && !reminderSyncedRef.current) {
-      reminderSyncedRef.current = true;
-      syncDailyReminder();
+    void removeDailyReminder();
+  }, []);
+
+  // Una vez que el usuario está dentro y pagado, se sube el permiso de la IA que quedó pendiente en el
+  // teléfono. Guard para correrlo una sola vez.
+  const aiConsentSyncedRef = useRef(false);
+  useEffect(() => {
+    if (session && isActive && firstSyncDone && !aiConsentSyncedRef.current) {
+      aiConsentSyncedRef.current = true;
       void hasAiConsent();
     }
   }, [session, isActive, firstSyncDone]);
@@ -145,6 +149,7 @@ function RootLayoutNav({ fontsLoaded }: { fontsLoaded: boolean }) {
         <Stack.Screen name="email-forwarding" options={{ headerShown: false }} />
         <Stack.Screen name="goals" options={{ headerShown: false }} />
         <Stack.Screen name="can-i-spend" options={{ headerShown: false }} />
+        <Stack.Screen name="settings" options={{ headerShown: false }} />
         <Stack.Screen name="paywall" options={{ headerShown: false }} />
         <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
       </Stack>

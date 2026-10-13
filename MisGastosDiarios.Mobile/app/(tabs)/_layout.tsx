@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Tabs } from 'expo-router';
+import { Tabs, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 
@@ -41,6 +41,7 @@ export default function TabLayout() {
   const { localCurrency } = useUserSettings();
   const { count: pendingCount } = usePendingCount();
   const { sessionRestored } = useAuth();
+  const router = useRouter();
 
   // Al abrir la app, lo primero es registrar un gasto: es el uso del día a día (el análisis se mira
   // de vez en cuando). Cuándo cuenta como "abrir la app" lo decide quickAddLauncher.
@@ -154,6 +155,10 @@ export default function TabLayout() {
         onSuccess={() => {}}
         localCurrency={localCurrency}
         onImportFromPhoto={() => switchModal(() => setCreateOpen(false), () => setImportOpen(true))}
+        onOpenEmailSync={() => switchModal(() => {
+          setCreateOpen(false);
+          setTemplateToUse(null);
+        }, () => router.push('/email-sync'))}
       />
     </>
   );

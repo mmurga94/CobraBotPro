@@ -170,7 +170,7 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
         {step === 'upload' && (
           <View style={styles.header}>
             <View style={{ width: 60 }} />
-            <Text style={styles.title}>Importar desde foto</Text>
+            <Text style={styles.title}>{onAddManual ? 'Agregar gasto' : 'Importar desde foto'}</Text>
             <TouchableOpacity onPress={handleClose} style={styles.closeBtn}>
               <Ionicons name="close" size={22} color="#9ca3af" />
             </TouchableOpacity>
@@ -193,6 +193,13 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
         {/* ─── STEP: UPLOAD ─── */}
         {step === 'upload' && (
           <ScrollView style={styles.flex} contentContainerStyle={styles.scrollContent}>
+            {/* El alta manual va primero, en verde: es lo que más se usa. */}
+            {onAddManual && (
+              <TouchableOpacity style={styles.manualBtn} onPress={onAddManual} activeOpacity={0.85}>
+                <Ionicons name="create-outline" size={20} color="#ffffff" />
+                <Text style={styles.manualBtnText}>Agregar manualmente</Text>
+              </TouchableOpacity>
+            )}
             {/* Lo más rápido para un gasto frecuente: tocar la plantilla y poner el monto. */}
             {onUseTemplate && (
               <ExpenseTemplatesBar
@@ -202,6 +209,13 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
                 onApply={onUseTemplate}
                 allowSave={false}
               />
+            )}
+            {onAddManual && (
+              <View style={styles.manualDivider}>
+                <View style={styles.manualDividerLine} />
+                <Text style={styles.manualDividerText}>o desde una foto</Text>
+                <View style={styles.manualDividerLine} />
+              </View>
             )}
             {images.length === 0 ? (
               <TouchableOpacity style={styles.dropZone} onPress={pickFromGallery}>
@@ -255,20 +269,6 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
                 )
               }
             </TouchableOpacity>
-
-            {onAddManual && (
-              <>
-                <View style={styles.manualDivider}>
-                  <View style={styles.manualDividerLine} />
-                  <Text style={styles.manualDividerText}>o</Text>
-                  <View style={styles.manualDividerLine} />
-                </View>
-                <TouchableOpacity style={styles.manualBtn} onPress={onAddManual} activeOpacity={0.7}>
-                  <Ionicons name="create-outline" size={18} color="#d1d5db" />
-                  <Text style={styles.manualBtnText}>Agregar manualmente</Text>
-                </TouchableOpacity>
-              </>
-            )}
           </ScrollView>
         )}
 
@@ -392,7 +392,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    marginVertical: 16,
+    marginTop: 8,
+    marginBottom: 16,
   },
   manualDividerLine: { flex: 1, height: 1, backgroundColor: '#212835' },
   manualDividerText: { color: '#6b7280', fontSize: 12, fontWeight: '500' },
@@ -401,13 +402,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingVertical: 13,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#374151',
-    backgroundColor: 'transparent',
+    paddingVertical: 16,
+    borderRadius: 14,
+    backgroundColor: '#16a34a',
+    marginBottom: 16,
   },
-  manualBtnText: { color: '#d1d5db', fontSize: 15, fontWeight: '600' },
+  manualBtnText: { color: '#ffffff', fontSize: 16, fontWeight: '800' },
   emptyPreview: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 },
   emptyPreviewText: { color: '#9ca3af', fontSize: 15, textAlign: 'center' },
 })
