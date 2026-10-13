@@ -12,6 +12,7 @@ namespace CobraBotPro.Infrastructure.NotificationManagement;
 internal class ExpoPushNotificationService(
     HttpClient httpClient,
     IDeviceTokenRepository deviceTokenRepository,
+    ExpoPushReceiptQueue receiptQueue,
     ILogger<ExpoPushNotificationService> logger) : IPushNotificationService
 {
     private const string ExpoPushEndpoint = "https://exp.host/--/api/v2/push/send";
@@ -45,7 +46,7 @@ internal class ExpoPushNotificationService(
                 return;
             }
 
-            await RemoveUnregisteredTokensAsync(tokens.Select(t => t.Token).ToList(), responseBody);
+            await HandleTicketsAsync(tokens, responseBody);
         }
         catch (Exception ex)
         {
@@ -84,6 +85,10 @@ internal class ExpoPushNotificationService(
             ["body"] = body,
             ["sound"] = "default",
             ["channelId"] = "expenses",
+            // Sin prioridad, Expo usa la normal en Android, que se demora con el teléfono en reposo: justo
+            // cuando el usuario está en la computadora esperando la de confirmar el reenvío de Gmail. En iOS la
+            // alta ya es la de por defecto.
+            ["priority"] = "high",
         };
         if (data is not null) message["data"] = JsonSerializer.SerializeToNode(data, JsonSerializerOptions.Web);
         if (badge is not null) message["badge"] = badge.Value;
@@ -101,32 +106,34 @@ internal class ExpoPushNotificationService(
     }
 
     /// <summary>
-    /// Expo devuelve un ticket por token, en el mismo orden. DeviceNotRegistered significa que la
-    /// app se desinstaló o el token rotó: se borra para no seguir enviando a la nada.
+    /// Expo devuelve un ticket por token, en el mismo orden. Uno "ok" solo dice que Expo recibió la push: si
+    /// llegó a Apple o Google lo dice su receipt, que revisa <see cref="ExpoPushReceiptWorker"/> más tarde.
+    /// DeviceNotRegistered significa que la app se desinstaló o el token rotó: se borra para no seguir
+    /// enviando a la nada.
     /// </summary>
-    private async Task RemoveUnregisteredTokensAsync(IReadOnlyList<string> tokens, string responseBody)
+    private async Task HandleTicketsAsync(IReadOnlyList<DeviceToken> tokens, string responseBody)
     {
-        using var document = JsonDocument.Parse(responseBody);
+        var accepted = new List<ExpoPushTicket>();
 
-        if (!document.RootElement.TryGetProperty("data", out var tickets) || tickets.ValueKind != JsonValueKind.Array)
-            return;
-
-        var index = 0;
-        foreach (var ticket in tickets.EnumerateArray())
+        foreach (var (token, ticket) in tokens.Zip(ExpoPushResult.ReadTickets(responseBody)))
         {
-            if (index >= tokens.Count) break;
-
-            var isUnregistered = ticket.TryGetProperty("details", out var details)
-                && details.TryGetProperty("error", out var error)
-                && error.GetString() == "DeviceNotRegistered";
-
-            if (isUnregistered)
+            if (ticket.Ok)
+            {
+                if (ticket.ReceiptId is { } receiptId)
+                    accepted.Add(new ExpoPushTicket(receiptId, token.Token, token.Platform, token.UserId));
+            }
+            else if (ticket.Error == ExpoPushResult.DeviceNotRegistered)
             {
                 logger.LogInformation("Eliminando token de dispositivo no registrado.");
-                await deviceTokenRepository.DeleteAsync(tokens[index]);
+                await deviceTokenRepository.DeleteAsync(token.Token);
             }
-
-            index++;
+            else
+            {
+                logger.LogWarning("Expo no aceptó la push para un dispositivo {Platform}: {Error}. {Message}",
+                    token.Platform, ticket.Error, ticket.Message);
+            }
         }
+
+        if (accepted.Count > 0) receiptQueue.Enqueue(accepted);
     }
 }

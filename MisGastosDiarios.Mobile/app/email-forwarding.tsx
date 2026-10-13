@@ -178,10 +178,11 @@ function AddressCard({ address, lastEmailReceivedAt, awaitingConfirmation }: {
   lastEmailReceivedAt: string | null
   awaitingConfirmation: boolean
 }) {
-  const status = lastEmailReceivedAt
-    ? { color: '#4ade80', text: `Conectado · último correo ${formatWhen(lastEmailReceivedAt)}` }
-    : awaitingConfirmation
-      ? { color: '#fbbf24', text: 'Gmail pidió confirmar el reenvío' }
+  // Un pedido de Gmail sin confirmar va primero, aunque ya haya llegado algún correo (uno reenviado a mano).
+  const status = awaitingConfirmation
+    ? { color: '#fbbf24', text: 'Gmail pidió confirmar el reenvío' }
+    : lastEmailReceivedAt
+      ? { color: '#4ade80', text: `Conectado · último correo ${formatWhen(lastEmailReceivedAt)}` }
       : { color: '#9ca3af', text: 'Todavía no llega ningún correo' }
 
   return (

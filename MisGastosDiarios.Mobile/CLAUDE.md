@@ -86,7 +86,7 @@ features/
   settings/
     api/settingsApi.ts
     hooks/useUserSettings.ts
-  emailForwarding/          # Dirección de reenvío: api, useEmailForwarding (consulta seguido hasta que llega un correo)
+  emailForwarding/          # Dirección de reenvío: api, useEmailForwarding (consulta seguido con la pantalla abierta)
                             #   y sendSetupSteps (los pasos por correo, para seguirlos en la computadora);
                             #   gmailGuide + GuideImages: las capturas de Gmail de cada paso; ForwardingCard: la
                             #   tarjeta de "Sincronizar correo"
@@ -253,7 +253,8 @@ Sin permiso no se manda nada.
 ## Sincronizar correo
 
 Una sola opción del menú, "Sincronizar correo" (`/email-sync`), con dos tarjetas: Outlook (`OutlookCard`, se
-conecta ahí mismo) y Gmail (`ForwardingCard`: cómo va el reenvío y un botón a sus pasos en `/email-forwarding`).
+conecta ahí mismo) y Gmail (`ForwardingCard`: cómo va el reenvío y un botón a sus pasos en `/email-forwarding`,
+que dice "Confirmar el reenvío" cuando Gmail lo pidió).
 Esta pantalla no consulta seguido (`useEmailForwarding({ poll: false })`): eso lo hace la del reenvío mientras el
 usuario lo configura.
 
@@ -285,12 +286,17 @@ crea la primera vez) y en Gmail crea un filtro con los remitentes de los bancos 
 Email Worker de Cloudflare (`CobraBotPro.EmailWorker/`, con su README de puesta en marcha) le pasa cada
 correo a la API, que crea el pendiente y manda la push de siempre.
 
-- Gmail pide confirmar la dirección con un correo que trae un enlace (y un código que su pantalla ya no
-  pide): la API lo guarda, `/email-forwarding` muestra el botón "Confirmar el reenvío", que abre el
-  enlace, y llega una push normal (`action: 'email-forwarding'`, el tap abre esa pantalla). El código
-  solo se muestra si el correo llegó sin enlace.
-- La pantalla consulta cada 5 s mientras está abierta y todavía no llegó ningún correo: así el botón
-  aparece apenas el usuario agrega la dirección en Gmail.
+- Gmail pide confirmar la dirección con un correo que trae un enlace (y a veces un código, que su pantalla
+  ya no pide): la API lo guarda, `/email-forwarding` muestra el botón "Confirmar el reenvío", que abre el
+  enlace, y llega una push normal con prioridad alta (`action: 'email-forwarding'`, el tap abre esa
+  pantalla). El código solo se muestra si el correo llegó sin enlace. En "Sincronizar correo", la tarjeta
+  de Gmail dice que Gmail pidió confirmar y su botón pasa a "Confirmar el reenvío" (lleva a esa pantalla).
+- La pantalla consulta cada 5 s mientras está abierta y la app está al frente, también si ya llegó algún
+  correo (uno reenviado a mano para probar, o el de otra cuenta): así el botón aparece apenas el usuario
+  agrega la dirección en Gmail. Un pedido de Gmail sin confirmar va antes que "Conectado" en el estado.
+- Si una push no llega: a los 15 minutos el backend pide a Expo el receipt de cada push y deja en los logs
+  si Apple o Google la recibió, o por qué no (`InvalidCredentials`, `DeviceNotRegistered`...). Si la
+  recibió y no apareció, el problema está en el teléfono (permisos, modo concentración).
 - Gmail no avisa cuando el usuario confirma: al tocar "Confirmar el reenvío" la app lo registra
   (`POST /email-forwarding/confirmation-opened`; la confirmación vuelve con `openedAt`) y el aviso queda
   plegado en "Reenvío confirmado", con "No confirmé el reenvío" para volver a mostrar el botón. Se va del

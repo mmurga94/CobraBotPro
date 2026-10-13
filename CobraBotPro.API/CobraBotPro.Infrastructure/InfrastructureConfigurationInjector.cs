@@ -106,6 +106,8 @@ public static class InfrastructureConfigurationInjector
         services.ConfigureDataProtection(configuration);
         services.AddHostedService<OutlookNotificationWorker>();
         services.AddHostedService<OutlookSubscriptionRenewalService>();
+        services.AddSingleton<ExpoPushReceiptQueue>();
+        services.AddHostedService<ExpoPushReceiptWorker>();
         services.AddHttpClient<ISpeechToTextService, SpeechToTextService>();
         services.AddHttpClient<ILemonSqueezyApiService, LemonSqueezyApiService>();
         services.AddHttpClient<IRevenueCatApiService, RevenueCatApiService>();
