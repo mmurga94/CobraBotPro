@@ -88,7 +88,7 @@ features/
     api/settingsApi.ts
     hooks/useUserSettings.ts
   emailForwarding/          # Dirección de reenvío: api, useEmailForwarding (consulta seguido con la pantalla abierta)
-                            #   y sendSetupSteps (los pasos por correo, para seguirlos en la computadora);
+                            #   y sendSetupSteps (la dirección, el filtro y el enlace a la guía web, por correo);
                             #   gmailGuide + GuideImages: las capturas de Gmail de cada paso; ForwardingCard: la
                             #   tarjeta de "Sincronizar correo"
   outlook/                  # Conexión OAuth con Outlook: api, useOutlookConnection (permiso con openAuthSessionAsync)
@@ -123,7 +123,7 @@ lib/
   supabase.ts               # Cliente Supabase
 constants/
   Colors.ts                 # Paleta de colores (light/dark)
-  legalLinks.ts             # URLs de la política de privacidad y los términos (landing)
+  legalLinks.ts             # URL de la landing, de la política de privacidad y de los términos
   supportedSources.ts       # Bancos y billeteras cuyos avisos lee el backend (onboarding, paywall, Sincronizar correo)
 ```
 
@@ -323,17 +323,26 @@ correo a la API, que crea el pendiente y manda la push de siempre.
   plegado en "Reenvío confirmado", con "No confirmé el reenvío" para volver a mostrar el botón. Se va del
   todo cuando llega el primer correo; si Gmail lo vuelve a pedir (p. ej. con "Volver a enviar"),
   reaparece completo.
-- Los pasos solo dicen qué tocar. Tienen que coincidir con el correo de `sendSetupSteps`.
+- Los pasos solo dicen qué tocar. Tienen que coincidir con la guía web
+  (`MisGastosDiarios.Landing/conectar-gmail.html`).
+- Lenguaje simple, sin dar nada por obvio: al usuario no se le dice "filtro" a secas sino "los correos de
+  los bancos" (lo que va en «De»), y se le dice de dónde copiar cada cosa y dónde pegarla.
 - Cada paso puede traer capturas de Gmail ("Ver imágenes", plegadas): están en
   `assets/images/email-forwarding/`, recortadas alrededor de lo que se toca, con una flecha roja y sin
   datos personales (los correos que se ven son genéricos: tu.correo@gmail.com, tu-direccion@...).
+  La guía web usa copias en `MisGastosDiarios.Landing/assets/gmail/`: si se cambia una, se cambia allá también.
   `aspectRatio` en `gmailGuide.ts` es ancho / alto del archivo: si se cambia una imagen, se actualiza ahí.
 - El texto para el campo "De" del filtro (`senderFilter`) lo arma el backend con los remitentes de sus
-  plantillas: al sumar un banco, el filtro se actualiza solo.
+  plantillas: al sumar un banco, el de la app se actualiza solo; el de la guía web se suma a mano (abajo).
 - Gmail se configura en la computadora: el botón "Enviarme estos pasos por correo", al inicio de los
-  pasos, abre la app de correo con un correo para el propio usuario (su email de login) con la dirección,
-  el filtro y los pasos, y la pantalla le dice que siga desde su correo en la computadora. Es un
-  `mailto:`, sin servidor de correo; sin app de correo abre el menú de compartir.
+  pasos, abre la app de correo con un correo para el propio usuario (su email de login) que trae solo su
+  dirección (lo único que es suyo) y el enlace a la guía web con los pasos y sus capturas
+  (`conectar-gmail.html` de la landing), y la pantalla le dice que siga desde su correo en la computadora.
+  Es un `mailto:`, sin servidor de correo; sin app de correo abre el menú de compartir. La guía es la
+  misma para todos: trae los correos de los bancos con su botón «Copiar» (los mismos para todos; si se
+  suma una plantilla en el backend, se suman ahí, y `GmailGuideTests` falla si falta alguno), y la
+  dirección no va en el enlace (no queda en una URL, ni se puede armar un enlace que muestre otra dirección
+  como si fuera la del usuario).
 - "Cambiar dirección" (`POST /email-forwarding/regenerate`) invalida la anterior: lo que siga llegando
   ahí rebota.
 

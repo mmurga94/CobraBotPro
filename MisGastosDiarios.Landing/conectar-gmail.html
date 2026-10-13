@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Paso a paso, con imágenes, para que Gmail le reenvíe a Cerdito los avisos de consumo de tu banco." />
+  <link rel="icon" href="assets/cerdito-logo.png" />
+  <title>Conecta tu Gmail — Cerdito</title>
+  <!--
+    Guía con capturas para conectar Gmail, la que abre el correo de "Enviarme estos pasos por correo" de la app
+    (MisGastosDiarios.Mobile/features/emailForwarding/utils/sendSetupSteps.ts). Sigue los pasos de la pantalla
+    "Conectar con Gmail" (app/email-forwarding.tsx): si cambian ahí, se cambian acá.
+    La dirección de cada usuario va en el correo, bajo el título «TU DIRECCIÓN DE CERDITO» que nombra esta página.
+    Los correos de los bancos (lo que va en «De» del filtro) son los mismos para todos y están acá, en
+    #correos-bancos: son los remitentes de las plantillas del backend (SenderDomains), y GmailGuideTests revisa
+    que estén todos.
+    Las capturas son las de la app (assets/images/email-forwarding), sin datos de nadie.
+  -->
+  <style>
+    :root {
+      --bg: #000614;
+      --card: #0d1626;
+      --card-2: #1f2937;
+      --border: rgba(255, 255, 255, 0.10);
+      --text: #e5e7eb;
+      --text-soft: #9ca3af;
+      --text-dim: #6b7280;
+      --grad-a: #60a5fa;
+      --grad-b: #a78bfa;
+      --green: #16a34a;
+      --green-soft: #4ade80;
+      --amber: #fbbf24;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg);
+      background-image: radial-gradient(900px 500px at 50% -10%, rgba(96, 165, 250, 0.16), transparent 60%);
+      background-repeat: no-repeat;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+    }
+
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 2.5rem 1rem 4rem;
+    }
+
+    a { color: #93c5fd; }
+
+    strong { color: #f9fafb; }
+
+    /* ---------- Encabezado ---------- */
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 1.5rem;
+      color: var(--text-soft);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .brand img { width: 36px; height: 36px; border-radius: 9px; }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      margin-bottom: 0.6rem;
+      background: linear-gradient(120deg, var(--grad-a), var(--grad-b));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .lead { color: #d1d5db; font-size: 1.05rem; margin-bottom: 1.5rem; }
+
+    .step-intro { margin-bottom: 1.25rem; color: #d1d5db; }
+
+    /* Los correos de los bancos, para copiar */
+    .copy-box {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-top: 0.6rem;
+      padding: 0.75rem;
+      border: 1px solid rgba(74, 222, 128, 0.45);
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.3);
+    }
+
+    .copy-box code {
+      flex: 1;
+      padding: 0;
+      background: none;
+      color: #f9fafb;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .copy-btn {
+      flex: none;
+      padding: 0.6rem 1.1rem;
+      border: none;
+      border-radius: 8px;
+      background: var(--green);
+      color: #fff;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover { background: #15803d; }
+
+    /* Los 4 pasos de un vistazo */
+    .overview {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.5rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .overview a {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35rem;
+      height: 100%;
+      padding: 0.75rem 0.4rem;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--card);
+      color: var(--text);
+      text-decoration: none;
+      text-align: center;
+      font-size: 0.85rem;
+      line-height: 1.3;
+    }
+
+    .overview a:hover { border-color: rgba(167, 139, 250, 0.5); }
+
+    .overview .where { font-size: 0.75rem; color: var(--text-dim); }
+
+    /* ---------- Pasos ---------- */
+    .step {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem 1.25rem;
+      margin-bottom: 1.5rem;
+      scroll-margin-top: 1rem;
+    }
+
+    .step-head {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .num {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.6rem;
+      height: 2.6rem;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--grad-a), var(--grad-b));
+      color: #0b1020;
+      font-size: 1.25rem;
+      font-weight: 800;
+    }
+
+    .overview .num { width: 1.8rem; height: 1.8rem; font-size: 0.95rem; }
+
+    .step-head h2 { font-size: 1.3rem; line-height: 1.25; color: #f9fafb; }
+
+    .badge {
+      display: inline-block;
+      margin-bottom: 0.2rem;
+      padding: 0.1rem 0.6rem;
+      border-radius: 999px;
+      background: var(--card-2);
+      color: var(--text-soft);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .badge.phone { background: rgba(251, 191, 36, 0.14); color: var(--amber); }
+
+    /* Lo que se hace dentro de un paso, numerado 1.1, 1.2... */
+    .substeps { list-style: none; counter-reset: sub; }
+
+    .substeps > li {
+      counter-increment: sub;
+      position: relative;
+      padding-left: 2.6rem;
+      padding-bottom: 1.4rem;
+    }
+
+    .substeps > li:last-child { padding-bottom: 0; }
+
+    .substeps > li::before {
+      content: attr(data-step) "." counter(sub);
+      position: absolute;
+      left: 0;
+      top: 0.05rem;
+      min-width: 2rem;
+      padding: 0.05rem 0.3rem;
+      border-radius: 6px;
+      background: rgba(167, 139, 250, 0.15);
+      color: #c4b5fd;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    /* La línea que une cada sub-paso con el siguiente */
+    .substeps > li:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      left: 1rem;
+      top: 1.9rem;
+      bottom: 0.5rem;
+      width: 2px;
+      background: rgba(167, 139, 250, 0.15);
+    }
+
+    .substeps p + p { margin-top: 0.4rem; }
+
+    .shot {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      margin-top: 0.75rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .hint { color: var(--text-soft); font-size: 0.92rem; }
+
+    /* Lo que se pega, sacado del correo */
+    .paste {
+      margin-top: 0.6rem;
+      padding: 0.6rem 0.85rem;
+      border-left: 3px solid var(--green-soft);
+      border-radius: 0 8px 8px 0;
+      background: rgba(74, 222, 128, 0.08);
+      font-size: 0.92rem;
+    }
+
+    .warning {
+      margin-top: 1.25rem;
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      background: var(--card-2);
+      font-size: 0.92rem;
+    }
+
+    .done { border-color: rgba(22, 163, 74, 0.45); background: rgba(22, 163, 74, 0.08); }
+
+    .done .num { background: var(--green); color: #fff; }
+
+    .done p + p { margin-top: 0.6rem; }
+
+    footer {
+      margin-top: 2.5rem;
+      color: var(--text-dim);
+      font-size: 0.85rem;
+      text-align: center;
+    }
+
+    @media (max-width: 560px) {
+      h1 { font-size: 1.6rem; }
+      .overview { grid-template-columns: repeat(2, 1fr); }
+      .step { padding: 1.25rem 1rem; }
+      .substeps > li { padding-left: 2.4rem; }
+      .copy-box { flex-direction: column; align-items: stretch; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="brand" href="./"><img src="assets/cerdito-logo.png" alt="" />Cerdito</a>
+
+    <h1>Conecta tu Gmail en 4 pasos</h1>
+    <p class="lead">
+      Así Gmail le reenvía a Cerdito los avisos de consumo de tu banco, y tus gastos se anotan solos.
+      Hazlo en la computadora; solo el paso 2 es en el celular. Toma unos 3 minutos.
+    </p>
+
+    <ol class="overview">
+      <li><a href="#paso-1"><span class="num">1</span>Agrega tu dirección<span class="where">💻 Computadora</span></a></li>
+      <li><a href="#paso-2"><span class="num">2</span>Confirma el reenvío<span class="where">📱 Celular</span></a></li>
+      <li><a href="#paso-3"><span class="num">3</span>Reenvía los correos del banco<span class="where">💻 Computadora</span></a></li>
+      <li><a href="#paso-4"><span class="num">4</span>Listo<span class="where">🎉</span></a></li>
+    </ol>
+
+    <section class="step" id="paso-1">
+      <div class="step-head">
+        <span class="num">1</span>
+        <div>
+          <span class="badge">💻 En la computadora</span>
+          <h2>Agrega tu dirección de Cerdito en Gmail</h2>
+        </div>
+      </div>
+      <ol class="substeps">
+        <li data-step="1">
+          <p>En Gmail, haz clic en <strong>⚙</strong>, arriba a la derecha.</p>
+          <img class="shot" src="assets/gmail/gmail-settings-gear.png" width="418" height="66" alt="El ícono de configuración de Gmail" loading="lazy" />
+        </li>
+        <li data-step="1">
+          <p>Haz clic en <strong>«Ver toda la configuración»</strong>.</p>
+          <img class="shot" src="assets/gmail/gmail-see-all-settings.png" width="335" height="290" alt="El botón Ver toda la configuración" loading="lazy" />
+        </li>
+        <li data-step="1">
+          <p>Entra a <strong>«Reenvío y correo POP/IMAP»</strong>.</p>
+          <img class="shot" src="assets/gmail/gmail-forwarding-tab.png" width="540" height="100" alt="La pestaña Reenvío y correo POP/IMAP" loading="lazy" />
+        </li>
+        <li data-step="1">
+          <p>Haz clic en <strong>«Agregar una dirección de reenvío»</strong>.</p>
+          <img class="shot" src="assets/gmail/gmail-add-forwarding-address.png" width="510" height="100" alt="El botón Agregar una dirección de reenvío" loading="lazy" />
+        </li>
+        <li data-step="1">
+          <p><strong>Pega tu dirección de Cerdito</strong> y haz clic en <strong>«Siguiente»</strong>.</p>
+          <p class="paste">
+            📋 Tu dirección de Cerdito es una dirección de correo que Cerdito creó solo para ti. Cópiala del correo
+            «Cerdito: cómo conectar tu Gmail» que te enviaste desde la app: está debajo de «TU DIRECCIÓN DE CERDITO».
+            ¿No tienes ese correo? También está en la app, en <strong>Sincronizar correo → Gmail</strong>, con su
+            botón «Copiar».
+          </p>
+          <img class="shot" src="assets/gmail/gmail-add-forwarding-dialog.png" width="572" height="256" alt="La ventana para pegar la dirección de reenvío" loading="lazy" />
+        </li>
+        <li data-step="1">
+          <p>Acepta los avisos que muestra Gmail («Continuar» y «Aceptar»).</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="step" id="paso-2">
+      <div class="step-head">
+        <span class="num">2</span>
+        <div>
+          <span class="badge phone">📱 En el celular</span>
+          <h2>Confirma el reenvío desde Cerdito</h2>
+        </div>
+      </div>
+      <ol class="substeps">
+        <li data-step="2">
+          <p>En unos segundos te llega esta notificación de Cerdito: <strong>tócala</strong>.</p>
+          <p class="hint">¿No te llegó? Abre Cerdito y entra a <strong>Sincronizar correo</strong>: ahí está el botón del paso 2.2.</p>
+          <img class="shot" src="assets/gmail/cerdito-confirm-notification.jpg" width="450" height="200" alt="La notificación de Cerdito que pide confirmar el reenvío" loading="lazy" />
+        </li>
+        <li data-step="2">
+          <p>Toca <strong>«Confirmar el reenvío»</strong>.</p>
+          <img class="shot" src="assets/gmail/cerdito-confirm-button.png" width="380" height="187" alt="El botón Confirmar el reenvío en Cerdito" loading="lazy" />
+        </li>
+        <li data-step="2">
+          <p>En la página de Google, toca <strong>«Confirmar»</strong>.</p>
+          <img class="shot" src="assets/gmail/google-confirm-forwarding.png" width="415" height="115" alt="El botón Confirmar en la página de Google" loading="lazy" />
+        </li>
+        <li data-step="2">
+          <p>Listo: verás que Gmail ya puede reenviarle a Cerdito.</p>
+          <img class="shot" src="assets/gmail/google-confirm-success.png" width="415" height="75" alt="El mensaje de Google de que se confirmó el reenvío" loading="lazy" />
+        </li>
+      </ol>
+      <p class="warning">
+        Vuelve a la computadora y <strong>recarga Gmail</strong> (tecla F5). No actives nada más en esa pantalla
+        de Gmail: en el paso 3 eliges que a Cerdito le lleguen solo los correos de tu banco.
+      </p>
+    </section>
+
+    <section class="step" id="paso-3">
+      <div class="step-head">
+        <span class="num">3</span>
+        <div>
+          <span class="badge">💻 En la computadora</span>
+          <h2>Reenvía a Cerdito los correos de tu banco</h2>
+        </div>
+      </div>
+      <p class="step-intro">
+        Aquí le dices a Gmail que le pase a Cerdito solo los correos de los bancos, y ninguno más. Gmail a esto lo
+        llama «filtro»: por eso los botones dicen «Crear filtro».
+      </p>
+      <ol class="substeps">
+        <li data-step="3">
+          <p>En Gmail, haz clic en el <strong>ícono de opciones</strong> de la barra de búsqueda, a la derecha.</p>
+          <img class="shot" src="assets/gmail/gmail-search-options.png" width="440" height="112" alt="El ícono de opciones de búsqueda de Gmail" loading="lazy" />
+        </li>
+        <li data-step="3">
+          <p>En el primer campo, <strong>«De»</strong>, <strong>pega los correos de los bancos</strong>. Cópialos de aquí:</p>
+          <div class="copy-box">
+            <code id="correos-bancos">notificacionesbcp.com.pe OR viabcp.com OR bcp.com.pe OR netinterbank.com.pe OR interbank.com.pe OR interbank.pe OR bbva.com.pe OR bbva.pe OR yape.pe OR yape.com.pe OR dinersenlinea.pe OR pe.notificaciones.bancofalabella.com OR bancofalabella.com OR servicioalcliente.sip.pe OR sip.pe</code>
+            <button type="button" class="copy-btn" id="copiar-correos">Copiar</button>
+          </div>
+          <p class="paste">
+            📋 Con el botón «Copiar» se copian todos juntos, tal como están (con los «OR»: así Gmail entiende que
+            sirve cualquiera de ellos). Pégalos así, sin cambiar nada, y no escribas nada en los demás campos.
+          </p>
+          <img class="shot" src="assets/gmail/gmail-filter-from.png" width="720" height="94" alt="El campo De de la búsqueda de Gmail" loading="lazy" />
+        </li>
+        <li data-step="3">
+          <p>Haz clic en <strong>«Crear filtro»</strong>, abajo, al lado de «Buscar».</p>
+          <img class="shot" src="assets/gmail/gmail-filter-create.png" width="720" height="137" alt="El botón Crear filtro" loading="lazy" />
+        </li>
+        <li data-step="3">
+          <p>Marca la casilla <strong>«Reenviar a»</strong> y, en la lista, elige <strong>tu dirección de Cerdito</strong>.</p>
+          <img class="shot" src="assets/gmail/gmail-filter-forward-to.png" width="640" height="282" alt="La opción Reenviar a con la dirección de Cerdito" loading="lazy" />
+        </li>
+        <li data-step="3">
+          <p>Haz clic otra vez en <strong>«Crear filtro»</strong>.</p>
+          <img class="shot" src="assets/gmail/gmail-filter-save.png" width="723" height="100" alt="El botón Crear filtro para guardar" loading="lazy" />
+        </li>
+      </ol>
+    </section>
+
+    <section class="step done" id="paso-4">
+      <div class="step-head">
+        <span class="num">4</span>
+        <div>
+          <span class="badge">🎉 Listo</span>
+          <h2>Tus consumos se anotan solos</h2>
+        </div>
+      </div>
+      <p>Cada consumo nuevo de tu tarjeta te llega como notificación de Cerdito para que lo revises.</p>
+      <p class="hint">
+        Para probar ahora: abre en Gmail un correo de un consumo de tu banco, haz clic en «Reenviar» y envíalo a tu
+        dirección de Cerdito.
+      </p>
+    </section>
+
+    <footer>
+      <p>© 2026 MMV Apps · Cerdito</p>
+    </footer>
+  </main>
+  <script>
+    // Sin permiso para el portapapeles, deja los correos seleccionados para copiarlos con el teclado.
+    const copyButton = document.getElementById('copiar-correos')
+    copyButton.addEventListener('click', async () => {
+      const senders = document.getElementById('correos-bancos')
+      try {
+        await navigator.clipboard.writeText(senders.textContent)
+        copyButton.textContent = '¡Copiado!'
+      } catch {
+        getSelection().selectAllChildren(senders)
+        copyButton.textContent = 'Presiona Ctrl+C (⌘C en Mac)'
+      }
+      setTimeout(() => { copyButton.textContent = 'Copiar' }, 3000)
+    })
+  </script>
+</body>
+</html>
