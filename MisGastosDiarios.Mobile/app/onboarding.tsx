@@ -11,8 +11,10 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native'
+import { CARD_BANKS, joinEs } from '@/constants/supportedSources'
 import {
   BANKS,
+  cardNote,
   CURRENCIES,
   GOALS,
   Option,
@@ -175,14 +177,17 @@ export default function OnboardingScreen() {
       selected: payments,
       onToggle: id => setPayments(prev => toggle(prev, id)),
       onContinue: () => setStep(asksBank ? 'bank' : 'currency'),
-      note: payments.includes('yape') && (
-        <AnswerNote icon="shield-checkmark-outline" text="Cerdito ya lee los avisos de Yape." />
+      note: (asksBank || payments.includes('yape')) && (
+        <>
+          {asksBank && <AnswerNote icon="shield-checkmark-outline" text={cardNote(payments)} />}
+          {payments.includes('yape') && <AnswerNote icon="shield-checkmark-outline" text="Cerdito ya lee los avisos de Yape." />}
+        </>
       ),
     })
   }
 
   if (step === 'bank') {
-    const known = banks.some(id => id !== 'other')
+    const known = BANKS.filter(b => b.id !== 'other' && banks.includes(b.id)).map(b => b.label)
     return question({
       title: '¿De qué banco son tus tarjetas?',
       subtitle: 'Para ver si sus avisos te pueden llegar solos.',
@@ -190,9 +195,19 @@ export default function OnboardingScreen() {
       selected: banks,
       onToggle: id => setBanks(prev => toggle(prev, id)),
       onContinue: () => setStep('currency'),
-      note: banks.length > 0 && (known
-        ? <AnswerNote icon="shield-checkmark-outline" text="Cerdito ya lee sus avisos." />
-        : <AnswerNote icon="information-circle-outline" text="Todavía no leemos los avisos de ese banco. Igual anotas con una foto o a mano, en segundos." />),
+      note: banks.length > 0 && (
+        <>
+          {known.length > 0 && (
+            <AnswerNote icon="shield-checkmark-outline" text={`Cerdito ya lee los avisos de ${joinEs(known)}.`} />
+          )}
+          {banks.includes('other') && (
+            <AnswerNote
+              icon="information-circle-outline"
+              text={`De otros bancos todavía no: hoy leemos ${joinEs(CARD_BANKS.map(b => b.name))}. Igual anotas con una foto o a mano, en segundos.`}
+            />
+          )}
+        </>
+      ),
     })
   }
 
@@ -321,7 +336,7 @@ const styles = StyleSheet.create({
   title: { color: '#f9fafb', fontSize: 24, fontWeight: '800', textAlign: 'center', marginBottom: 8 },
   subtitle: { color: '#9ca3af', fontSize: 15, textAlign: 'center', lineHeight: 22, marginBottom: 24 },
   optionList: { width: '100%', gap: 12 },
-  note: { width: '100%', marginTop: 16 },
+  note: { width: '100%', marginTop: 16, gap: 10 },
 
   currencyList: { width: '100%', flexGrow: 0 },
   currencyContent: { paddingVertical: 8, gap: 10 },

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { toLocalIsoDate } from '@/features/expenses/utils/periodRange'
 import { DEMO_CATEGORIES, DEMO_PHOTO_ITEMS } from './demoData'
 import { MockStatement } from './MockStatement'
@@ -82,16 +82,13 @@ export function OnboardingPhotoDemo({ currency, onNext }: Props) {
             <DemoBadge />
             <Text style={styles.title}>Tómale foto a tus movimientos</Text>
             <Text style={styles.subtitle}>Esta es una captura de ejemplo. Toca Analizar y Cerdito saca cada gasto solo.</Text>
-            <TouchableOpacity style={styles.analyzeBtn} onPress={analyze} activeOpacity={0.85}>
-              <Ionicons name="sparkles" size={20} color="#fff" />
-              <Text style={styles.analyzeText}>Analizar ejemplo</Text>
-            </TouchableOpacity>
           </>
         )}
       </View>
-      <TouchableOpacity style={styles.skipBtn} onPress={onNext} disabled={step === 'analyzing'} activeOpacity={0.7}>
-        <Text style={styles.skipText}>Saltar</Text>
-      </TouchableOpacity>
+      {/* Sin "Saltar": el botón verde de abajo es el que sigue, como en el resto del onboarding. */}
+      <View style={styles.footer}>
+        <PrimaryButton label="Analizar ejemplo" icon="sparkles" onPress={analyze} disabled={step === 'analyzing'} />
+      </View>
     </View>
   )
 }
@@ -101,21 +98,9 @@ const styles = StyleSheet.create({
   body: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28 },
   mockWrap: { width: '100%', alignItems: 'center', marginBottom: 32 },
   title: { color: '#f9fafb', fontSize: 24, lineHeight: 30, fontWeight: '800', textAlign: 'center', marginBottom: 8 },
-  subtitle: { color: '#9ca3af', fontSize: 15, lineHeight: 22, textAlign: 'center', marginBottom: 28 },
-  analyzeBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: '#16a34a',
-    borderRadius: 14,
-    paddingVertical: 15,
-    paddingHorizontal: 22,
-  },
-  analyzeText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  subtitle: { color: '#9ca3af', fontSize: 15, lineHeight: 22, textAlign: 'center' },
   analyzing: { alignItems: 'center', gap: 14 },
   analyzingText: { color: '#86efac', fontSize: 15, fontWeight: '600', textAlign: 'center' },
-  skipBtn: { alignItems: 'center', justifyContent: 'center', minHeight: 44, marginBottom: 8 },
-  skipText: { color: '#9ca3af', fontSize: 14 },
   resultHeader: { alignItems: 'center', paddingHorizontal: 16, paddingTop: 20, paddingBottom: 12 },
   resultIcon: {
     width: 48,

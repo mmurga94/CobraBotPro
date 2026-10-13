@@ -150,8 +150,8 @@ export function OnboardingNotificationDemo({ currency, source, onNext }: Props) 
                   <TouchableOpacity style={styles.pushAction} onPress={() => resolve(false)} activeOpacity={0.7}>
                     <Text style={styles.pushActionText}>Descartar</Text>
                   </TouchableOpacity>
-                  <TouchableOpacity style={[styles.pushAction, styles.pushActionCoach]} onPress={() => resolve(true)} activeOpacity={0.7}>
-                    <Text style={styles.pushActionText}>Guardar</Text>
+                  <TouchableOpacity style={[styles.pushAction, styles.pushActionPrimary]} onPress={() => resolve(true)} activeOpacity={0.7}>
+                    <Text style={[styles.pushActionText, styles.pushActionPrimaryText]}>Guardar</Text>
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.pushAction} onPress={() => setReviewOpen(true)} activeOpacity={0.7}>
                     <Text style={styles.pushActionText}>Editar</Text>
@@ -163,8 +163,8 @@ export function OnboardingNotificationDemo({ currency, source, onNext }: Props) 
               <CoachBubble
                 arrow="up"
                 text={IS_IOS
-                  ? 'Ya viene con su categoría. Tócala para revisarlo.'
-                  : 'Ya viene con su categoría. Toca Guardar: se anota sin abrir la app.'}
+                  ? 'Ya viene con su categoría. Toca el aviso para revisarlo y guardarlo.'
+                  : 'Ya viene con su categoría. Toca Guardar para seguir: se anota sin abrir la app.'}
               />
             </View>
           </Animated.View>
@@ -176,15 +176,10 @@ export function OnboardingNotificationDemo({ currency, source, onNext }: Props) 
           <PrimaryButton label="Continuar" onPress={onNext} />
         </View>
       ) : (
-        <>
-          <View style={styles.note}>
-            <Ionicons name="mail-outline" size={18} color="#9ca3af" />
-            <Text style={styles.noteText}>Con tu cuenta, conecta Outlook o Gmail y los consumos de tu banco llegan solos.</Text>
-          </View>
-          <TouchableOpacity style={styles.skipBtn} onPress={onNext} activeOpacity={0.7}>
-            <Text style={styles.skipText}>Saltar</Text>
-          </TouchableOpacity>
-        </>
+        <View style={styles.note}>
+          <Ionicons name="mail-outline" size={18} color="#9ca3af" />
+          <Text style={styles.noteText}>Con tu cuenta, conecta Outlook o Gmail y los consumos de tu banco llegan solos.</Text>
+        </View>
       )}
 
       <Modal
@@ -213,28 +208,10 @@ export function OnboardingNotificationDemo({ currency, source, onNext }: Props) 
               <CoachBubble text={review.categoryId ? 'Ya tiene su categoría. Toca Guardar.' : 'Elige su categoría y guárdalo.'} />
             </View>
             <View style={styles.reviewActions}>
-              <View style={styles.reviewItem}>
-                <TouchableOpacity
-                  style={[styles.reviewBtn, styles.discardBtn]}
-                  onPress={() => resolve(false)}
-                  activeOpacity={0.7}
-                  accessibilityLabel="Descartar"
-                >
-                  <Ionicons name="close" size={26} color="#ef4444" />
-                </TouchableOpacity>
-                <Text style={styles.reviewLabel}>Descartar</Text>
-              </View>
-              <View style={styles.reviewItem}>
-                <TouchableOpacity
-                  style={[styles.reviewBtn, styles.saveBtn]}
-                  onPress={() => resolve(true)}
-                  activeOpacity={0.7}
-                  accessibilityLabel="Guardar"
-                >
-                  <Ionicons name="checkmark" size={26} color="#10b981" />
-                </TouchableOpacity>
-                <Text style={styles.reviewLabel}>Guardar</Text>
-              </View>
+              <PrimaryButton label="Guardar" icon="checkmark" onPress={() => resolve(true)} />
+              <TouchableOpacity style={styles.discardBtn} onPress={() => resolve(false)} activeOpacity={0.7}>
+                <Text style={styles.discardText}>Descartar</Text>
+              </TouchableOpacity>
             </View>
           </View>
         </View>
@@ -308,14 +285,13 @@ const styles = StyleSheet.create({
     borderTopColor: '#9ca3af',
   },
   pushAction: { flex: 1, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  pushActionCoach: { borderWidth: 2, borderColor: '#16a34a', backgroundColor: '#16a34a1f' },
+  pushActionPrimary: { backgroundColor: '#16a34a' },
   pushActionText: { color: '#15803d', fontSize: 14, fontWeight: '700' },
+  pushActionPrimaryText: { color: '#fff', fontWeight: '800' },
   coach: { marginTop: 6 },
 
-  note: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 24, paddingTop: 14 },
+  note: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 24, paddingTop: 14, paddingBottom: 16 },
   noteText: { flex: 1, color: '#9ca3af', fontSize: 13, lineHeight: 18 },
-  skipBtn: { alignItems: 'center', justifyContent: 'center', minHeight: 44 },
-  skipText: { color: '#9ca3af', fontSize: 14 },
   footer: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 16 },
 
   overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.6)' },
@@ -330,10 +306,7 @@ const styles = StyleSheet.create({
   sheetTitle: { color: '#f9fafb', fontSize: 18, fontWeight: '700', marginHorizontal: 4, marginBottom: 12 },
   reviewCard: { marginHorizontal: 2 },
   sheetCoach: { marginTop: 12 },
-  reviewActions: { flexDirection: 'row', justifyContent: 'space-around', paddingHorizontal: 32, paddingTop: 14 },
-  reviewItem: { alignItems: 'center', gap: 4 },
-  reviewBtn: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5 },
-  discardBtn: { backgroundColor: '#ef444422', borderColor: '#ef4444' },
-  saveBtn: { backgroundColor: '#10b98122', borderColor: '#10b981' },
-  reviewLabel: { color: '#94a3b8', fontSize: 11, fontWeight: '600' },
+  reviewActions: { paddingTop: 14, paddingHorizontal: 4 },
+  discardBtn: { alignItems: 'center', justifyContent: 'center', minHeight: 44, marginTop: 4 },
+  discardText: { color: '#9ca3af', fontSize: 14, fontWeight: '600' },
 })

@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient'
 import { FontAwesome } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { GradientIcon } from '@/components/GradientIcon'
+import { SUPPORTED_SOURCES } from '@/constants/supportedSources'
 import { ForwardingCard } from '@/features/emailForwarding/components/ForwardingCard'
 import { useEmailForwarding } from '@/features/emailForwarding/hooks/useEmailForwarding'
 import { OutlookCard } from '@/features/outlook/components/OutlookCard'
@@ -72,6 +73,20 @@ export default function EmailSyncScreen() {
             />
           </>
         )}
+
+        {/* Con Outlook y con Gmail: lo que se lee depende del banco, no del correo. */}
+        <View style={styles.sources}>
+          <Text style={styles.sourcesTitle}>Bancos y billeteras que Cerdito lee</Text>
+          {SUPPORTED_SOURCES.map((source, i) => (
+            <View key={source.id} style={[styles.sourceRow, i > 0 && styles.sourceDivider]}>
+              <Text style={styles.sourceName}>{source.name}</Text>
+              <Text style={styles.sourceDetail}>{source.detail}</Text>
+            </View>
+          ))}
+          <Text style={styles.sourcesNote}>
+            ¿Tu banco no está? Sus consumos los anotas con una foto o a mano, en segundos.
+          </Text>
+        </View>
       </ScrollView>
     </LinearGradient>
   )
@@ -103,4 +118,18 @@ const styles = StyleSheet.create({
   },
   hintText: { flex: 1, color: '#c4b5fd', fontSize: 13, lineHeight: 19 },
   loading: { paddingVertical: 48 },
+  sources: {
+    padding: 14,
+    marginBottom: 20,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.10)',
+    backgroundColor: 'rgba(167,139,250,0.04)',
+  },
+  sourcesTitle: { color: '#9ca3af', fontSize: 13, fontWeight: '600', marginBottom: 4 },
+  sourceRow: { paddingVertical: 10, gap: 2 },
+  sourceDivider: { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)' },
+  sourceName: { color: '#f9fafb', fontSize: 14, fontWeight: '700' },
+  sourceDetail: { color: '#9ca3af', fontSize: 13, lineHeight: 18 },
+  sourcesNote: { color: '#c4b5fd', fontSize: 12, lineHeight: 17, marginTop: 6 },
 })

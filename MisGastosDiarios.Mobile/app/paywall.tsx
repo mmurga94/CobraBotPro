@@ -19,7 +19,8 @@ import { useOfferings } from '@/features/subscriptions/hooks/useOfferings';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useSubscription } from '@/features/subscriptions/SubscriptionContext';
 import { onboardingStorage, OnboardingGoal } from '@/features/onboarding/onboardingStorage';
-import { joinEs, primaryGoal } from '@/features/onboarding/answers';
+import { primaryGoal } from '@/features/onboarding/answers';
+import { joinEs, SUPPORTED_SOURCES } from '@/constants/supportedSources';
 import { PRIVACY_POLICY_URL, TERMS_URL } from '@/constants/legalLinks';
 
 // Título del paywall según la primera meta elegida en el onboarding (corto y personalizado). Fallback
@@ -36,13 +37,29 @@ const PAYWALL_HEADLINE_DEFAULT = 'Lleva el control de tus gastos diarios sin lí
 const SOCIAL_PROOF_QUOTE = 'Por fin sé en qué se me iba el sueldo.';
 const SOCIAL_PROOF_AUTHOR = '— María G.';
 
-const FEATURES = [
-  { icon: 'bell', text: 'Avisos de cada consumo de tu tarjeta' },
+type Feature = { icon: string; text: string; detail?: string };
+
+// Todo lo que trae la suscripción (la tabla "Scope" de CLAUDE.md): al sumar una función, sumarla acá. La
+// primera línea dice de qué bancos lee los avisos y, si eligió alguno en el onboarding, lo nombra.
+const SOURCES_DETAIL = `Lee los avisos de ${joinEs(SUPPORTED_SOURCES.map(s => s.name))}.`;
+
+const FEATURES: Feature[] = [
+  { icon: 'bell', text: 'Tus consumos se anotan solos', detail: SOURCES_DETAIL },
+  { icon: 'envelope', text: 'Conecta Outlook o Gmail en un par de minutos' },
+  { icon: 'camera', text: 'Importa gastos desde una foto con IA' },
+  { icon: 'comments', text: 'Analista IA: pregúntale dónde recortar y cómo ahorrar' },
+  { icon: 'question-circle', text: '¿Puedo gastar?: te dice al toque si te alcanza' },
+  { icon: 'pie-chart', text: 'Análisis: contra el mes pasado, a dónde vas a llegar y tus hábitos' },
+  { icon: 'line-chart', text: 'Tendencias de 6 y 12 meses, también por categoría' },
+  { icon: 'calculator', text: 'Presupuesto por categoría' },
+  { icon: 'money', text: 'Ingresos y cuánto te queda del mes' },
+  { icon: 'trophy', text: 'Tu ahorro total y metas de ahorro' },
+  { icon: 'credit-card', text: 'Medios de pago: cuánto gastas con cada tarjeta' },
+  { icon: 'bolt', text: 'Plantillas para tus gastos de siempre' },
+  { icon: 'tags', text: 'Categorías, super categorías y etiquetas' },
+  { icon: 'globe', text: 'Gastos en otras monedas, convertidos a la tuya' },
+  { icon: 'clock-o', text: 'Recordatorio diario para anotar lo del día' },
   { icon: 'bar-chart', text: 'Registro ilimitado de gastos' },
-  { icon: 'camera', text: 'Importa gastos desde fotos con IA' },
-  { icon: 'pie-chart', text: 'Análisis y gráficas por categoría' },
-  { icon: 'tags', text: 'Organiza con categorías y etiquetas' },
-  { icon: 'globe', text: 'Seguimiento en tu moneda local' },
 ];
 
 function getPlanLabel(pkg: PurchasesPackage): string {
@@ -96,7 +113,7 @@ export default function PaywallScreen() {
   }, []);
 
   const features = banks.length > 0
-    ? [{ icon: 'bell', text: `Tus consumos de ${joinEs(banks)}, anotados solos` }, ...FEATURES.slice(1)]
+    ? [{ ...FEATURES[0], text: `Tus consumos de ${joinEs(banks)}, anotados solos` }, ...FEATURES.slice(1)]
     : FEATURES;
 
   const activePackage = selectedPackage ?? packages[0] ?? null;
@@ -228,7 +245,10 @@ export default function PaywallScreen() {
               <View style={styles.featureIconWrap}>
                 <FontAwesome name={f.icon as any} size={14} color="#4ade80" />
               </View>
-              <Text style={styles.featureText}>{f.text}</Text>
+              <View style={styles.featureTexts}>
+                <Text style={styles.featureText}>{f.text}</Text>
+                {f.detail && <Text style={styles.featureDetail}>{f.detail}</Text>}
+              </View>
             </View>
           ))}
         </View>
@@ -464,10 +484,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  featureTexts: {
+    flex: 1,
+    gap: 2,
+  },
   featureText: {
     color: '#e5e7eb',
     fontSize: 14,
-    flex: 1,
+  },
+  featureDetail: {
+    color: '#86efac',
+    fontSize: 12,
+    lineHeight: 17,
   },
 
   // Footer fijo

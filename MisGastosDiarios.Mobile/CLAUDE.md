@@ -122,6 +122,7 @@ lib/
 constants/
   Colors.ts                 # Paleta de colores (light/dark)
   legalLinks.ts             # URLs de la política de privacidad y los términos (landing)
+  supportedSources.ts       # Bancos y billeteras cuyos avisos lee el backend (onboarding, paywall, Sincronizar correo)
 ```
 
 ## Navegación
@@ -154,23 +155,32 @@ bienvenida → preguntas → "Tu plan" → demo del aviso → demo de la foto �
 - Bienvenida: los avisos de consumos primero, con una push de ejemplo.
 - Preguntas (`features/onboarding/answers.ts`), todas de selección múltiple salvo la moneda: metas, cómo lleva
   sus gastos hoy, qué le pasa más seguido, cómo paga, de qué banco son sus tarjetas (solo si paga con tarjeta) y
-  moneda. `BANKS` lista los bancos que el backend lee (las plantillas de `BankEmailParserService`); al sumar una
-  plantilla, se suma ahí. Yape va en los medios de pago.
+  moneda. Los bancos que el backend lee (las plantillas de `BankEmailParserService`) están en
+  `constants/supportedSources.ts`, con qué tarjetas de cada uno: al sumar una plantilla, se suma ahí y aparece en
+  la pregunta del banco, en las notas, en el plan, en el paywall y en "Sincronizar correo". Yape va en los medios de
+  pago.
+- Notas verdes debajo de las preguntas (`AnswerNote`): al elegir tarjeta de débito o crédito, de qué bancos lee
+  Cerdito ese tipo de tarjeta; con Yape, que lee sus avisos; en la del banco, cuáles de los elegidos lee y, con
+  "Otro banco", cuáles lee hoy.
 - "Tu plan" (`OnboardingPlan`): un momento de "Armando tu plan…" y lo que hará Cerdito según las respuestas, con
   los avisos de sus bancos primero. Si solo marcó "Otro banco", lo dice y ofrece foto o a mano.
 - Las demos son cortas y de ejemplo (`demoData.ts`): no piden permisos, no llaman al backend ni a la IA, y nada
-  pasa a la cuenta.
+  pasa a la cuenta. No tienen "Saltar": se sigue con el botón verde (Guardar, Analizar ejemplo, Continuar).
   - Aviso (`OnboardingNotificationDemo`): una push con el texto de `BankEmailIngestor`, nombrando el banco que
-    eligió. En Android trae sus botones; en iOS, como la real, no: al tocarla (o con Editar) se abre la revisión
-    con `ExpenseCardFields`. Al resolverla muestra lo que se ganó y sigue con "Continuar".
+    eligió. En Android trae sus botones, con Guardar en verde; en iOS, como la real, no: al tocarla (o con Editar)
+    se abre la revisión con `ExpenseCardFields`, donde Guardar es el botón verde grande. Al resolverla muestra lo
+    que se ganó y sigue con "Continuar".
   - Foto (`OnboardingPhotoDemo`): una captura dibujada; "Analizar ejemplo" muestra los gastos ya categorizados con
     `ExpenseCard`, como en el tab Gastos.
 - "Tu mes" (`OnboardingMonthPreview`) arma Analizar y Presupuesto con sus tarjetas: `HighlightCard` +
   `GradientAmount` + `DeltaBadge`, `DonutChart`, `InsightsCarousel`, y `BudgetSummaryCard` + `BudgetCardRow`
-  (`features/budgets/components/BudgetCards.tsx`, las mismas del tab Presupuesto).
+  (`features/budgets/components/BudgetCards.tsx`, las mismas del tab Presupuesto). Lleva las comparaciones del
+  Resumen: el mes pasado a esta altura y completo, la proyección ("a este ritmo cierras con…"), insights de ritmo y
+  de la categoría que más subió y bajó, y cada categoría contra el mes pasado.
 - La primera meta elegida cambia el subtítulo de "Tu mes" y el título del paywall; los bancos compatibles que
-  eligió aparecen en el primer beneficio del paywall. La moneda queda en el teléfono y se sube al tener cuenta y
-  suscripción (`useFlushOnboardingData`).
+  eligió aparecen en el primer beneficio del paywall, que además nombra todos los que lee. El paywall lista todas
+  las funciones de la tabla de arriba: al sumar una, se suma en `FEATURES` de `app/paywall.tsx`. La moneda queda
+  en el teléfono y se sube al tener cuenta y suscripción (`useFlushOnboardingData`).
 - Ya no hay demo real con foto ni A/B test: el backend todavía recibe `POST /expenses/extract-from-image-demo` y
   `/experiments/onboarding/*` de las versiones anteriores.
 
@@ -256,7 +266,8 @@ Una sola opción del menú, "Sincronizar correo" (`/email-sync`), con dos tarjet
 conecta ahí mismo) y Gmail (`ForwardingCard`: cómo va el reenvío y un botón a sus pasos en `/email-forwarding`,
 que dice "Confirmar el reenvío" cuando Gmail lo pidió).
 Esta pantalla no consulta seguido (`useEmailForwarding({ poll: false })`): eso lo hace la del reenvío mientras el
-usuario lo configura.
+usuario lo configura. Abajo lista los bancos y billeteras que lee Cerdito y qué de cada uno
+(`constants/supportedSources.ts`).
 
 Para el usuario son "Conectar con Outlook" y "Conectar con Gmail": los textos no explican que uno es una conexión
 y el otro un reenvío, y no se ofrecen otros correos.

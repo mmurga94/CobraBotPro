@@ -1,3 +1,4 @@
+import { CARD_BANKS, joinEs } from '@/constants/supportedSources'
 import { OnboardingGoal } from './onboardingStorage'
 
 // Preguntas del onboarding: todas de selección múltiple, salvo la moneda. Las respuestas arman
@@ -36,13 +37,9 @@ export const PAYMENTS: Option<PaymentId>[] = [
   { id: 'cash', label: 'Efectivo' },
 ]
 
-// Bancos cuyos correos lee el backend (las plantillas de BankEmailParserService). Yape va en los
-// medios de pago. Al sumar una plantilla, sumar el banco acá.
+// Los bancos cuyos avisos lee Cerdito (constants/supportedSources). Yape va en los medios de pago.
 export const BANKS: Option[] = [
-  { id: 'bcp', label: 'BCP' },
-  { id: 'interbank', label: 'Interbank' },
-  { id: 'bbva', label: 'BBVA' },
-  { id: 'diners', label: 'Diners Club' },
+  ...CARD_BANKS.map(b => ({ id: b.id, label: b.name })),
   { id: 'other', label: 'Otro banco' },
 ]
 
@@ -71,10 +68,16 @@ export function supportedSources(banks: string[], payments: PaymentId[]): string
   return names
 }
 
-/** "BCP", "BCP y Yape", "BCP, BBVA y Yape". */
-export function joinEs(items: string[]): string {
-  if (items.length <= 1) return items[0] ?? ''
-  return `${items.slice(0, -1).join(', ')} y ${items[items.length - 1]}`
+/**
+ * Nota de la pregunta de cómo paga cuando eligió tarjeta: de qué bancos lee Cerdito ese tipo de tarjeta
+ * ("Cerdito ya lee los avisos de tarjetas de crédito de BCP, Interbank, BBVA y Diners Club.").
+ */
+export function cardNote(payments: PaymentId[]): string {
+  const debit = payments.includes('debit')
+  const credit = payments.includes('credit')
+  const kind = debit && credit ? 'tarjetas' : debit ? 'tarjetas de débito' : 'tarjetas de crédito'
+  const banks = CARD_BANKS.filter(b => b.cards.some(c => payments.includes(c))).map(b => b.name)
+  return `Cerdito ya lee los avisos de ${kind} de ${joinEs(banks)}.`
 }
 
 export function primaryGoal(goals: OnboardingGoal[]): OnboardingGoal | null {
