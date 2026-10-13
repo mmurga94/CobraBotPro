@@ -15,8 +15,11 @@ type Props = {
  * pasos están en /email-forwarding.
  */
 export function ForwardingCard({ data, error, onOpen }: Props) {
-  const working = !!data?.lastEmailReceivedAt
-  const status = data ? statusOf(data) : null
+  // Gmail pidió confirmar y el usuario todavía no abrió el enlace: es lo que falta, aunque ya haya llegado algún
+  // correo (uno reenviado a mano, o el de otra cuenta). El botón lleva a confirmarlo, igual que la push.
+  const awaitingConfirmation = !!data?.pendingConfirmation && !data.pendingConfirmation.openedAt
+  const working = !!data?.lastEmailReceivedAt && !awaitingConfirmation
+  const status = data ? statusOf(data, awaitingConfirmation) : null
 
   return (
     <View style={styles.card}>
@@ -41,7 +44,7 @@ export function ForwardingCard({ data, error, onOpen }: Props) {
         </TouchableOpacity>
       ) : (
         <TouchableOpacity onPress={onOpen} style={styles.connectBtn} activeOpacity={0.8}>
-          <Text style={styles.connectText}>Conectar con Gmail</Text>
+          <Text style={styles.connectText}>{awaitingConfirmation ? 'Confirmar el reenvío' : 'Conectar con Gmail'}</Text>
         </TouchableOpacity>
       )}
     </View>
@@ -49,14 +52,14 @@ export function ForwardingCard({ data, error, onOpen }: Props) {
 }
 
 /** Sin configurar no lleva estado: el botón "Conectar con Gmail" ya lo dice. */
-function statusOf(data: EmailForwarding): { color: string; text: string } | null {
+function statusOf(data: EmailForwarding, awaitingConfirmation: boolean): { color: string; text: string } | null {
+  if (awaitingConfirmation) return { color: '#fbbf24', text: 'Gmail pidió confirmar el reenvío' }
+
   if (data.lastEmailReceivedAt)
     return { color: '#4ade80', text: `Conectado · último correo ${formatWhen(data.lastEmailReceivedAt)}` }
 
-  if (data.pendingConfirmation)
-    return data.pendingConfirmation.openedAt
-      ? { color: '#9ca3af', text: 'Todavía no llega ningún correo' }
-      : { color: '#fbbf24', text: 'Gmail pidió confirmar el reenvío' }
+  // Abrió el enlace de confirmación: falta que llegue el primer correo.
+  if (data.pendingConfirmation) return { color: '#9ca3af', text: 'Todavía no llega ningún correo' }
 
   return null
 }

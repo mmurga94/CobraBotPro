@@ -85,6 +85,8 @@ public class ExpoPushMessagesTests
             m.TryGetProperty("badge", out _).Should().BeFalse();
             m.GetProperty("title").GetString().Should().Be("Confirma el reenvío de Gmail");
             m.GetProperty("data").GetProperty("action").GetString().Should().Be("email-forwarding");
+            // Con la normal, Android la demora mientras el teléfono está en reposo.
+            m.GetProperty("priority").GetString().Should().Be("high");
         });
     }
 

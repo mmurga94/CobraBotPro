@@ -1,14 +1,16 @@
 import { useCallback, useState } from 'react'
+import { AppState } from 'react-native'
 import { useFocusEffect } from 'expo-router'
 import { EmailForwarding, emailForwardingApi } from '../api/emailForwardingApi'
 
-// Mientras el reenvío todavía no funciona, la pantalla abierta pregunta seguido: la confirmación de Gmail
-// llega segundos después de que el usuario agrega la dirección, y el primer correo del filtro igual.
+// La pantalla abierta pregunta seguido: la confirmación de Gmail llega segundos después de que el usuario agrega
+// la dirección, y el primer correo del filtro igual. También cuando ya llegó algún correo (uno reenviado a mano
+// para probar, o el de otra cuenta): Gmail igual pide confirmar la cuenta que se agrega.
 const POLL_MS = 5000
 
 /**
- * @param poll Preguntar seguido mientras el reenvío todavía no funciona. "Sincronizar correo" solo muestra el
- * estado: el seguimiento lo hace la pantalla del reenvío, donde el usuario lo está configurando.
+ * @param poll Preguntar seguido mientras la pantalla está abierta. "Sincronizar correo" solo muestra el estado:
+ * el seguimiento lo hace la pantalla del reenvío, donde el usuario lo está configurando.
  */
 export function useEmailForwarding({ poll = true }: { poll?: boolean } = {}) {
   const [data, setData] = useState<EmailForwarding | null>(null)
@@ -29,14 +31,15 @@ export function useEmailForwarding({ poll = true }: { poll?: boolean } = {}) {
 
   useFocusEffect(useCallback(() => { void refetch() }, [refetch]))
 
-  const waiting = poll && data !== null && !data.lastEmailReceivedAt
-
   useFocusEffect(
     useCallback(() => {
-      if (!waiting) return
-      const id = setInterval(() => void refetch(), POLL_MS)
+      if (!poll) return
+      // Con la app minimizada (el usuario está en Gmail) no pregunta: al volver, la siguiente vuelta lo trae.
+      const id = setInterval(() => {
+        if (AppState.currentState === 'active') void refetch()
+      }, POLL_MS)
       return () => clearInterval(id)
-    }, [refetch, waiting]),
+    }, [refetch, poll]),
   )
 
   /** Lanza si falla: la pantalla lo avisa, porque la dirección vieja sigue en pantalla. */
