@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import * as ImagePicker from 'expo-image-picker'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { LinearGradient } from 'expo-linear-gradient'
 import { GradientIcon } from '@/components/GradientIcon'
 import { useAiConsent } from '@/features/aiConsent/useAiConsent'
+import { EmailSyncHint } from '@/features/emailForwarding/components/EmailSyncHint'
 import { expensesApi } from '../api/expensesApi'
 import { ExpenseTemplate } from '../api/expenseTemplatesApi'
 import { useExpenseCategories } from '../hooks/useExpenseCategories'
@@ -31,9 +32,17 @@ interface Props {
   onClose: () => void
   onSuccess: () => void
   localCurrency: string
+  /**
+   * Si se pasa, se abre en "Agregar gasto": elegir entre el alta manual y una foto, con las plantillas y la
+   * sugerencia de sincronizar el correo.
+   */
   onAddManual?: () => void
-  /** Si se pasa, muestra las plantillas arriba: elegir una abre el alta manual con ella aplicada. */
+  /** Abre directo en la foto (p. ej. desde el "Desde foto" del alta manual). */
+  startAtPhoto?: boolean
+  /** Si se pasa, muestra las plantillas: elegir una abre el alta manual con ella aplicada. */
   onUseTemplate?: (template: ExpenseTemplate) => void
+  /** Si se pasa, muestra la sugerencia de sincronizar el correo (si no lo sincronizó) y abre esa pantalla. */
+  onOpenEmailSync?: () => void
 }
 
 function todayIso(): string {
@@ -60,17 +69,22 @@ export async function resizeForUpload(uri: string): Promise<string> {
   }
 }
 
-export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrency, onAddManual, onUseTemplate }: Props) {
+export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrency, onAddManual, startAtPhoto, onUseTemplate, onOpenEmailSync }: Props) {
   const { categories } = useExpenseCategories()
-  const [step, setStep] = useState<'upload' | 'preview'>('upload')
+  const firstStep = onAddManual && !startAtPhoto ? 'choose' : 'upload'
+  const [step, setStep] = useState<'choose' | 'upload' | 'preview'>(firstStep)
   const [images, setImages] = useState<{ uri: string }[]>([])
   const [rows, setRows] = useState<EditableExpenseRow[]>([])
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const aiConsent = useAiConsent()
 
+  useEffect(() => {
+    if (visible) setStep(firstStep)
+  }, [visible, firstStep])
+
   function handleClose() {
-    setStep('upload')
+    setStep(firstStep)
     setImages([])
     setRows([])
     setError(null)
@@ -166,11 +180,17 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
         style={styles.flex}
       >
       <SafeAreaView style={styles.safeArea}>
-        {/* Header solo para upload */}
-        {step === 'upload' && (
+        {/* Header para elegir y para la foto (desde "Agregar gasto", con la flecha para volver) */}
+        {(step === 'choose' || step === 'upload') && (
           <View style={styles.header}>
-            <View style={{ width: 60 }} />
-            <Text style={styles.title}>Importar desde foto</Text>
+            {step === 'upload' && firstStep === 'choose' ? (
+              <TouchableOpacity onPress={() => setStep('choose')} style={styles.backBtn}>
+                <Ionicons name="chevron-back" size={22} color="#9ca3af" />
+              </TouchableOpacity>
+            ) : (
+              <View style={{ width: 60 }} />
+            )}
+            <Text style={styles.title}>{step === 'choose' ? 'Agregar gasto' : 'Importar desde foto'}</Text>
             <TouchableOpacity onPress={handleClose} style={styles.closeBtn}>
               <Ionicons name="close" size={22} color="#9ca3af" />
             </TouchableOpacity>
@@ -190,9 +210,18 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
           </View>
         )}
 
-        {/* ─── STEP: UPLOAD ─── */}
-        {step === 'upload' && (
+        {/* ─── STEP: CHOOSE ─── */}
+        {step === 'choose' && (
           <ScrollView style={styles.flex} contentContainerStyle={styles.scrollContent}>
+            {/* El alta manual va primero, en verde: es lo que más se usa. */}
+            <TouchableOpacity style={styles.manualBtn} onPress={onAddManual} activeOpacity={0.85}>
+              <Ionicons name="create-outline" size={20} color="#ffffff" />
+              <Text style={styles.manualBtnText}>Agregar manualmente</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.photoBtn} onPress={() => setStep('upload')} activeOpacity={0.85}>
+              <Ionicons name="camera-outline" size={20} color="#e5e7eb" />
+              <Text style={styles.photoBtnText}>Desde una foto</Text>
+            </TouchableOpacity>
             {/* Lo más rápido para un gasto frecuente: tocar la plantilla y poner el monto. */}
             {onUseTemplate && (
               <ExpenseTemplatesBar
@@ -203,6 +232,13 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
                 allowSave={false}
               />
             )}
+            {onOpenEmailSync && <EmailSyncHint active={visible} onOpen={onOpenEmailSync} />}
+          </ScrollView>
+        )}
+
+        {/* ─── STEP: UPLOAD ─── */}
+        {step === 'upload' && (
+          <ScrollView style={styles.flex} contentContainerStyle={styles.scrollContent}>
             {images.length === 0 ? (
               <TouchableOpacity style={styles.dropZone} onPress={pickFromGallery}>
                 <View style={styles.dropZoneIcon}>
@@ -255,20 +291,6 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
                 )
               }
             </TouchableOpacity>
-
-            {onAddManual && (
-              <>
-                <View style={styles.manualDivider}>
-                  <View style={styles.manualDividerLine} />
-                  <Text style={styles.manualDividerText}>o</Text>
-                  <View style={styles.manualDividerLine} />
-                </View>
-                <TouchableOpacity style={styles.manualBtn} onPress={onAddManual} activeOpacity={0.7}>
-                  <Ionicons name="create-outline" size={18} color="#d1d5db" />
-                  <Text style={styles.manualBtnText}>Agregar manualmente</Text>
-                </TouchableOpacity>
-              </>
-            )}
           </ScrollView>
         )}
 
@@ -315,6 +337,7 @@ const styles = StyleSheet.create({
   },
   title: { color: '#ffffff', fontSize: 17, fontWeight: '700' },
   closeBtn: { padding: 4, minWidth: 60, alignItems: 'flex-end' },
+  backBtn: { padding: 4, width: 60, alignItems: 'flex-start' },
   previewMinimalHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -388,26 +411,30 @@ const styles = StyleSheet.create({
   analyzeBtnDisabled: { backgroundColor: '#374151' },
   analyzeBtnContent: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   analyzeBtnText: { color: '#ffffff', fontSize: 16, fontWeight: '600' },
-  manualDivider: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginVertical: 16,
-  },
-  manualDividerLine: { flex: 1, height: 1, backgroundColor: '#212835' },
-  manualDividerText: { color: '#6b7280', fontSize: 12, fontWeight: '500' },
   manualBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingVertical: 13,
-    borderRadius: 10,
+    paddingVertical: 16,
+    borderRadius: 14,
+    backgroundColor: '#16a34a',
+    marginBottom: 12,
+  },
+  manualBtnText: { color: '#ffffff', fontSize: 16, fontWeight: '800' },
+  photoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 16,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: '#374151',
-    backgroundColor: 'transparent',
+    backgroundColor: '#1f2937',
+    marginBottom: 20,
   },
-  manualBtnText: { color: '#d1d5db', fontSize: 15, fontWeight: '600' },
+  photoBtnText: { color: '#e5e7eb', fontSize: 16, fontWeight: '700' },
   emptyPreview: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 },
   emptyPreviewText: { color: '#9ca3af', fontSize: 15, textAlign: 'center' },
 })

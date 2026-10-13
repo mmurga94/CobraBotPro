@@ -19,7 +19,8 @@ import { useOfferings } from '@/features/subscriptions/hooks/useOfferings';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useSubscription } from '@/features/subscriptions/SubscriptionContext';
 import { onboardingStorage, OnboardingGoal } from '@/features/onboarding/onboardingStorage';
-import { joinEs, primaryGoal } from '@/features/onboarding/answers';
+import { primaryGoal } from '@/features/onboarding/answers';
+import { joinEs, SUPPORTED_SOURCES } from '@/constants/supportedSources';
 import { PRIVACY_POLICY_URL, TERMS_URL } from '@/constants/legalLinks';
 
 // Título del paywall según la primera meta elegida en el onboarding (corto y personalizado). Fallback
@@ -36,13 +37,31 @@ const PAYWALL_HEADLINE_DEFAULT = 'Lleva el control de tus gastos diarios sin lí
 const SOCIAL_PROOF_QUOTE = 'Por fin sé en qué se me iba el sueldo.';
 const SOCIAL_PROOF_AUTHOR = '— María G.';
 
-const FEATURES = [
-  { icon: 'bell', text: 'Avisos de cada consumo de tu tarjeta' },
+// `highlight`: lo más importante, en verde y arriba.
+type Feature = { icon: string; text: string; highlight?: boolean };
+
+// Todo lo que trae la suscripción (la tabla "Scope" de CLAUDE.md): al sumar una función, sumarla acá. La
+// primera nombra todos los bancos y billeteras que lee, juntos: ninguno hace más que otro.
+const FEATURES: Feature[] = [
+  {
+    icon: 'bell',
+    text: `Tus consumos de ${joinEs(SUPPORTED_SOURCES.map(s => s.name))} se anotan solos`,
+    highlight: true,
+  },
+  { icon: 'camera', text: 'Importa gastos desde una foto con IA', highlight: true },
+  { icon: 'comments', text: 'Analista IA: pregúntale dónde recortar y cómo ahorrar', highlight: true },
+  { icon: 'question-circle', text: '¿Puedo gastar?: te dice al toque si te alcanza', highlight: true },
+  { icon: 'pie-chart', text: 'Análisis: contra el mes pasado, a dónde vas a llegar y tus hábitos', highlight: true },
+  { icon: 'envelope', text: 'Conecta Outlook o Gmail en un par de minutos' },
+  { icon: 'line-chart', text: 'Tendencias de 6 y 12 meses, también por categoría' },
+  { icon: 'calculator', text: 'Presupuesto por categoría' },
+  { icon: 'money', text: 'Ingresos y cuánto te queda del mes' },
+  { icon: 'trophy', text: 'Tu ahorro total y metas de ahorro' },
+  { icon: 'credit-card', text: 'Medios de pago: cuánto gastas con cada tarjeta' },
+  { icon: 'bolt', text: 'Plantillas para tus gastos de siempre' },
+  { icon: 'tags', text: 'Categorías, super categorías y etiquetas' },
+  { icon: 'globe', text: 'Gastos en otras monedas, convertidos a la tuya' },
   { icon: 'bar-chart', text: 'Registro ilimitado de gastos' },
-  { icon: 'camera', text: 'Importa gastos desde fotos con IA' },
-  { icon: 'pie-chart', text: 'Análisis y gráficas por categoría' },
-  { icon: 'tags', text: 'Organiza con categorías y etiquetas' },
-  { icon: 'globe', text: 'Seguimiento en tu moneda local' },
 ];
 
 function getPlanLabel(pkg: PurchasesPackage): string {
@@ -87,17 +106,10 @@ export default function PaywallScreen() {
   const [purchasing, setPurchasing] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [goal, setGoal] = useState<OnboardingGoal | null>(null);
-  // Bancos y billeteras que eligió en el onboarding y cuyos avisos ya lee Cerdito.
-  const [banks, setBanks] = useState<string[]>([]);
 
   useEffect(() => {
     onboardingStorage.getGoals().then(goals => setGoal(primaryGoal(goals)));
-    onboardingStorage.getBanks().then(setBanks);
   }, []);
-
-  const features = banks.length > 0
-    ? [{ icon: 'bell', text: `Tus consumos de ${joinEs(banks)}, anotados solos` }, ...FEATURES.slice(1)]
-    : FEATURES;
 
   const activePackage = selectedPackage ?? packages[0] ?? null;
 
@@ -223,12 +235,12 @@ export default function PaywallScreen() {
         {/* Beneficios */}
         <View style={styles.featuresContainer}>
           <Text style={styles.featuresTitle}>¿Qué incluye?</Text>
-          {features.map((f) => (
+          {FEATURES.map((f) => (
             <View key={f.text} style={styles.featureRow}>
-              <View style={styles.featureIconWrap}>
-                <FontAwesome name={f.icon as any} size={14} color="#4ade80" />
+              <View style={[styles.featureIconWrap, f.highlight && styles.featureIconWrapHighlight]}>
+                <FontAwesome name={f.icon as any} size={14} color={f.highlight ? '#ffffff' : '#4ade80'} />
               </View>
-              <Text style={styles.featureText}>{f.text}</Text>
+              <Text style={[styles.featureText, f.highlight && styles.featureTextHighlight]}>{f.text}</Text>
             </View>
           ))}
         </View>
@@ -464,10 +476,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  featureIconWrapHighlight: {
+    backgroundColor: '#16a34a',
+  },
   featureText: {
     color: '#e5e7eb',
     fontSize: 14,
     flex: 1,
+  },
+  featureTextHighlight: {
+    color: '#4ade80',
+    fontWeight: '700',
   },
 
   // Footer fijo

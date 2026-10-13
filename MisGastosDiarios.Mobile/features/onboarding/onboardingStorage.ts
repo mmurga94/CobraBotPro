@@ -16,7 +16,7 @@ const KEYS = {
   // Una sola meta, de versiones anteriores (antes era de selección única).
   goal: 'onboarding:goal',
   goals: 'onboarding:goals',
-  // Bancos y billeteras elegidos cuyos avisos ya lee Cerdito (por nombre): el paywall los nombra.
+  // De versiones anteriores (los bancos elegidos, para el paywall): solo se borra.
   banks: 'onboarding:banks',
 }
 
@@ -59,14 +59,6 @@ export const onboardingStorage = {
   },
   async setGoals(goals: OnboardingGoal[]): Promise<void> {
     await AsyncStorage.setItem(KEYS.goals, JSON.stringify(goals))
-  },
-
-  async getBanks(): Promise<string[]> {
-    const raw = await AsyncStorage.getItem(KEYS.banks)
-    return raw ? JSON.parse(raw) : []
-  },
-  async setBanks(banks: string[]): Promise<void> {
-    await AsyncStorage.setItem(KEYS.banks, JSON.stringify(banks))
   },
 
   async hasPending(): Promise<boolean> {

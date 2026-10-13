@@ -24,18 +24,20 @@ export const DEMO_PHOTO_ITEMS: { description: string; amount: number; categoryId
 // La push de ejemplo, con categoría automática.
 export const DEMO_PUSH = { description: 'Rappi', amount: 25.4, categoryId: -2 }
 
-// "Tu mes": lo gastado a la fecha, por categoría (suma `spent`), y un presupuesto.
+// "Tu mes": lo gastado a la fecha, por categoría (suma `spent`) y contra el mes pasado al mismo día (`change`),
+// lo que se gastó todo el mes pasado y un presupuesto.
 export const DEMO_MONTH = {
   spent: 1240.5,
   previousAtThisPoint: 1348.2,
+  previousTotal: 2950,
   projection: 2890,
   budget: 3000,
   byCategory: [
-    { name: 'Supermercado', color: '#4ade80', value: 420.3 },
-    { name: 'Restaurantes', color: '#fb923c', value: 318.4 },
-    { name: 'Transporte', color: '#60a5fa', value: 196.8 },
-    { name: 'Servicios', color: '#facc15', value: 185 },
-    { name: 'Otros', color: '#6b7280', value: 120 },
+    { name: 'Supermercado', color: '#4ade80', icon: 'cart', value: 420.3, change: 0.06 },
+    { name: 'Restaurantes', color: '#fb923c', icon: 'restaurant', value: 318.4, change: 0.24 },
+    { name: 'Transporte', color: '#60a5fa', icon: 'car', value: 196.8, change: -0.18 },
+    { name: 'Servicios', color: '#facc15', icon: 'flash', value: 185, change: 0 },
+    { name: 'Otros', color: '#6b7280', icon: 'pricetag', value: 120, change: -0.31 },
   ],
   categoryBudget: { name: 'Restaurantes', icon: 'restaurant', color: '#fb923c', spent: 318.4, amount: 380 },
 }

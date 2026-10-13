@@ -142,6 +142,8 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<IBankEmailTemplate, BbvaTemplate>();
         services.AddScoped<IBankEmailTemplate, YapeTemplate>();
         services.AddScoped<IBankEmailTemplate, DinersClubTemplate>();
+        services.AddScoped<IBankEmailTemplate, FalabellaTemplate>();
+        services.AddScoped<IBankEmailTemplate, SipTemplate>();
         services.AddScoped<LlmBankEmailParser>();
         services.AddScoped<IBankEmailParserService, BankEmailParserService>();
     }

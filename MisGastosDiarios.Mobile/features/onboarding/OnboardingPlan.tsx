@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { joinEs, PainId, PaymentId, usesCard } from './answers'
+import { CARD_BANKS, joinEs } from '@/constants/supportedSources'
+import { PainId, PaymentId, usesCard } from './answers'
 import { PrimaryButton } from './OnboardingUI'
 import { OnboardingGoal } from './onboardingStorage'
 
@@ -34,7 +35,7 @@ function buildPlan({ goals, pains, payments, sources }: Omit<Props, 'onNext'>): 
     main = {
       icon: 'camera-outline',
       text: 'Tus movimientos, con una foto',
-      detail: 'Todavía no leemos los avisos de tu banco: tómale foto a tus movimientos y Cerdito los ordena.',
+      detail: `Todavía no leemos los avisos de tu banco (hoy: ${joinEs(CARD_BANKS.map(b => b.name))}): tómale foto a tus movimientos y Cerdito los ordena.`,
     }
   } else {
     main = {

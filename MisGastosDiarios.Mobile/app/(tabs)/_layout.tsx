@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Tabs } from 'expo-router';
+import { Tabs, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 
@@ -36,11 +36,14 @@ function TabIcon({ name, focused }: { name: keyof typeof Ionicons.glyphMap; focu
 export default function TabLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  // "Desde foto" del alta manual abre directo en la foto; el "+", en "Agregar gasto" (manual o foto).
+  const [importAtPhoto, setImportAtPhoto] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [templateToUse, setTemplateToUse] = useState<ExpenseTemplate | null>(null);
   const { localCurrency } = useUserSettings();
   const { count: pendingCount } = usePendingCount();
   const { sessionRestored } = useAuth();
+  const router = useRouter();
 
   // Al abrir la app, lo primero es registrar un gasto: es el uso del día a día (el análisis se mira
   // de vez en cuando). Cuándo cuenta como "abrir la app" lo decide quickAddLauncher.
@@ -101,7 +104,10 @@ export default function TabLayout() {
             title: 'Agregar',
             tabBarButton: () => (
               <Pressable
-                onPress={() => setImportOpen(true)}
+                onPress={() => {
+                  setImportAtPhoto(false);
+                  setImportOpen(true);
+                }}
                 style={({ pressed }) => [styles.addButtonWrapper, pressed && { opacity: 0.85 }]}
               >
                 <View style={styles.addButtonCircle}>
@@ -139,6 +145,8 @@ export default function TabLayout() {
         onSuccess={() => {}}
         localCurrency={localCurrency}
         onAddManual={() => switchModal(() => setImportOpen(false), () => setCreateOpen(true))}
+        startAtPhoto={importAtPhoto}
+        onOpenEmailSync={() => switchModal(() => setImportOpen(false), () => router.push('/email-sync'))}
         onUseTemplate={template => switchModal(() => setImportOpen(false), () => {
           setTemplateToUse(template);
           setCreateOpen(true);
@@ -153,7 +161,10 @@ export default function TabLayout() {
         initialTemplate={templateToUse}
         onSuccess={() => {}}
         localCurrency={localCurrency}
-        onImportFromPhoto={() => switchModal(() => setCreateOpen(false), () => setImportOpen(true))}
+        onImportFromPhoto={() => switchModal(() => setCreateOpen(false), () => {
+          setImportAtPhoto(true);
+          setImportOpen(true);
+        })}
       />
     </>
   );

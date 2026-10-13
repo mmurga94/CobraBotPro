@@ -11,7 +11,7 @@ App mobile de gestión de gastos personales. Es la versión mobile de CobraBotPr
 | Consumos automáticos desde los correos del banco (Outlook: conectando la cuenta; Gmail: reenviándolos a su dirección de Cerdito) | ✅ |
 | Push notifications de consumos detectados | ✅ |
 | Analista IA de gastos (chat: cómo mejorar, dónde recortar, metas de ahorro; hasta 100 preguntas por mes) | ✅ |
-| Permiso para la IA: aviso antes de mandar datos a OpenAI por primera vez; se quita desde el menú | ✅ |
+| Permiso para la IA: aviso antes de mandar datos a OpenAI por primera vez; se quita desde Configuración | ✅ |
 | Analizar: resumen del período (contra el anterior al mismo día, proyección de cierre, insights), tendencias de 6/12 meses, hábitos (finde vs semana, día de la semana, calendario, cada cuánto —"interdiario"—, quincenas, lo que se repite, pagos fijos) y detalle por categoría. Los números los calcula el backend | ✅ |
 | "¿Puedo gastar?": consulta rápida, responde sí / con tope / no y hasta cuánto | ✅ |
 | Ahorro total (ahorro inicial + ingresos − gastos de cada mes) y metas de ahorro; el analista los ve | ✅ |
@@ -66,6 +66,7 @@ app/                        # Expo Router pages (file-based routing)
   email-sync.tsx            # "Sincronizar correo" (menú): tarjetas de Outlook (conectar) y de Gmail (cómo va el
                             #   reenvío, botón a sus pasos)
   email-forwarding.tsx      # "Conectar con Gmail": dirección de reenvío, confirmación de Gmail y pasos del filtro
+  settings.tsx              # Configuración (menú): permiso de la IA, política de privacidad y eliminar cuenta
   +native-intent.tsx        # Ignora el deep link de regreso del permiso de Outlook (lo atiende openAuthSessionAsync)
   goals.tsx                 # "Ahorro y metas": ahorro total arriba y las metas con su progreso
   can-i-spend.tsx           # "¿Puedo gastar?": consulta rápida al analista
@@ -107,7 +108,8 @@ features/
   pending/                  # Cola de consumos detectados + pendingStore (notificador de cambios)
     components/PendingReview.tsx  # Revisión con el mazo de cards (pantalla /pending)
   notifications/
-    dailyReminder.ts        # Notificación LOCAL diaria de las 22:00
+    foregroundHandler.ts    # Cómo se muestran las push con la app abierta (se importa en app/_layout)
+    dailyReminder.ts        # Cancela el recordatorio diario de las 22:00 que quedó programado (ya no existe)
     pushToken.ts            # Registro del Expo push token en el backend
     pendingActions.ts       # Botones de la push (Guardar/Descartar/Editar...) y su task de background
     usePushNotifications.ts # Tap en la push → /pending con el consumo (o /email-forwarding cuando Gmail pide
@@ -122,6 +124,7 @@ lib/
 constants/
   Colors.ts                 # Paleta de colores (light/dark)
   legalLinks.ts             # URLs de la política de privacidad y los términos (landing)
+  supportedSources.ts       # Bancos y billeteras cuyos avisos lee el backend (onboarding, paywall, Sincronizar correo)
 ```
 
 ## Navegación
@@ -137,7 +140,14 @@ constants/
 
 - **Tabs** (sin animación de transición): Gastos, Analizar, Agregar, Menú
 - **Stack** (con animación push/pop): categories, login
-- **DrawerMenu**: slide-out animado desde la derecha, accede a Gastos / Analizar / Categorías
+- **DrawerMenu**: slide-out animado desde la derecha. Arriba y destacado en verde, "Sincronizar correo"; después
+  Gastos, Ingresos, Ahorro y metas, Analizar, Analista IA, ¿Puedo gastar?, Categorías, Medios de pago y
+  "Configuración" (`app/settings.tsx`: permiso de la IA, política de privacidad y eliminar cuenta). Abajo, Cerrar
+  sesión.
+- **Agregar ("+")** (`ImportFromPhotoModal`, "Agregar gasto"): dos botones, "Agregar manualmente" (verde) y "Desde
+  una foto" (lleva a la importación, con flecha para volver); debajo, las plantillas y una sugerencia chica de
+  sincronizar el correo (`EmailSyncHint`) mientras no tenga Outlook conectado ni le llegue nada por el reenvío de
+  Gmail (con ✕ no vuelve). El "Desde foto" del alta manual abre directo en la importación (`startAtPhoto`).
 
 > Los tabs **Agregar** y **Menú** no navegan a una pantalla: usan un `tabBarButton`
 > personalizado en `(tabs)/_layout.tsx` que abre un modal/drawer sobre el tab activo.
@@ -154,23 +164,33 @@ bienvenida → preguntas → "Tu plan" → demo del aviso → demo de la foto �
 - Bienvenida: los avisos de consumos primero, con una push de ejemplo.
 - Preguntas (`features/onboarding/answers.ts`), todas de selección múltiple salvo la moneda: metas, cómo lleva
   sus gastos hoy, qué le pasa más seguido, cómo paga, de qué banco son sus tarjetas (solo si paga con tarjeta) y
-  moneda. `BANKS` lista los bancos que el backend lee (las plantillas de `BankEmailParserService`); al sumar una
-  plantilla, se suma ahí. Yape va en los medios de pago.
+  moneda. Los bancos que el backend lee (las plantillas de `BankEmailParserService`) están en
+  `constants/supportedSources.ts`, con qué tarjetas de cada uno: al sumar una plantilla, se suma ahí y aparece en
+  la pregunta del banco, en las notas, en el plan, en el paywall y en "Sincronizar correo". Yape y Plin van en los
+  medios de pago (de Plin se leen los avisos de Interbank).
+- Notas verdes debajo de las preguntas (`AnswerNote`): al elegir tarjeta de débito o crédito, de qué bancos lee
+  Cerdito ese tipo de tarjeta; con Yape o Plin, que lee sus avisos; en la del banco, cuáles de los elegidos lee y, con
+  "Otro banco", cuáles lee hoy.
 - "Tu plan" (`OnboardingPlan`): un momento de "Armando tu plan…" y lo que hará Cerdito según las respuestas, con
   los avisos de sus bancos primero. Si solo marcó "Otro banco", lo dice y ofrece foto o a mano.
 - Las demos son cortas y de ejemplo (`demoData.ts`): no piden permisos, no llaman al backend ni a la IA, y nada
-  pasa a la cuenta.
+  pasa a la cuenta. No tienen "Saltar": se sigue con el botón verde (Guardar, Analizar ejemplo, Continuar).
   - Aviso (`OnboardingNotificationDemo`): una push con el texto de `BankEmailIngestor`, nombrando el banco que
-    eligió. En Android trae sus botones; en iOS, como la real, no: al tocarla (o con Editar) se abre la revisión
-    con `ExpenseCardFields`. Al resolverla muestra lo que se ganó y sigue con "Continuar".
+    eligió. En Android trae sus botones, con Guardar en verde; en iOS, como la real, no: al tocarla (o con Editar)
+    se abre la revisión con `ExpenseCardFields`, donde Guardar es el botón verde grande. Al resolverla muestra lo
+    que se ganó y sigue con "Continuar".
   - Foto (`OnboardingPhotoDemo`): una captura dibujada; "Analizar ejemplo" muestra los gastos ya categorizados con
     `ExpenseCard`, como en el tab Gastos.
 - "Tu mes" (`OnboardingMonthPreview`) arma Analizar y Presupuesto con sus tarjetas: `HighlightCard` +
   `GradientAmount` + `DeltaBadge`, `DonutChart`, `InsightsCarousel`, y `BudgetSummaryCard` + `BudgetCardRow`
-  (`features/budgets/components/BudgetCards.tsx`, las mismas del tab Presupuesto).
-- La primera meta elegida cambia el subtítulo de "Tu mes" y el título del paywall; los bancos compatibles que
-  eligió aparecen en el primer beneficio del paywall. La moneda queda en el teléfono y se sube al tener cuenta y
-  suscripción (`useFlushOnboardingData`).
+  (`features/budgets/components/BudgetCards.tsx`, las mismas del tab Presupuesto). Lleva las comparaciones del
+  Resumen: el mes pasado a esta altura y completo, la proyección ("a este ritmo cierras con…"), insights de ritmo y
+  de la categoría que más subió y bajó, y cada categoría contra el mes pasado.
+- La primera meta elegida cambia el subtítulo de "Tu mes" y el título del paywall. El paywall lista todas las
+  funciones de la tabla de arriba (`FEATURES` de `app/paywall.tsx`: al sumar una, se suma ahí), con las más
+  importantes arriba y en verde. La primera nombra todos los bancos y billeteras que lee, juntos, sin destacar los
+  que eligió: ninguno hace más que otro. La moneda queda en el teléfono y se sube al tener cuenta y suscripción
+  (`useFlushOnboardingData`).
 - Ya no hay demo real con foto ni A/B test: el backend todavía recibe `POST /expenses/extract-from-image-demo` y
   `/experiments/onboarding/*` de las versiones anteriores.
 
@@ -217,7 +237,7 @@ Los ids de categoría no pueden tener `-` ni `:` (expo-notifications no los sopo
 app arma la notificación con `scheduleNotificationAsync` desde la tarea de `pendingActions.ts`. Es la
 única forma de tener botones: una push con título la pinta Android solo cuando la app está en segundo
 plano, sin botones y con el tap yendo a MainActivity. Las push silenciosas no se muestran en primer
-plano (handler de `dailyReminder.ts`).
+plano (handler de `foregroundHandler.ts`).
 
 - **Guardar / Descartar** no abren nada: los resuelve `pendingActions.ts`, con la app cerrada vía
   la task de `expo-task-manager` y con la app abierta vía listener.
@@ -246,7 +266,7 @@ Sin permiso no se manda nada.
   sin permiso, un correo del banco que la plantilla no entiende no va al LLM y se ignora.
 - Si al aceptar no hay conexión, queda en el teléfono y se sube después (también el que se dio sin cuenta en el
   onboarding de versiones anteriores).
-- Se quita desde el menú ("IA con tus datos"). Si se suma una función con IA, va en la hoja (`SHARED_DATA`) y en la
+- Se quita desde Configuración ("IA con tus datos"). Si se suma una función con IA, va en la hoja (`SHARED_DATA`) y en la
   política de privacidad.
 - El ícono y color automático de una categoría no lo piden: solo mandan su nombre.
 
@@ -256,7 +276,8 @@ Una sola opción del menú, "Sincronizar correo" (`/email-sync`), con dos tarjet
 conecta ahí mismo) y Gmail (`ForwardingCard`: cómo va el reenvío y un botón a sus pasos en `/email-forwarding`,
 que dice "Confirmar el reenvío" cuando Gmail lo pidió).
 Esta pantalla no consulta seguido (`useEmailForwarding({ poll: false })`): eso lo hace la del reenvío mientras el
-usuario lo configura.
+usuario lo configura. Abajo lista los bancos y billeteras que lee Cerdito y qué de cada uno
+(`constants/supportedSources.ts`).
 
 Para el usuario son "Conectar con Outlook" y "Conectar con Gmail": los textos no explican que uno es una conexión
 y el otro un reenvío, y no se ofrecen otros correos.
