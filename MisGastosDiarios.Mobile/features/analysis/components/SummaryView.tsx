@@ -2,7 +2,6 @@ import React, { useCallback, useMemo, useState } from 'react'
 import { useFocusEffect } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { ActivityIndicator, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Text as SvgText, TSpan } from 'react-native-svg'
 import { Calendar } from 'react-native-calendars'
 import { GradientIcon } from '@/components/GradientIcon'
 import { CategoryIcon } from '@/features/expenses/components/CategoryIcon'
@@ -15,7 +14,7 @@ import { useExpenseSuperCategories } from '@/features/expenses/hooks/useExpenseS
 import { Expense } from '@/features/expenses/types'
 import { Period, getDateRange, toLocalIsoDate } from '@/features/expenses/utils/periodRange'
 import { formatMoney } from '@/features/goals/utils'
-import { cardStyles, GlassCard, HighlightCard, Separator } from './AnalysisCards'
+import { cardStyles, GlassCard, GradientAmount, HighlightCard, Separator } from './AnalysisCards'
 import { ChipGroup } from './Choices'
 import { DeltaBadge } from './DeltaBadge'
 import { DonutChart } from './DonutChart'
@@ -317,21 +316,11 @@ export function SummaryView({ localCurrency, insights, onOpenCategory, onOpenHab
                 />
               )}
             </View>
-            <View style={styles.totalAmountWrap}>
-              <Svg width="100%" height="100%">
-                <Defs>
-                  <SvgLinearGradient id="analysisTotalGrad" x1="0" y1="0" x2="1" y2="1">
-                    <Stop offset="0" stopColor="#60a5fa" />
-                    <Stop offset="0.6" stopColor="#a78bfa" />
-                    <Stop offset="1" stopColor="#a78bfa" />
-                  </SvgLinearGradient>
-                </Defs>
-                <SvgText fontSize="32" fontWeight="700" x="0" y="34">
-                  <TSpan fill="#60a5fa">{symbol}</TSpan>
-                  <TSpan fill="url(#analysisTotalGrad)">{formatMoney(grandTotalLocal.total)}{grandTotalLocal.hasUnknown ? ' ~' : ''}</TSpan>
-                </SvgText>
-              </Svg>
-            </View>
+            <GradientAmount
+              gradientId="analysisTotalGrad"
+              symbol={symbol}
+              value={`${formatMoney(grandTotalLocal.total)}${grandTotalLocal.hasUnknown ? ' ~' : ''}`}
+            />
 
             {comparison && (isMonth || period === 'week') && (
               <>
@@ -550,7 +539,6 @@ const styles = StyleSheet.create({
   errorText: { color: '#f87171', fontSize: 14, textAlign: 'center' },
   emptyText: { color: '#6b7280', fontSize: 14 },
   totalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  totalAmountWrap: { height: 44, marginTop: 4 },
   statsRow: { flexDirection: 'row', gap: 12 },
   stat: { flex: 1, gap: 2 },
   cardNote: { marginTop: 10 },

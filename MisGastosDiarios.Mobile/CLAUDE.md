@@ -101,7 +101,7 @@ features/
   goals/                    # Metas de ahorro: api, useSavingsGoals, goalsStore, GoalCard, GoalFormModal
   savings/                  # Ahorro total: api, useSavings (se recalcula al cambiar gastos/ingresos),
                             #   SavingsCard, InitialSavingsModal
-  onboarding/               # Onboarding sin sesión: demo de notificaciones, lista del cierre, onboardingStorage
+  onboarding/               # Onboarding sin sesión: demos de la foto y del aviso, "Tu mes", demoData, onboardingStorage
                             #   (moneda y meta hasta tener cuenta) y useFlushOnboardingData (las sube)
   pending/                  # Cola de consumos detectados + pendingStore (notificador de cambios)
     components/PendingReview.tsx  # Revisión con el mazo de cards (pantalla /pending)
@@ -146,15 +146,20 @@ constants/
 
 ## Onboarding
 
-Sin sesión la app abre `/onboarding`: bienvenida → meta → moneda → demo de notificaciones → "Listo" → paywall.
-La bienvenida cuenta todo lo que hace Cerdito (avisos de consumos, foto o a mano, el analista), no solo la foto.
+Sin sesión la app abre `/onboarding`: bienvenida → meta → moneda → demo de la foto → demo del aviso → "Tu mes"
+(análisis y presupuesto) → paywall. Usa el tema del app y sus mismos componentes, con datos de ejemplo
+(`features/onboarding/demoData.ts`).
 
-- La demo (`OnboardingNotificationDemo`) es de ejemplo: tres push simuladas con los textos de `BankEmailIngestor`
-  (con categoría automática, sin categoría y posible duplicado). No pide permisos, no llama al backend ni a la IA,
-  y lo que se guarda ahí no pasa a la cuenta. En Android la push trae sus botones; en iOS, como la real, no: al
-  tocarla se abre la revisión.
-- La meta cambia el cierre y el título del paywall. La moneda queda en el teléfono y se sube al tener cuenta y
-  suscripción (`useFlushOnboardingData`).
+- Las demos son cortas y de ejemplo: no piden permisos, no llaman al backend ni a la IA, y nada pasa a la cuenta.
+  - Foto (`OnboardingPhotoDemo`): una captura dibujada; "Analizar ejemplo" muestra los gastos ya categorizados con
+    `ExpenseCard`, como en el tab Gastos.
+  - Aviso (`OnboardingNotificationDemo`): una push con el texto de `BankEmailIngestor`. En Android trae sus
+    botones; en iOS, como la real, no: al tocarla (o con Editar) se abre la revisión con `ExpenseCardFields`.
+- "Tu mes" (`OnboardingMonthPreview`) arma Analizar y Presupuesto con sus tarjetas: `HighlightCard` +
+  `GradientAmount` + `DeltaBadge`, `DonutChart`, `InsightsCarousel`, y `BudgetSummaryCard` + `BudgetCardRow`
+  (`features/budgets/components/BudgetCards.tsx`, las mismas del tab Presupuesto).
+- La meta cambia el subtítulo de "Tu mes" y el título del paywall. La moneda queda en el teléfono y se sube al
+  tener cuenta y suscripción (`useFlushOnboardingData`).
 - Ya no hay demo real con foto ni A/B test: el backend todavía recibe `POST /expenses/extract-from-image-demo` y
   `/experiments/onboarding/*` de las versiones anteriores.
 

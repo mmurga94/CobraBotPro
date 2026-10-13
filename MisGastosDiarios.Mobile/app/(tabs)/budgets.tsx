@@ -11,17 +11,13 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import Svg, { Defs, Stop, LinearGradient as SvgLinearGradient, Text as SvgText, TSpan } from 'react-native-svg'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { LinearGradient } from 'expo-linear-gradient'
-import { BlurView } from 'expo-blur'
 import { useExpenses } from '@/features/expenses/hooks/useExpenses'
 import { useExpenseCategories } from '@/features/expenses/hooks/useExpenseCategories'
 import { useExpenseSuperCategories } from '@/features/expenses/hooks/useExpenseSuperCategories'
 import { useUserSettings } from '@/features/settings/hooks/useUserSettings'
-import { PeriodNavigator } from '@/features/expenses/components/PeriodNavigator'
 import { CategoryIcon } from '@/features/expenses/components/CategoryIcon'
-import { GradientIcon } from '@/components/GradientIcon'
 import { ConfirmDialog } from '@/features/expenses/components/ConfirmDialog'
 import { ExpenseCategory } from '@/features/expenses/api/expenseCategoriesApi'
 import { ExpenseSuperCategory } from '@/features/expenses/api/expenseSuperCategoriesApi'
@@ -30,6 +26,7 @@ import { useBudgets } from '@/features/budgets/hooks/useBudgets'
 import { useDeleteBudget } from '@/features/budgets/hooks/useDeleteBudget'
 import { BudgetFormModal } from '@/features/budgets/components/BudgetFormModal'
 import { BudgetGroupModal } from '@/features/budgets/components/BudgetGroupModal'
+import { BudgetCard, BudgetCardPosition, BudgetCardRow, BudgetSummaryCard, ProgressBar, statusColor } from '@/features/budgets/components/BudgetCards'
 import { Budget, budgetsApi } from '@/features/budgets/api/budgetsApi'
 import { buildBudgetGroups, Spent, SuperGroup, StandaloneRow } from '@/features/budgets/utils/buildBudgetGroups'
 
@@ -40,112 +37,6 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
 }
 function currencySymbol(code: string) { return CURRENCY_SYMBOLS[code] ?? code }
 function fmt(n: number) { return n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }
-
-function statusColor(pct: number) {
-  if (pct < 80) return '#4ade80'
-  if (pct <= 100) return '#fbbf24'
-  return '#ef4444'
-}
-
-function ProgressBar({ pct, color }: { pct: number; color: string }) {
-  return (
-    <View style={styles.progressTrack}>
-      <View style={[styles.progressFill, { width: `${Math.min(pct, 100)}%` as any, backgroundColor: color }]} />
-    </View>
-  )
-}
-
-/** Card resumen con el mismo diseño que la tarjeta "Total de gastos" del tab Gastos. */
-function BudgetSummaryCard({ spent, budgeted, hasUnknown, localCurrency, monthOffset, onMonthChange }: {
-  spent: number
-  budgeted: number
-  hasUnknown: boolean
-  localCurrency: string
-  monthOffset: number
-  onMonthChange: (offset: number) => void
-}) {
-  const symbol = currencySymbol(localCurrency)
-  const pct = budgeted > 0 ? (spent / budgeted) * 100 : 0
-  const color = statusColor(pct)
-  const available = budgeted - spent
-  const approx = hasUnknown ? '~' : ''
-
-  return (
-    <LinearGradient
-      colors={['#20458a', 'rgba(16,25,64,0.5)', 'rgba(13,20,44,0)', 'rgba(13,20,44,0)', 'rgba(41,24,67,0.5)', '#3a184c']}
-      locations={[0, 0.15, 0.30, 0.70, 0.95, 1]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.summaryCard}
-    >
-      {/* Fila 1: icono + "Presupuesto" + selector de mes */}
-      <View style={styles.summaryTopRow}>
-        <View style={styles.summaryTitleWrap}>
-          <GradientIcon name="wallet-outline" size={18} />
-          <Text style={styles.summaryTitleText}>Presupuesto</Text>
-        </View>
-        <PeriodNavigator
-          period="month"
-          offset={monthOffset}
-          onChange={onMonthChange}
-          style={styles.summaryPeriodNav}
-          compact
-        />
-      </View>
-
-      {/* Fila 2: presupuesto total + monto + barra (80%) y % utilizado (20%) */}
-      <Text style={styles.summaryPeriodLabel}>Presupuesto total</Text>
-      <View style={styles.budgetAmountSvgWrap}>
-        <Svg width="100%" height="100%">
-          <Defs>
-            <SvgLinearGradient id="budgetAmountGrad" x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0" stopColor="#60a5fa" />
-              <Stop offset="0.6" stopColor="#a78bfa" />
-              <Stop offset="1" stopColor="#a78bfa" />
-            </SvgLinearGradient>
-          </Defs>
-          <SvgText fontSize="30" fontWeight="700" x="0" y="32">
-            <TSpan fill="#60a5fa">{symbol}</TSpan>
-            <TSpan fill="url(#budgetAmountGrad)">{fmt(budgeted)}</TSpan>
-          </SvgText>
-        </Svg>
-      </View>
-
-      <View style={styles.progressRow}>
-        <View style={styles.progressBarWrap}>
-          <View style={styles.bigTrack}>
-            <View style={[styles.bigFill, { width: `${Math.min(pct, 100)}%` as any, backgroundColor: color }]} />
-          </View>
-        </View>
-        <View style={styles.progressPctWrap}>
-          <Text style={[styles.progressPctValue, { color }]}>{pct.toFixed(0)}%</Text>
-          <Text style={styles.progressPctLabel}>utilizado</Text>
-        </View>
-      </View>
-
-      {/* Fila 3: separador + Gastado / Disponible */}
-      <View style={styles.summarySeparatorFull} />
-      <View style={styles.statsRow}>
-        <View style={styles.statCol}>
-          <CategoryIcon icon="cart-outline" color="#f87171" size={34} />
-          <View style={styles.statTextCol}>
-            <Text style={styles.statLabel}>Gastado</Text>
-            <Text style={styles.statValue} numberOfLines={1}>{approx}{symbol}{fmt(spent)}</Text>
-          </View>
-        </View>
-        <View style={styles.statCol}>
-          <CategoryIcon icon="cash-outline" color="#4ade80" size={34} />
-          <View style={styles.statTextCol}>
-            <Text style={styles.statLabel}>Disponible</Text>
-            <Text style={[styles.statValue, available < 0 && { color: '#ef4444' }]} numberOfLines={1}>
-              {approx}{symbol}{fmt(available)}
-            </Text>
-          </View>
-        </View>
-      </View>
-    </LinearGradient>
-  )
-}
 
 /** Fila con barra: icono + nombre + gastado/total + % + barra. */
 function BarRow({ icon, color, name, spent, total, symbol, indented, onPress, expanded, onEdit }: {
@@ -222,91 +113,11 @@ function SpendLine({ icon, color, name, spent, symbol }: {
   )
 }
 
-/** Fila principal de una card de presupuesto, con el mismo layout que las tarjetas de gastos:
- *  col 1 = icono, col 2 = nombre + monto / barra / restante, col 3 = % + flecha (tocable). */
-function BudgetCardRow({
-  icon, color, name, spent, total, symbol,
-  expandable, expanded, onAction,
-}: {
-  icon: string
-  color: string
-  name: string
-  spent: Spent
-  total: number
-  symbol: string
-  /** Si es true, la flecha de la derecha expande/colapsa (grupos de super categoría). */
-  expandable?: boolean
-  expanded?: boolean
-  /** Tocar la columna derecha (% + flecha): grupo → expandir; standalone → menú editar/eliminar. */
-  onAction: () => void
-}) {
-  const pct = total > 0 ? (spent.total / total) * 100 : 0
-  const barColor = statusColor(pct)
-  const remaining = total - spent.total
-  const remainingLabel = remaining >= 0
-    ? `Te quedan ${symbol}${fmt(remaining)}`
-    : `Excedido por ${symbol}${fmt(-remaining)}`
-
-  return (
-    <View style={styles.cardRow}>
-      <View style={styles.cardBody}>
-        <CategoryIcon icon={icon} color={color} size={38} />
-        <View style={styles.middleCol}>
-          <View style={styles.nameAmountRow}>
-            <Text style={styles.budgetName} numberOfLines={1}>{name}</Text>
-            <Text style={styles.budgetAmounts} numberOfLines={1}>
-              <Text style={{ color: barColor }}>{spent.hasUnknown ? '~' : ''}{symbol}{fmt(spent.total)}</Text>
-              <Text style={styles.budgetLimit}> / {symbol}{fmt(total)}</Text>
-            </Text>
-          </View>
-          <ProgressBar pct={pct} color={barColor} />
-          <Text style={[styles.remainingText, remaining < 0 && { color: '#ef4444' }]} numberOfLines={1}>
-            {remainingLabel}
-          </Text>
-        </View>
-      </View>
-      <TouchableOpacity style={styles.rightColAction} onPress={onAction} activeOpacity={0.7}>
-        <Text style={[styles.budgetPct, { color: barColor }]}>{pct.toFixed(0)}%</Text>
-        <GradientIcon name={expandable && expanded ? 'chevron-down' : 'chevron-forward'} size={14} />
-      </TouchableOpacity>
-    </View>
-  )
-}
-
-type CardPosition = 'only' | 'first' | 'middle' | 'last'
-
 /** Standalone cuyo menú de acciones (editar/eliminar) está abierto. */
 type ActionTarget = StandaloneRow
 
-/** Card con el mismo fondo (blur + gradiente + borde) que las tarjetas de gastos.
- * Se "pega" a las vecinas según `position`, igual que los gastos del mismo día. */
-function Card({ children, style, position }: { children: React.ReactNode; style?: any; position: CardPosition }) {
-  const roundedTop = position === 'only' || position === 'first'
-  const roundedBottom = position === 'only' || position === 'last'
-  const positionStyle = {
-    borderTopLeftRadius: roundedTop ? 14 : 0,
-    borderTopRightRadius: roundedTop ? 14 : 0,
-    borderBottomLeftRadius: roundedBottom ? 14 : 0,
-    borderBottomRightRadius: roundedBottom ? 14 : 0,
-    borderTopWidth: roundedTop ? 1 : 0,
-  }
-  return (
-    <View style={[styles.card, positionStyle, style]}>
-      <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFillObject} />
-      <View style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(167,139,250,0.04)' }]} />
-      <LinearGradient
-        colors={['rgba(255,255,255,0.06)', 'transparent']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0.6, y: 0.6 }}
-        style={StyleSheet.absoluteFillObject}
-      />
-      {children}
-    </View>
-  )
-}
-
 /** Posición de una card dentro del bloque conectado de `total` cards. */
-function cardPosition(index: number, total: number): CardPosition {
+function cardPosition(index: number, total: number): BudgetCardPosition {
   if (total === 1) return 'only'
   if (index === 0) return 'first'
   if (index === total - 1) return 'last'
@@ -495,7 +306,7 @@ export default function BudgetsScreen() {
                 {groups.map((group, gi) => {
                   const isExpanded = expandedSupers.has(group.superCategory.id)
                   return (
-                    <Card
+                    <BudgetCard
                       key={`super-${group.superCategory.id}`}
                       style={styles.groupBlock}
                       position={cardPosition(gi, groups.length + standalones.length)}
@@ -569,12 +380,12 @@ export default function BudgetsScreen() {
                           </TouchableOpacity>
                         </View>
                       )}
-                    </Card>
+                    </BudgetCard>
                   )
                 })}
 
                 {standalones.map(({ budget, spent }, si) => (
-                  <Card
+                  <BudgetCard
                     key={`cat-${budget.id}`}
                     style={styles.standaloneRow}
                     position={cardPosition(groups.length + si, groups.length + standalones.length)}
@@ -588,7 +399,7 @@ export default function BudgetsScreen() {
                       symbol={symbol}
                       onAction={() => setActionTarget({ budget, spent })}
                     />
-                  </Card>
+                  </BudgetCard>
                 ))}
               </View>
             </>
@@ -741,54 +552,14 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   newBtnText: { color: '#ffffff', fontWeight: '600', fontSize: 13 },
-  summaryCard: {
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#3730a366',
-    overflow: 'hidden',
-  },
-  summaryTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 8 },
-  summaryTitleWrap: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 },
-  summaryTitleText: { color: '#e5e7eb', fontSize: 13, fontWeight: '600' },
-  summaryPeriodNav: { flex: 1, maxWidth: 180, marginBottom: 0, paddingVertical: 0 },
-  summaryPeriodLabel: { color: '#9ca3af', fontSize: 12, marginBottom: 2 },
-  budgetAmountSvgWrap: { height: 38, marginBottom: 6 },
-  progressRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  progressBarWrap: { flex: 4 },
-  bigTrack: { height: 8, backgroundColor: '#374151', borderRadius: 4, overflow: 'hidden' },
-  bigFill: { height: 8, borderRadius: 4 },
-  progressPctWrap: { flex: 1, alignItems: 'flex-end' },
-  progressPctValue: { fontSize: 14, fontWeight: '700' },
-  progressPctLabel: { color: '#9ca3af', fontSize: 10 },
-  summarySeparatorFull: { height: 1, backgroundColor: '#3730a366', marginTop: 14, marginBottom: 12 },
-  statsRow: { flexDirection: 'row', gap: 12 },
-  statCol: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  statTextCol: { flex: 1, minWidth: 0 },
-  statLabel: { color: '#9ca3af', fontSize: 12, marginBottom: 2 },
-  statValue: { color: '#ffffff', fontSize: 14, fontWeight: '700' },
   centered: { alignItems: 'center', justifyContent: 'center', paddingVertical: 64, gap: 12 },
   errorText: { color: '#f87171', fontSize: 14, textAlign: 'center' },
   emptyText: { color: '#6b7280', fontSize: 14 },
   emptyCreateBtn: { backgroundColor: '#0A84FF', paddingVertical: 10, paddingHorizontal: 20, borderRadius: 10 },
   emptyCreateText: { color: '#ffffff', fontWeight: '600', fontSize: 14 },
   budgetsList: { gap: 0 },
-  card: {
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.10)',
-    paddingHorizontal: 16,
-    paddingVertical: 4,
-    overflow: 'hidden',
-  },
   groupBlock: {},
   standaloneRow: {},
-  cardRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },
-  cardBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  middleCol: { flex: 1, minWidth: 0 },
-  nameAmountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 },
-  remainingText: { color: '#9ca3af', fontSize: 10, marginTop: 2 },
   groupActions: { flexDirection: 'row', gap: 8, marginTop: 8, marginLeft: 24 },
   groupActionBtn: {
     flexDirection: 'row',
@@ -801,7 +572,6 @@ const styles = StyleSheet.create({
     borderColor: '#374151',
   },
   groupActionText: { color: '#9ca3af', fontSize: 11, fontWeight: '600' },
-  rightColAction: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0, paddingLeft: 10 },
   actionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -828,8 +598,6 @@ const styles = StyleSheet.create({
   budgetPct: { fontSize: 11, marginTop: 2 },
   spendOnly: { color: '#9ca3af', fontSize: 13, fontWeight: '500', flexShrink: 0 },
   deleteBtn: { marginLeft: 12 },
-  progressTrack: { height: 4, backgroundColor: '#374151', borderRadius: 2, marginBottom: 8, overflow: 'hidden' },
-  progressFill: { height: 4, borderRadius: 2 },
   warningRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 24, marginBottom: 4 },
   warningText: { color: '#fbbf24', fontSize: 12, flex: 1 },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },

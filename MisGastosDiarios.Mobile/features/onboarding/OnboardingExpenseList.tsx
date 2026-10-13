@@ -10,12 +10,11 @@ interface Props {
   categories: ExpenseCategory[]
   localCurrency: string
   ListHeaderComponent?: React.ComponentProps<typeof SectionList>['ListHeaderComponent']
-  ListFooterComponent?: React.ComponentProps<typeof SectionList>['ListFooterComponent']
 }
 
 // Resumen de solo lectura de los gastos guardados en el onboarding. Reusa la misma tarjeta y el
 // mismo agrupado por día que el tab Gastos, sin filtros, total ni acciones.
-export function OnboardingExpenseList({ expenses, categories, localCurrency, ListHeaderComponent, ListFooterComponent }: Props) {
+export function OnboardingExpenseList({ expenses, categories, localCurrency, ListHeaderComponent }: Props) {
   const sections = useMemo(() => {
     const mapped: Expense[] = expenses.map((e, i) => {
       const cat = categories.find(c => c.id === e.categoryLocalId)
@@ -47,7 +46,6 @@ export function OnboardingExpenseList({ expenses, categories, localCurrency, Lis
       sections={sections}
       keyExtractor={item => String(item.id)}
       ListHeaderComponent={ListHeaderComponent}
-      ListFooterComponent={ListFooterComponent}
       renderItem={({ item, index, section }) => {
         const total = section.data.length
         const position: CardPosition =

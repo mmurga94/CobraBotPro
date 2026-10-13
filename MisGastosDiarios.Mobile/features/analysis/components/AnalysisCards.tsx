@@ -1,6 +1,7 @@
 import { ReactNode } from 'react'
 import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
+import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Text as SvgText, TSpan } from 'react-native-svg'
 
 /** Tarjeta destacada azul → violeta, la misma de "Total de gastos" en el tab Gastos. */
 export function HighlightCard({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
@@ -29,6 +30,28 @@ export function GlassCard({ children, style }: { children: ReactNode; style?: St
         pointerEvents="none"
       />
       {children}
+    </View>
+  )
+}
+
+/** El monto grande de "Total de gastos": el símbolo en azul y el número en degradado azul → violeta.
+ *  `gradientId` tiene que ser único en la pantalla. */
+export function GradientAmount({ symbol, value, gradientId }: { symbol: string; value: string; gradientId: string }) {
+  return (
+    <View style={styles.amountWrap}>
+      <Svg width="100%" height="100%">
+        <Defs>
+          <SvgLinearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor="#60a5fa" />
+            <Stop offset="0.6" stopColor="#a78bfa" />
+            <Stop offset="1" stopColor="#a78bfa" />
+          </SvgLinearGradient>
+        </Defs>
+        <SvgText fontSize="32" fontWeight="700" x="0" y="34">
+          <TSpan fill="#60a5fa">{symbol}</TSpan>
+          <TSpan fill={`url(#${gradientId})`}>{value}</TSpan>
+        </SvgText>
+      </Svg>
     </View>
   )
 }
@@ -84,6 +107,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(167,139,250,0.04)',
     overflow: 'hidden',
   },
+  amountWrap: { height: 44, marginTop: 4 },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'flex-end',
