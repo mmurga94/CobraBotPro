@@ -100,10 +100,10 @@ export default function EmailForwardingScreen() {
             {stepsSent && (
               <View style={styles.sentNote}>
                 <Ionicons name="checkmark-circle" size={16} color="#4ade80" />
-                <Text style={styles.sentNoteText}>Entra a tu correo en la computadora y sigue los pasos desde ahí.</Text>
+                <Text style={styles.sentNoteText}>Abre el correo en la computadora: trae tu dirección, el filtro y los pasos con imágenes.</Text>
               </View>
             )}
-            {/* Si cambian los pasos, cambiarlos también en el correo de sendSetupSteps. */}
+            {/* Si cambian los pasos, cambiarlos también en la guía web (MisGastosDiarios.Landing/conectar-gmail.html). */}
             <View style={styles.steps}>
               <Step number={1} title="Agrega tu dirección">
                 <Text style={styles.stepText}>

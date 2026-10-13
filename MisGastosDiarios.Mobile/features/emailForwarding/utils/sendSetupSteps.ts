@@ -1,15 +1,29 @@
 import { Linking, Share } from 'react-native'
+import { LANDING_URL } from '@/constants/legalLinks'
 import { EmailForwarding } from '../api/emailForwardingApi'
 
 const SUBJECT = 'Cerdito: cómo conectar tu Gmail'
 
+/** Los pasos de la pantalla con sus capturas (MisGastosDiarios.Landing/conectar-gmail.html). */
+const GUIDE_URL = `${LANDING_URL}/conectar-gmail.html`
+
 /**
- * Le manda al usuario, por correo, los pasos para conectar Gmail: Gmail se configura en la computadora,
- * y desde ahí es más fácil copiar la dirección y el filtro que desde el celular. Abre su app de correo con
- * el mensaje ya armado; si no tiene ninguna, el menú de compartir. Dice si se abrió la app de correo.
+ * Le manda al usuario, por correo, lo que necesita para conectar Gmail: Gmail se configura en la computadora,
+ * y desde ahí es más fácil copiar la dirección y el filtro que desde el celular. El correo trae solo eso y el
+ * enlace a la guía web, que tiene los pasos con imágenes. Abre su app de correo con el mensaje ya armado; si no
+ * tiene ninguna, el menú de compartir. Dice si se abrió la app de correo.
  */
 export async function sendSetupSteps({ address, senderFilter }: EmailForwarding, to: string | undefined): Promise<boolean> {
-  const body = setupStepsText(address, senderFilter)
+  const body = [
+    'Sigue los pasos, con imágenes, aquí:',
+    GUIDE_URL,
+    '',
+    'Tu dirección de Cerdito:',
+    address,
+    '',
+    'El filtro, para pegar en «De»:',
+    senderFilter,
+  ].join('\n')
   try {
     // En un mailto los saltos de línea van como CRLF (RFC 6068).
     await Linking.openURL(
@@ -19,26 +33,4 @@ export async function sendSetupSteps({ address, senderFilter }: EmailForwarding,
     await Share.share({ title: SUBJECT, message: body })
     return false
   }
-}
-
-/** Los pasos de la pantalla (app/email-forwarding.tsx), escritos para seguirlos en la computadora. */
-function setupStepsText(address: string, senderFilter: string): string {
-  return [
-    'Tu dirección de Cerdito:',
-    address,
-    '',
-    '1. Agrega tu dirección',
-    'En Gmail, haz clic en ⚙ → «Ver toda la configuración» → «Reenvío y correo POP/IMAP» → «Agregar una dirección de reenvío». Pega tu dirección de Cerdito y acepta los avisos de Gmail.',
-    '',
-    '2. Confirma el reenvío',
-    'Te llega una notificación de Cerdito en el celular: tócala, toca «Confirmar el reenvío» y, en la página de Google, toca «Confirmar». Después recarga Gmail; no hace falta activar ahí el reenvío.',
-    '',
-    '3. Crea el filtro de tu banco',
-    'Haz clic en el ícono de opciones de la barra de búsqueda de Gmail (a la derecha) y pega esto en «De»:',
-    senderFilter,
-    'Haz clic en «Crear filtro», marca «Reenviar a», elige tu dirección de Cerdito y haz clic en «Crear filtro».',
-    '',
-    '4. Listo',
-    'Cada consumo nuevo te llega como notificación para revisarlo. Para probar, reenvía a tu dirección de Cerdito un correo de consumo de tu banco.',
-  ].join('\n')
 }

@@ -2,7 +2,8 @@ import { GuideImage } from './components/GuideImages'
 
 // Capturas de Gmail en la computadora y del celular, en español, recortadas alrededor de lo que hay que
 // tocar, con una flecha roja. Sin datos de nadie: lo personal queda fuera del recorte o se reemplazó por
-// tu.correo@gmail.com y tu-direccion@gastos.cerdito.app.
+// tu.correo@gmail.com y tu-direccion@gastos.cerdito.app. La guía web (MisGastosDiarios.Landing/conectar-gmail.html)
+// usa copias en assets/gmail: si se cambia una, se cambia también allá.
 
 export const ADD_ADDRESS_GUIDE: GuideImage[] = [
   {
