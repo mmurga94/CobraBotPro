@@ -65,7 +65,7 @@ app/                        # Expo Router pages (file-based routing)
   payment-methods.tsx       # Medios de pago: renombrar o corregir el tipo de los detectados, agregar otros
   email-sync.tsx            # "Sincronizar correo" (menú): tarjetas de Outlook (conectar) y de Gmail (cómo va el
                             #   reenvío, botón a sus pasos)
-  email-forwarding.tsx      # "Conectar con Gmail": dirección de reenvío, confirmación de Gmail y pasos del filtro
+  email-forwarding.tsx      # "Conectar con Gmail": mandarse los pasos por correo, confirmación de Gmail y estado
   settings.tsx              # Configuración (menú): permiso de la IA, política de privacidad y eliminar cuenta
   +native-intent.tsx        # Ignora el deep link de regreso del permiso de Outlook (lo atiende openAuthSessionAsync)
   goals.tsx                 # "Ahorro y metas": ahorro total arriba y las metas con su progreso
@@ -88,9 +88,8 @@ features/
     api/settingsApi.ts
     hooks/useUserSettings.ts
   emailForwarding/          # Dirección de reenvío: api, useEmailForwarding (consulta seguido con la pantalla abierta)
-                            #   y sendSetupSteps (la dirección, el filtro y el enlace a la guía web, por correo);
-                            #   gmailGuide + GuideImages: las capturas de Gmail de cada paso; ForwardingCard: la
-                            #   tarjeta de "Sincronizar correo"
+                            #   y sendSetupSteps (el enlace a la guía web, con la dirección, por correo);
+                            #   ForwardingCard: la tarjeta de "Sincronizar correo"
   outlook/                  # Conexión OAuth con Outlook: api, useOutlookConnection (permiso con openAuthSessionAsync)
                             #   y OutlookCard (conectar, conectado, perdió el acceso)
   analyst/                  # Analista IA: api, useAnalystChat (conversación fuera de la pantalla y guardada en el teléfono), burbujas
@@ -273,8 +272,8 @@ Sin permiso no se manda nada.
 ## Sincronizar correo
 
 Una sola opción del menú, "Sincronizar correo" (`/email-sync`), con dos tarjetas: Outlook (`OutlookCard`, se
-conecta ahí mismo) y Gmail (`ForwardingCard`: cómo va el reenvío y un botón a sus pasos en `/email-forwarding`,
-que dice "Confirmar el reenvío" cuando Gmail lo pidió).
+conecta ahí mismo) y Gmail (`ForwardingCard`: cómo va el reenvío y un botón a `/email-forwarding`, que dice
+"Continuar vinculando" desde que Gmail pidió confirmar y hasta que llega el primer correo).
 Esta pantalla no consulta seguido (`useEmailForwarding({ poll: false })`): eso lo hace la del reenvío mientras el
 usuario lo configura. Abajo lista los bancos y billeteras que lee Cerdito y qué de cada uno
 (`constants/supportedSources.ts`).
@@ -311,7 +310,9 @@ correo a la API, que crea el pendiente y manda la push de siempre.
   ya no pide): la API lo guarda, `/email-forwarding` muestra el botón "Confirmar el reenvío", que abre el
   enlace, y llega una push normal con prioridad alta (`action: 'email-forwarding'`, el tap abre esa
   pantalla). El código solo se muestra si el correo llegó sin enlace. En "Sincronizar correo", la tarjeta
-  de Gmail dice que Gmail pidió confirmar y su botón pasa a "Confirmar el reenvío" (lleva a esa pantalla).
+  de Gmail dice que Gmail pidió confirmar y su botón pasa a "Continuar vinculando" (lleva a esa pantalla): no
+  dice "Confirmar el reenvío" para que no parezca que hay que confirmar dos veces. La guía web nombra los dos
+  botones (paso 2.1, "¿No te llegó?"): si cambian, se cambian allá.
 - La pantalla consulta cada 5 s mientras está abierta y la app está al frente, también si ya llegó algún
   correo (uno reenviado a mano para probar, o el de otra cuenta): así el botón aparece apenas el usuario
   agrega la dirección en Gmail. Un pedido de Gmail sin confirmar va antes que "Conectado" en el estado.
@@ -323,26 +324,29 @@ correo a la API, que crea el pendiente y manda la push de siempre.
   plegado en "Reenvío confirmado", con "No confirmé el reenvío" para volver a mostrar el botón. Se va del
   todo cuando llega el primer correo; si Gmail lo vuelve a pedir (p. ej. con "Volver a enviar"),
   reaparece completo.
-- Los pasos solo dicen qué tocar. Tienen que coincidir con la guía web
-  (`MisGastosDiarios.Landing/conectar-gmail.html`).
+- Gmail se configura en la computadora, así que la app no tiene los pasos: están en la guía web
+  (`MisGastosDiarios.Landing/conectar-gmail.html`), con sus capturas. Al entrar a `/email-forwarding` sin haber
+  empezado (sin pedido de Gmail ni correos), lo único que se ve es que los pasos le llegan por correo, a su email
+  de login, con el botón "Enviarme los pasos". Después dice a qué correo se mandaron, que el botón "Confirmar el
+  reenvío" aparece ahí cuando agregue la dirección en Gmail, y "Volver a enviarme los pasos". Con algún correo
+  ya recibido muestra la dirección y su estado ("Conectado · último correo…").
+- El botón abre la app de correo con un correo para el propio usuario que trae solo el enlace a la guía. Es un
+  `mailto:`, sin servidor de correo; sin app de correo abre el menú de compartir. La dirección va en el enlace,
+  después del `#` (el navegador no la manda al servidor), y la guía la muestra en el paso 1.5 con «Copiar».
+  Solo la muestra si tiene la forma de las que crea el backend (`ADDRESS` en la guía; `GmailGuideTests` revisa
+  que coincida con `EmailForwardingAddress`), para que un enlace armado no muestre cualquier texto. Igual se
+  puede armar un enlace con la dirección de Cerdito de otra cuenta: por eso la confirmación dice qué cuenta de
+  Gmail la pidió. Sin dirección en el enlace, la guía dice que se abra desde el correo.
+- Los correos de los bancos (lo que va en «De» del filtro) están en la guía con su botón «Copiar»: son los mismos
+  para todos. Si se suma una plantilla en el backend, se suman ahí, y `GmailGuideTests` falla si falta alguno.
+  El backend todavía manda `senderFilter`, que la app ya no muestra.
 - Lenguaje simple, sin dar nada por obvio: al usuario no se le dice "filtro" a secas sino "los correos de
-  los bancos" (lo que va en «De»), y se le dice de dónde copiar cada cosa y dónde pegarla.
-- Cada paso puede traer capturas de Gmail ("Ver imágenes", plegadas): están en
-  `assets/images/email-forwarding/`, recortadas alrededor de lo que se toca, con una flecha roja y sin
-  datos personales (los correos que se ven son genéricos: tu.correo@gmail.com, tu-direccion@...).
-  La guía web usa copias en `MisGastosDiarios.Landing/assets/gmail/`: si se cambia una, se cambia allá también.
-  `aspectRatio` en `gmailGuide.ts` es ancho / alto del archivo: si se cambia una imagen, se actualiza ahí.
-- El texto para el campo "De" del filtro (`senderFilter`) lo arma el backend con los remitentes de sus
-  plantillas: al sumar un banco, el de la app se actualiza solo; el de la guía web se suma a mano (abajo).
-- Gmail se configura en la computadora: el botón "Enviarme estos pasos por correo", al inicio de los
-  pasos, abre la app de correo con un correo para el propio usuario (su email de login) que trae solo su
-  dirección (lo único que es suyo) y el enlace a la guía web con los pasos y sus capturas
-  (`conectar-gmail.html` de la landing), y la pantalla le dice que siga desde su correo en la computadora.
-  Es un `mailto:`, sin servidor de correo; sin app de correo abre el menú de compartir. La guía es la
-  misma para todos: trae los correos de los bancos con su botón «Copiar» (los mismos para todos; si se
-  suma una plantilla en el backend, se suman ahí, y `GmailGuideTests` falla si falta alguno), y la
-  dirección no va en el enlace (no queda en una URL, ni se puede armar un enlace que muestre otra dirección
-  como si fuera la del usuario).
+  los bancos" (lo que va en «De»), y se le dice de dónde copiar cada cosa y dónde pegarla. La guía avisa que
+  Gmail puede pedir confirmar que es él con un número en el celular (al agregar la dirección y al crear el
+  filtro), y termina en "Tu cuenta está conectada": no pide reenviar un correo para probar.
+- Las capturas de la guía (`MisGastosDiarios.Landing/assets/gmail/`) están recortadas alrededor de lo que se
+  toca, con una flecha roja y sin datos personales (los correos que se ven son genéricos: tu.correo@gmail.com,
+  tu-direccion@...).
 - "Cambiar dirección" (`POST /email-forwarding/regenerate`) invalida la anterior: lo que siga llegando
   ahí rebota.
 

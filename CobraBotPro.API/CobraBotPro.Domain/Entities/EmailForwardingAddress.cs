@@ -10,7 +10,9 @@ namespace CobraBotPro.Domain.Entities;
 /// </summary>
 public class EmailForwardingAddress : IHasUserId
 {
-    // Sin l, o, 0 ni 1: el usuario la copia del teléfono a mano en la configuración de Gmail.
+    // Sin l, o, 0 ni 1: se lee sin confundir letras y números. La guía web para conectar Gmail
+    // (MisGastosDiarios.Landing/conectar-gmail.html) solo muestra direcciones con este alfabeto y largo: si cambian,
+    // se cambian allá (lo revisa GmailGuideTests).
     private const string TokenAlphabet = "abcdefghijkmnpqrstuvwxyz23456789";
     private const int TokenLength = 12;
 
