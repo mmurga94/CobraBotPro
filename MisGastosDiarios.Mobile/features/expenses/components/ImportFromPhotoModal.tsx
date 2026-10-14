@@ -222,6 +222,7 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
               <Ionicons name="camera-outline" size={20} color="#e5e7eb" />
               <Text style={styles.photoBtnText}>Desde una foto</Text>
             </TouchableOpacity>
+            {onOpenEmailSync && <EmailSyncHint onOpen={onOpenEmailSync} />}
             {/* Lo más rápido para un gasto frecuente: tocar la plantilla y poner el monto. */}
             {onUseTemplate && (
               <ExpenseTemplatesBar
@@ -232,7 +233,6 @@ export function ImportFromPhotoModal({ visible, onClose, onSuccess, localCurrenc
                 allowSave={false}
               />
             )}
-            {onOpenEmailSync && <EmailSyncHint active={visible} onOpen={onOpenEmailSync} />}
           </ScrollView>
         )}
 
