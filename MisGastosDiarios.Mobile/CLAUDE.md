@@ -343,7 +343,8 @@ correo a la API, que crea el pendiente y manda la push de siempre.
   para todos. Si se suma una plantilla en el backend, se suman ahí, y `GmailGuideTests` falla si falta alguno.
   El backend todavía manda `senderFilter`, que la app ya no muestra.
 - Lenguaje simple, sin dar nada por obvio: al usuario no se le dice "filtro" a secas sino "los correos de
-  los bancos" (lo que va en «De»), y se le dice de dónde copiar cada cosa y dónde pegarla. La guía avisa que
+  los bancos" (lo que va en «De»), y se le dice de dónde copiar cada cosa y dónde pegarla. Lo que explica un paso
+  va en la misma frase que la instrucción, no en un recuadro aparte debajo: eso no se lee. La guía avisa que
   Gmail puede pedir confirmar que es él con un número en el celular (al agregar la dirección y al crear el
   filtro), y termina en "Tu cuenta está conectada": no pide reenviar un correo para probar.
 - Las capturas de la guía (`MisGastosDiarios.Landing/assets/gmail/`) están recortadas alrededor de lo que se
