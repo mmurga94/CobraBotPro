@@ -2,6 +2,8 @@ import { Linking, Share } from 'react-native'
 import { LANDING_URL } from '@/constants/legalLinks'
 import { EmailForwarding } from '../api/emailForwardingApi'
 
+const SUBJECT = 'Cerdito: cómo conectar tu Gmail'
+
 /** Los pasos para conectar Gmail, con sus capturas (MisGastosDiarios.Landing/conectar-gmail.html). */
 const GUIDE_URL = `${LANDING_URL}/conectar-gmail.html`
 
@@ -11,12 +13,10 @@ const RULE = '━━━━━━━━━━━━━━━━━━━━'
 /**
  * Le manda al usuario, por correo, su dirección de Cerdito y el enlace a la guía web: Gmail se configura en la
  * computadora, y la guía tiene los pasos con imágenes y los correos de los bancos (los mismos para todos), pero no
- * la dirección. La dirección va en el asunto, que Gmail muestra grande al abrir el correo, y sola en el cuerpo. La
- * guía dice que está acá y en la app: si cambia cómo se ve, se cambia allá. Abre su app de correo con el mensaje ya
+ * la dirección. La dirección va sola y enmarcada en el cuerpo. La guía dice que está acá y en la app: si cambia cómo se ve, se cambia allá. Abre su app de correo con el mensaje ya
  * armado; si no tiene ninguna, el menú de compartir. Dice si se abrió la app de correo.
  */
 export async function sendSetupSteps({ address }: EmailForwarding, to: string | undefined): Promise<boolean> {
-  const subject = `Tu dirección de Cerdito: ${address}`
   const body = [
     'Conecta tu Gmail con Cerdito desde la computadora.',
     '',
@@ -32,10 +32,10 @@ export async function sendSetupSteps({ address }: EmailForwarding, to: string | 
   try {
     // En un mailto los saltos de línea van como CRLF (RFC 6068).
     await Linking.openURL(
-      `mailto:${to ?? ''}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body.replace(/\n/g, '\r\n'))}`)
+      `mailto:${to ?? ''}?subject=${encodeURIComponent(SUBJECT)}&body=${encodeURIComponent(body.replace(/\n/g, '\r\n'))}`)
     return true
   } catch {
-    await Share.share({ title: subject, message: body })
+    await Share.share({ title: SUBJECT, message: body })
     return false
   }
 }

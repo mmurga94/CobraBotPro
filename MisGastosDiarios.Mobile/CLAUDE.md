@@ -329,11 +329,11 @@ correo a la API, que crea el pendiente y manda la push de siempre.
   (`MisGastosDiarios.Landing/conectar-gmail.html`), con sus capturas. Al entrar a `/email-forwarding` sin haber
   empezado (sin pedido de Gmail ni correos, y sin haberse mandado los pasos para esa dirección desde este
   teléfono, que queda en AsyncStorage), lo único que se ve es que los pasos le llegan por correo, a su email de
-  login, con el botón "Enviarme los pasos". Después se ve la dirección en grande con «Copiar», a qué correo se
+  login, con el botón "Enviarme los pasos" y, destacado, que se hace desde una computadora. Después se ve la dirección en grande con «Copiar», a qué correo se
   mandaron los pasos, que el botón "Confirmar el reenvío" aparece ahí cuando agregue la dirección en Gmail, y
   "Volver a enviarme los pasos". Con algún correo ya recibido, la dirección lleva su estado ("Conectado · …").
-- El botón abre la app de correo con un correo para el propio usuario: la dirección va en el asunto (Gmail lo
-  muestra grande) y sola, enmarcada, en el cuerpo, con el enlace a la guía. Es un `mailto:`, sin servidor de
+- El botón abre la app de correo con un correo para el propio usuario («Cerdito: cómo conectar tu Gmail»): la
+  dirección va sola, enmarcada, en el cuerpo, con el enlace a la guía. Es un `mailto:`, sin servidor de
   correo, así que es texto plano; sin app de correo abre el menú de compartir. La guía es la misma para todos y
   no muestra la dirección de nadie: el paso 1.5 dice que está en ese correo y en la app. Así un enlace armado no
   puede mostrar la dirección de otra cuenta como si fuera la del usuario (si la pegara, la confirmación de Gmail
