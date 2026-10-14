@@ -6,13 +6,22 @@ namespace CobraBotPro.Application.Tests.EmailForwardingServices;
 public class EmailForwardingAddressTests
 {
     [Fact]
-    public void Create_GivesEachUserAnUnguessableTokenWithoutLookalikeCharacters()
+    public void Create_GivesEachUserAShortTokenOfLettersAndNumbersWithoutLookalikes()
     {
         var tokens = Enumerable.Range(0, 50).Select(_ => EmailForwardingAddress.Create().Token).ToList();
 
         tokens.Should().OnlyHaveUniqueItems();
-        tokens.Should().AllSatisfy(t => t.Should().MatchRegex("^[a-km-np-z2-9]{12}$"));
+        tokens.Should().AllSatisfy(t => t.Should().MatchRegex("^[a-km-np-z][2-9][a-km-np-z][2-9]-[a-km-np-z][2-9][a-km-np-z][2-9]$"));
     }
+
+    [Theory]
+    [InlineData("k7m2-x9p4@gastos.ejemplo.com", "k7m2-x9p4")]
+    [InlineData("K7M2-X9P4@Gastos.Ejemplo.com", "k7m2-x9p4")]
+    [InlineData("k7m2x9p4@gastos.ejemplo.com", "k7m2-x9p4")]
+    // Las de antes, de 12 letras y números sin guion, siguen igual.
+    [InlineData("abcdefghijk2@gastos.ejemplo.com", "abcdefghijk2")]
+    public void TokenOf_ReadsTheAddressAsTheUserTypedIt(string recipient, string token)
+        => EmailForwardingAddress.TokenOf(recipient).Should().Be(token);
 
     [Fact]
     public void Regenerate_ReplacesTheTokenAndForgetsTheOldSetup()

@@ -8,15 +8,14 @@
   <title>Conecta tu Gmail — Cerdito</title>
   <!--
     Los pasos para conectar Gmail, con capturas: la app no los tiene. Se abre desde el correo de "Enviarme los
-    pasos" de la app (MisGastosDiarios.Mobile/features/emailForwarding/utils/sendSetupSteps.ts), cuyo enlace trae
-    la dirección de Cerdito del usuario después del # (el navegador no la manda al servidor). Se muestra en el
-    paso 1.5 con «Copiar», solo si tiene la forma de las que crea Cerdito (ADDRESS, abajo; GmailGuideTests revisa
-    que coincida con EmailForwardingAddress).
+    pasos" de la app (MisGastosDiarios.Mobile/features/emailForwarding/utils/sendSetupSteps.ts). La página es la
+    misma para todos y no muestra la dirección de nadie: el paso 1.5 dice que está en ese correo y en la app. Así un
+    enlace armado no puede mostrar la dirección de otro como si fuera la del usuario.
     Los correos de los bancos (lo que va en «De» del filtro) son los mismos para todos y están acá, en
     #correos-bancos: son los remitentes de las plantillas del backend (SenderDomains), y GmailGuideTests revisa
     que estén todos.
-    El paso 2 nombra los botones de la app («Continuar vinculando» en Sincronizar correo y «Confirmar el
-    reenvío»): si cambian allá, se cambian acá. Las capturas no tienen datos de nadie.
+    Los pasos 1.5 y 2 nombran botones de la app («Conectar con Gmail» y «Continuar vinculando» en Sincronizar
+    correo, y «Confirmar el reenvío»): si cambian allá, se cambian acá. Las capturas no tienen datos de nadie.
   -->
   <style>
     :root {
@@ -30,7 +29,6 @@
       --grad-a: #60a5fa;
       --grad-b: #a78bfa;
       --green: #16a34a;
-      --green-soft: #4ade80;
       --amber: #fbbf24;
     }
 
@@ -120,20 +118,6 @@
     }
 
     .copy-btn:hover { background: #15803d; }
-
-    .copy-box[hidden] { display: none; }
-
-    /* La página se abrió sin la dirección en el enlace */
-    .missing {
-      margin-top: 0.6rem;
-      padding: 0.6rem 0.85rem;
-      border-left: 3px solid var(--amber);
-      border-radius: 0 8px 8px 0;
-      background: rgba(251, 191, 36, 0.08);
-      font-size: 0.92rem;
-    }
-
-    .missing[hidden] { display: none; }
 
     /* Gmail puede pedir confirmar que eres tú desde el celular */
     .phone-note {
@@ -272,16 +256,6 @@
       border: 1px solid var(--border);
     }
 
-    /* Lo que se pega, sacado del correo */
-    .paste {
-      margin-top: 0.6rem;
-      padding: 0.6rem 0.85rem;
-      border-left: 3px solid var(--green-soft);
-      border-radius: 0 8px 8px 0;
-      background: rgba(74, 222, 128, 0.08);
-      font-size: 0.92rem;
-    }
-
     .warning {
       margin-top: 1.25rem;
       padding: 0.75rem 1rem;
@@ -353,17 +327,11 @@
           <img class="shot" src="assets/gmail/gmail-add-forwarding-address.png" width="510" height="100" alt="El botón Agregar una dirección de reenvío" loading="lazy" />
         </li>
         <li data-step="1">
-          <p><strong>Copia esta dirección y pégala:</strong></p>
-          <div class="copy-box" id="caja-direccion" hidden>
-            <code id="direccion"></code>
-            <button type="button" class="copy-btn">Copiar</button>
-          </div>
-          <p class="missing" id="sin-direccion">
-            Aquí no aparece tu dirección. Abre esta página desde el enlace del correo «Cerdito: cómo conectar tu
-            Gmail». ¿No lo tienes? En Cerdito, entra a <strong>Sincronizar correo</strong> → <strong>Gmail</strong>
-            y pide los pasos de nuevo.
+          <p>
+            <strong>Pega o escribe tu dirección de Cerdito</strong>, tal cual aparece y con el guion del medio (está
+            en el correo donde te llegó este enlace y en la app, en <strong>Sincronizar correo</strong> →
+            <strong>Conectar con Gmail</strong>), y haz clic en <strong>«Siguiente»</strong>.
           </p>
-          <p>Después haz clic en <strong>«Siguiente»</strong>.</p>
           <img class="shot" src="assets/gmail/gmail-add-forwarding-dialog.png" width="572" height="256" alt="La ventana para pegar la dirección de reenvío" loading="lazy" />
         </li>
         <li data-step="1">
@@ -431,17 +399,14 @@
         </li>
         <li data-step="3">
           <p>
-            En el primer campo, <strong>«De»</strong>, <strong>pega los correos de los bancos</strong>. Cópialos tal
-            cual aparecen, sin cambiar nada:
+            En el primer campo, <strong>«De»</strong>, <strong>pega los correos de los bancos</strong> tal cual
+            aparecen, sin cambiar nada y con los «OR» (así Gmail entiende que sirve cualquiera), y no escribas nada en
+            los demás campos. Con «Copiar» se copian todos juntos:
           </p>
           <div class="copy-box">
             <code id="correos-bancos">notificacionesbcp.com.pe OR viabcp.com OR bcp.com.pe OR netinterbank.com.pe OR interbank.com.pe OR interbank.pe OR bbva.com.pe OR bbva.pe OR yape.pe OR yape.com.pe OR dinersenlinea.pe OR pe.notificaciones.bancofalabella.com OR bancofalabella.com OR servicioalcliente.sip.pe OR sip.pe</code>
             <button type="button" class="copy-btn">Copiar</button>
           </div>
-          <p class="paste">
-            📋 Con el botón «Copiar» se copian todos juntos, con los «OR»: así Gmail entiende que sirve cualquiera
-            de ellos. No escribas nada en los demás campos.
-          </p>
           <img class="shot" src="assets/gmail/gmail-filter-from.png" width="720" height="94" alt="El campo De de la búsqueda de Gmail" loading="lazy" />
         </li>
         <li data-step="3">
@@ -479,28 +444,6 @@
     </footer>
   </main>
   <script>
-    // La dirección de Cerdito llega después del # del enlace del correo (sendSetupSteps.ts de la app). Solo se
-    // muestra si tiene la forma de las que crea Cerdito (EmailForwardingAddress: 12 letras y números, sin l, o, 0
-    // ni 1), para que un enlace armado no muestre cualquier texto como si fuera la dirección del usuario.
-    const ADDRESS = /^[a-km-np-z2-9]{12}@[a-z0-9-]+(\.[a-z0-9-]+)+$/
-    let address = ''
-    try {
-      address = decodeURIComponent(location.hash.slice(1)).trim().toLowerCase()
-    } catch {
-      // Un % suelto en el enlace: queda sin dirección.
-    }
-    if (ADDRESS.test(address)) {
-      document.getElementById('direccion').textContent = address
-      document.getElementById('caja-direccion').hidden = false
-      document.getElementById('sin-direccion').hidden = true
-    }
-
-    // Los atajos a cada paso no cambian el # del enlace: ahí está la dirección, y se perdería al recargar.
-    document.querySelectorAll('.overview a').forEach(link => link.addEventListener('click', event => {
-      event.preventDefault()
-      document.querySelector(link.getAttribute('href')).scrollIntoView({ behavior: 'smooth' })
-    }))
-
     // Sin permiso para el portapapeles, deja el texto seleccionado para copiarlo con el teclado.
     document.querySelectorAll('.copy-box').forEach(box => {
       const button = box.querySelector('.copy-btn')

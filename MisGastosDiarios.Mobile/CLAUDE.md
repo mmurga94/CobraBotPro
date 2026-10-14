@@ -88,7 +88,7 @@ features/
     api/settingsApi.ts
     hooks/useUserSettings.ts
   emailForwarding/          # Dirección de reenvío: api, useEmailForwarding (consulta seguido con la pantalla abierta)
-                            #   y sendSetupSteps (el enlace a la guía web, con la dirección, por correo);
+                            #   y sendSetupSteps (la dirección y el enlace a la guía web, por correo);
                             #   ForwardingCard: la tarjeta de "Sincronizar correo"
   outlook/                  # Conexión OAuth con Outlook: api, useOutlookConnection (permiso con openAuthSessionAsync)
                             #   y OutlookCard (conectar, conectado, perdió el acceso)
@@ -302,7 +302,8 @@ no exige una auditoría paga para leer el correo, así que no hace falta el reen
 
 Los consumos llegan por correo sin pedir acceso a Gmail (el scope `gmail.readonly` exige la auditoría
 anual de Google). Cada usuario tiene una dirección propia `token@dominio` (`GET /email-forwarding` la
-crea la primera vez) y en Gmail crea un filtro con los remitentes de los bancos que la reenvía ahí. Un
+crea la primera vez; el token es letra y número dos veces, guion y otra vez, como `k7m2-x9p4`, para que se pueda
+escribir a mano, y si llega sin el guion igual es suya; las de antes, de 12 caracteres, siguen funcionando) y en Gmail crea un filtro con los remitentes de los bancos que la reenvía ahí. Un
 Email Worker de Cloudflare (`CobraBotPro.EmailWorker/`, con su README de puesta en marcha) le pasa cada
 correo a la API, que crea el pendiente y manda la push de siempre.
 
@@ -326,22 +327,24 @@ correo a la API, que crea el pendiente y manda la push de siempre.
   reaparece completo.
 - Gmail se configura en la computadora, así que la app no tiene los pasos: están en la guía web
   (`MisGastosDiarios.Landing/conectar-gmail.html`), con sus capturas. Al entrar a `/email-forwarding` sin haber
-  empezado (sin pedido de Gmail ni correos), lo único que se ve es que los pasos le llegan por correo, a su email
-  de login, con el botón "Enviarme los pasos". Después dice a qué correo se mandaron, que el botón "Confirmar el
-  reenvío" aparece ahí cuando agregue la dirección en Gmail, y "Volver a enviarme los pasos". Con algún correo
-  ya recibido muestra la dirección y su estado ("Conectado · último correo…").
-- El botón abre la app de correo con un correo para el propio usuario que trae solo el enlace a la guía. Es un
-  `mailto:`, sin servidor de correo; sin app de correo abre el menú de compartir. La dirección va en el enlace,
-  después del `#` (el navegador no la manda al servidor), y la guía la muestra en el paso 1.5 con «Copiar».
-  Solo la muestra si tiene la forma de las que crea el backend (`ADDRESS` en la guía; `GmailGuideTests` revisa
-  que coincida con `EmailForwardingAddress`), para que un enlace armado no muestre cualquier texto. Igual se
-  puede armar un enlace con la dirección de Cerdito de otra cuenta: por eso la confirmación dice qué cuenta de
-  Gmail la pidió. Sin dirección en el enlace, la guía dice que se abra desde el correo.
+  empezado (sin pedido de Gmail ni correos, y sin haberse mandado los pasos para esa dirección desde este
+  teléfono, que queda en AsyncStorage), lo único que se ve es que los pasos le llegan por correo, a su email de
+  login, con el botón "Enviarme los pasos". Después se ve la dirección en grande con «Copiar», a qué correo se
+  mandaron los pasos, que el botón "Confirmar el reenvío" aparece ahí cuando agregue la dirección en Gmail, y
+  "Volver a enviarme los pasos". Con algún correo ya recibido, la dirección lleva su estado ("Conectado · …").
+- El botón abre la app de correo con un correo para el propio usuario: la dirección va en el asunto (Gmail lo
+  muestra grande) y sola, enmarcada, en el cuerpo, con el enlace a la guía. Es un `mailto:`, sin servidor de
+  correo, así que es texto plano; sin app de correo abre el menú de compartir. La guía es la misma para todos y
+  no muestra la dirección de nadie: el paso 1.5 dice que está en ese correo y en la app. Así un enlace armado no
+  puede mostrar la dirección de otra cuenta como si fuera la del usuario (si la pegara, la confirmación de Gmail
+  le llegaría a esa otra cuenta, que la confirmaría, y los correos de su banco se irían ahí). El "Lo pidió…" de
+  la confirmación protege del caso contrario: que otro agregue la dirección del usuario en su Gmail.
 - Los correos de los bancos (lo que va en «De» del filtro) están en la guía con su botón «Copiar»: son los mismos
   para todos. Si se suma una plantilla en el backend, se suman ahí, y `GmailGuideTests` falla si falta alguno.
   El backend todavía manda `senderFilter`, que la app ya no muestra.
 - Lenguaje simple, sin dar nada por obvio: al usuario no se le dice "filtro" a secas sino "los correos de
-  los bancos" (lo que va en «De»), y se le dice de dónde copiar cada cosa y dónde pegarla. La guía avisa que
+  los bancos" (lo que va en «De»), y se le dice de dónde copiar cada cosa y dónde pegarla. Lo que explica un paso
+  va en la misma frase que la instrucción, no en un recuadro aparte debajo: eso no se lee. La guía avisa que
   Gmail puede pedir confirmar que es él con un número en el celular (al agregar la dirección y al crear el
   filtro), y termina en "Tu cuenta está conectada": no pide reenviar un correo para probar.
 - Las capturas de la guía (`MisGastosDiarios.Landing/assets/gmail/`) están recortadas alrededor de lo que se

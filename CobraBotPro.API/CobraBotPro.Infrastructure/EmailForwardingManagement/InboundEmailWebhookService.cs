@@ -1,5 +1,6 @@
 using CobraBotPro.Application.EmailForwardingServices.IngestForwardedEmail.RequestAndHandler;
 using CobraBotPro.Application.Services;
+using CobraBotPro.Domain.Entities;
 using CobraBotPro.Domain.RepositoryInterfaces;
 using MediatR;
 using Microsoft.Extensions.Logging;
@@ -28,8 +29,7 @@ public class InboundEmailWebhookService(
     public async Task<InboundEmailResult> ProcessAsync(string recipient, Stream rawMessage, CancellationToken cancellationToken = default)
     {
         // Antes de leer el cuerpo: lo que llega a una dirección que no existe se rechaza sin parsearlo.
-        var token = recipient.Split('@')[0].Trim().ToLowerInvariant();
-        var address = await addressRepository.GetByTokenAsync(token);
+        var address = await addressRepository.GetByTokenAsync(EmailForwardingAddress.TokenOf(recipient));
         if (address is null)
         {
             logger.LogInformation("Correo para {Recipient}: no es la dirección de ningún usuario.", recipient);
