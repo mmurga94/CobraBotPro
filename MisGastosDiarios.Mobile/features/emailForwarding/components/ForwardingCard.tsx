@@ -11,12 +11,12 @@ type Props = {
 
 /**
  * Gmail en "Sincronizar correo". No se puede conectar como Outlook (Google exige una auditoría paga para leer
- * el correo): el usuario reenvía los correos del banco a su dirección de Cerdito. Acá solo se ve cómo va; los
- * pasos están en /email-forwarding.
+ * el correo): el usuario reenvía los correos del banco a su dirección de Cerdito. Acá solo se ve cómo va; el
+ * botón lleva a /email-forwarding.
  */
 export function ForwardingCard({ data, error, onOpen }: Props) {
   // Gmail pidió confirmar y el usuario todavía no abrió el enlace: es lo que falta, aunque ya haya llegado algún
-  // correo (uno reenviado a mano, o el de otra cuenta). El botón lleva a confirmarlo, igual que la push.
+  // correo (uno reenviado a mano, o el de otra cuenta).
   const awaitingConfirmation = !!data?.pendingConfirmation && !data.pendingConfirmation.openedAt
   const working = !!data?.lastEmailReceivedAt && !awaitingConfirmation
   const status = data ? statusOf(data, awaitingConfirmation) : null
@@ -44,7 +44,9 @@ export function ForwardingCard({ data, error, onOpen }: Props) {
         </TouchableOpacity>
       ) : (
         <TouchableOpacity onPress={onOpen} style={styles.connectBtn} activeOpacity={0.8}>
-          <Text style={styles.connectText}>{awaitingConfirmation ? 'Confirmar el reenvío' : 'Conectar con Gmail'}</Text>
+          {/* Ya empezó: sigue donde quedó, en la pantalla con «Confirmar el reenvío». No dice lo mismo que ese
+              botón, para que no parezca que hay que confirmar dos veces (la guía web nombra este botón). */}
+          <Text style={styles.connectText}>{data?.pendingConfirmation ? 'Continuar vinculando' : 'Conectar con Gmail'}</Text>
         </TouchableOpacity>
       )}
     </View>

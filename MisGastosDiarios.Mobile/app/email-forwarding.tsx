@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -9,8 +9,6 @@ import * as WebBrowser from 'expo-web-browser'
 import { GradientIcon } from '@/components/GradientIcon'
 import { useAuth } from '@/features/auth/AuthContext'
 import { ForwardingConfirmation } from '@/features/emailForwarding/api/emailForwardingApi'
-import { GuideImages } from '@/features/emailForwarding/components/GuideImages'
-import { ADD_ADDRESS_GUIDE, CONFIRM_GUIDE, FILTER_GUIDE } from '@/features/emailForwarding/gmailGuide'
 import { useEmailForwarding } from '@/features/emailForwarding/hooks/useEmailForwarding'
 import { formatWhen } from '@/features/emailForwarding/utils/formatWhen'
 import { sendSetupSteps } from '@/features/emailForwarding/utils/sendSetupSteps'
@@ -18,7 +16,8 @@ import { sendSetupSteps } from '@/features/emailForwarding/utils/sendSetupSteps'
 /**
  * Conectar con Gmail: el usuario reenvía (con un filtro de Gmail) los correos de consumo a su dirección de
  * Cerdito y los consumos entran solos a la revisión, sin darnos acceso a su correo. Se llega desde "Sincronizar
- * correo" o desde la push en que Gmail pide confirmar el reenvío.
+ * correo" o desde la push en que Gmail pide confirmar el reenvío. Los pasos no están acá: se hacen en la
+ * computadora, con la guía web que el usuario se manda por correo. Acá solo se confirma el reenvío y se ve cómo va.
  */
 export default function EmailForwardingScreen() {
   const router = useRouter()
@@ -26,7 +25,7 @@ export default function EmailForwardingScreen() {
   const { user } = useAuth()
   const { data, isLoading, isRegenerating, error, refetch, regenerate, confirmationOpened } = useEmailForwarding()
   const [refreshing, setRefreshing] = useState(false)
-  // Se abrió el correo con los pasos: el resto lo hace en la computadora.
+  // Se abrió el correo con los pasos (a su email): el resto lo hace en la computadora.
   const [stepsSent, setStepsSent] = useState(false)
 
   async function onRefresh() {
@@ -38,18 +37,27 @@ export default function EmailForwardingScreen() {
   function confirmRegenerate() {
     Alert.alert(
       'Cambiar dirección',
-      'La dirección actual dejará de recibir correos. Tendrás que hacer otra vez los pasos en Gmail con la nueva.',
+      'La dirección actual dejará de recibir correos. Tendrás que enviarte los pasos de nuevo y hacerlos otra vez en Gmail con la nueva.',
       [
         { text: 'Cancelar', style: 'cancel' },
         {
           text: 'Cambiar',
           style: 'destructive',
-          onPress: () => regenerate().catch(() =>
+          // El enlace del correo que ya se mandó trae la dirección vieja: vuelve a "Te enviaremos los pasos".
+          onPress: () => regenerate().then(() => setStepsSent(false)).catch(() =>
             Alert.alert('Error', 'No se pudo cambiar la dirección. Inténtalo de nuevo.')),
         },
       ],
     )
   }
+
+  function sendSteps() {
+    if (data) void sendSetupSteps(data, user?.email).then(setStepsSent)
+  }
+
+  // Sin empezar, lo único que se ve es que los pasos le llegan por correo. Después, el botón de confirmar el
+  // reenvío cuando Gmail lo pide (también si llega desde la push, sin haberse mandado los pasos en esta visita).
+  const started = stepsSent || !!data?.pendingConfirmation || !!data?.lastEmailReceivedAt
 
   return (
     <LinearGradient
@@ -69,94 +77,39 @@ export default function EmailForwardingScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 24 }]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#a78bfa" />}
       >
-        <View style={styles.hint}>
-          <GradientIcon name="sparkles-outline" size={16} />
-          <Text style={styles.hintText}>
-            Sigue estos pasos una vez, en la computadora, y tus consumos se registran solos.
-          </Text>
-        </View>
-
         {data ? (
-          <>
-            <AddressCard
-              address={data.address}
-              lastEmailReceivedAt={data.lastEmailReceivedAt}
-              awaitingConfirmation={data.pendingConfirmation !== null && !data.pendingConfirmation.openedAt}
-            />
-
-            {data.pendingConfirmation && (
-              <ConfirmationCard confirmation={data.pendingConfirmation} onOpened={() => void confirmationOpened()} />
-            )}
-
-            <Text style={styles.sectionTitle}>Cómo configurarlo en Gmail</Text>
-            <TouchableOpacity
-              onPress={() => void sendSetupSteps(data, user?.email).then(setStepsSent)}
-              style={styles.sendStepsBtn}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="mail-outline" size={18} color="#c4b5fd" />
-              <Text style={styles.sendStepsText}>Enviarme estos pasos por correo</Text>
-            </TouchableOpacity>
-            {stepsSent && (
-              <View style={styles.sentNote}>
-                <Ionicons name="checkmark-circle" size={16} color="#4ade80" />
-                <Text style={styles.sentNoteText}>Abre el correo en la computadora: trae tu dirección y el enlace a los pasos con imágenes.</Text>
-              </View>
-            )}
-            {/* Si cambian los pasos, cambiarlos también en la guía web (MisGastosDiarios.Landing/conectar-gmail.html). */}
-            <View style={styles.steps}>
-              <Step number={1} title="Agrega tu dirección">
-                <Text style={styles.stepText}>
-                  En la computadora, abre Gmail y haz clic en ⚙ → «Ver toda la configuración» → «Reenvío y correo
-                  POP/IMAP» → «Agregar una dirección de reenvío». Pega tu dirección de Cerdito (la de arriba, con
-                  su botón «Copiar») y acepta los avisos de Gmail.
-                </Text>
-                <GuideImages images={ADD_ADDRESS_GUIDE} />
-              </Step>
-              <Step number={2} title="Confirma el reenvío">
-                <Text style={styles.stepText}>
-                  Toca «Confirmar el reenvío», que aparece aquí arriba en unos segundos, y en la página de Google
-                  toca «Confirmar». Después recarga Gmail en la computadora; no hace falta activar ahí el reenvío.
-                </Text>
-                <GuideImages images={CONFIRM_GUIDE} />
-              </Step>
-              <Step number={3} title="Reenvía a Cerdito los correos de tu banco">
-                <Text style={styles.stepText}>
-                  Así a Cerdito le llegan solo los correos de los bancos, y ninguno más (Gmail lo llama «filtro»).
-                  En Gmail, haz clic en el ícono de opciones de la barra de búsqueda (a la derecha). En el primer
-                  campo, «De», pega estos correos de los bancos:
-                </Text>
-                <View style={styles.filterBox}>
-                  <Text style={styles.filterText} selectable>{data.senderFilter}</Text>
-                  <CopyButton value={data.senderFilter} />
-                </View>
-                <Text style={styles.stepText}>
-                  Cópialos con «Copiar»: van todos juntos, tal como están. Después haz clic en «Crear filtro», marca
-                  «Reenviar a», elige tu dirección de Cerdito y haz clic otra vez en «Crear filtro».
-                </Text>
-                <GuideImages images={FILTER_GUIDE} />
-              </Step>
-              <Step number={4} title="Listo" last>
-                <Text style={styles.stepText}>
-                  Cada consumo nuevo te llega como notificación para revisarlo. Para probar, reenvía a tu dirección
-                  de Cerdito un correo de consumo de tu banco.
-                </Text>
-              </Step>
-            </View>
-
-            <TouchableOpacity
-              onPress={confirmRegenerate}
-              disabled={isRegenerating}
-              style={styles.regenerateBtn}
-              activeOpacity={0.7}
-            >
-              {isRegenerating ? (
-                <ActivityIndicator color="#9ca3af" size="small" />
-              ) : (
-                <Text style={styles.regenerateText}>Cambiar dirección</Text>
+          !started ? (
+            <SendStepsCard email={user?.email} onSend={sendSteps} />
+          ) : (
+            <>
+              {data.pendingConfirmation && (
+                <ConfirmationCard confirmation={data.pendingConfirmation} onOpened={() => void confirmationOpened()} />
               )}
-            </TouchableOpacity>
-          </>
+
+              {data.lastEmailReceivedAt ? (
+                <AddressCard
+                  address={data.address}
+                  lastEmailReceivedAt={data.lastEmailReceivedAt}
+                  awaitingConfirmation={data.pendingConfirmation !== null && !data.pendingConfirmation.openedAt}
+                />
+              ) : (
+                <StepsSentCard email={user?.email} waiting={!data.pendingConfirmation} onResend={sendSteps} />
+              )}
+
+              <TouchableOpacity
+                onPress={confirmRegenerate}
+                disabled={isRegenerating}
+                style={styles.regenerateBtn}
+                activeOpacity={0.7}
+              >
+                {isRegenerating ? (
+                  <ActivityIndicator color="#9ca3af" size="small" />
+                ) : (
+                  <Text style={styles.regenerateText}>Cambiar dirección</Text>
+                )}
+              </TouchableOpacity>
+            </>
+          )
         ) : isLoading ? (
           <View style={styles.centered}>
             <ActivityIndicator color="#a78bfa" />
@@ -174,17 +127,64 @@ export default function EmailForwardingScreen() {
   )
 }
 
+/** Lo primero que se ve: los pasos le llegan por correo, a su email, para seguirlos en la computadora. */
+function SendStepsCard({ email, onSend }: { email: string | undefined; onSend: () => void }) {
+  return (
+    <View style={styles.sendCard}>
+      <GradientIcon name="mail-outline" size={32} />
+      <Text style={styles.sendTitle}>Te enviaremos los pasos a tu correo</Text>
+      <Text style={styles.sendText}>
+        Gmail se conecta una sola vez, desde la computadora. Te enviaremos los pasos
+        {email ? <> a <Text style={styles.email}>{email}</Text></> : ' a tu correo'} para que los sigas ahí.
+      </Text>
+      <TouchableOpacity onPress={onSend} style={styles.sendBtn} activeOpacity={0.8}>
+        <Ionicons name="mail-outline" size={18} color="#ffffff" />
+        <Text style={styles.sendBtnText}>Enviarme los pasos</Text>
+      </TouchableOpacity>
+      <Text style={styles.sendNote}>Se abre tu app de correo con el correo listo: solo toca «Enviar».</Text>
+    </View>
+  )
+}
+
+/**
+ * Ya se mandó los pasos y Gmail todavía no reenvía nada. Mientras Gmail no pida confirmar, dice que el botón aparece
+ * acá (la pantalla pregunta cada 5 s).
+ */
+function StepsSentCard({ email, waiting, onResend }: { email: string | undefined; waiting: boolean; onResend: () => void }) {
+  return (
+    <View style={styles.sentCard}>
+      <View style={styles.sentRow}>
+        <Ionicons name="checkmark-circle" size={18} color="#4ade80" />
+        <Text style={styles.sentTitle}>
+          Te enviamos los pasos{email ? <> a <Text style={styles.email}>{email}</Text></> : ' a tu correo'}
+        </Text>
+      </View>
+      <Text style={styles.sentText}>Ábrelos en la computadora y síguelos ahí.</Text>
+      {waiting && (
+        <View style={styles.waiting}>
+          <ActivityIndicator color="#a78bfa" size="small" />
+          <Text style={styles.waitingText}>
+            Cuando agregues tu dirección en Gmail, aquí aparece el botón «Confirmar el reenvío».
+          </Text>
+        </View>
+      )}
+      <TouchableOpacity onPress={onResend} style={styles.resendBtn} activeOpacity={0.7}>
+        <Text style={styles.resendText}>Volver a enviarme los pasos</Text>
+      </TouchableOpacity>
+    </View>
+  )
+}
+
+/** Ya llegó algún correo: la dirección queda a mano, p. ej. para reenviarle uno que no llegó. */
 function AddressCard({ address, lastEmailReceivedAt, awaitingConfirmation }: {
   address: string
-  lastEmailReceivedAt: string | null
+  lastEmailReceivedAt: string
   awaitingConfirmation: boolean
 }) {
   // Un pedido de Gmail sin confirmar va primero, aunque ya haya llegado algún correo (uno reenviado a mano).
   const status = awaitingConfirmation
     ? { color: '#fbbf24', text: 'Gmail pidió confirmar el reenvío' }
-    : lastEmailReceivedAt
-      ? { color: '#4ade80', text: `Conectado · último correo ${formatWhen(lastEmailReceivedAt)}` }
-      : { color: '#9ca3af', text: 'Todavía no llega ningún correo' }
+    : { color: '#4ade80', text: `Conectado · último correo ${formatWhen(lastEmailReceivedAt)}` }
 
   return (
     <LinearGradient
@@ -226,7 +226,9 @@ function ConfirmationCard({ confirmation, onOpened }: { confirmation: Forwarding
           <Ionicons name="checkmark-circle" size={18} color="#4ade80" />
           <Text style={styles.confirmedTitle}>Reenvío confirmado</Text>
         </View>
-        <Text style={styles.confirmedText}>Sigue con el paso 3: reenvía a Cerdito los correos de tu banco.</Text>
+        <Text style={styles.confirmedText}>
+          Sigue con el paso 3 en la computadora: actualiza Gmail y reenvía a Cerdito los correos de tu banco.
+        </Text>
         <TouchableOpacity onPress={() => setExpanded(true)} style={styles.notConfirmedBtn} activeOpacity={0.7}>
           <Text style={styles.notConfirmedText}>No confirmé el reenvío</Text>
           <Ionicons name="chevron-down" size={14} color="#a78bfa" />
@@ -264,20 +266,6 @@ function ConfirmationCard({ confirmation, onOpened }: { confirmation: Forwarding
   )
 }
 
-function Step({ number, title, last, children }: { number: number; title: string; last?: boolean; children: ReactNode }) {
-  return (
-    <View style={[styles.step, !last && styles.stepDivider]}>
-      <View style={styles.stepNumber}>
-        <Text style={styles.stepNumberText}>{number}</Text>
-      </View>
-      <View style={styles.flex}>
-        <Text style={styles.stepTitle}>{title}</Text>
-        {children}
-      </View>
-    </View>
-  )
-}
-
 function CopyButton({ value }: { value: string }) {
   const [copied, setCopied] = useState(false)
 
@@ -302,7 +290,6 @@ function CopyButton({ value }: { value: string }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  flex: { flex: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -314,18 +301,48 @@ const styles = StyleSheet.create({
   backBtn: { padding: 4, marginRight: 12 },
   headerTitle: { flex: 1, color: '#ffffff', fontSize: 18, fontWeight: '700' },
   scrollContent: { padding: 12 },
-  hint: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    padding: 12,
+  sendCard: {
+    alignItems: 'center',
+    padding: 20,
+    marginTop: 8,
     marginBottom: 16,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: '#a78bfa66',
     backgroundColor: '#a78bfa1a',
   },
-  hintText: { flex: 1, color: '#c4b5fd', fontSize: 13, lineHeight: 19 },
+  sendTitle: { color: '#f9fafb', fontSize: 18, fontWeight: '700', textAlign: 'center', marginTop: 12 },
+  sendText: { color: '#d1d5db', fontSize: 14, lineHeight: 21, textAlign: 'center', marginTop: 8 },
+  email: { color: '#f9fafb', fontWeight: '700' },
+  sendBtn: {
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 18,
+    paddingVertical: 13,
+    borderRadius: 12,
+    backgroundColor: '#0A84FF',
+  },
+  sendBtnText: { color: '#ffffff', fontSize: 15, fontWeight: '700' },
+  sendNote: { color: '#9ca3af', fontSize: 12, lineHeight: 17, textAlign: 'center', marginTop: 10 },
+  sentCard: {
+    padding: 14,
+    marginBottom: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.10)',
+    backgroundColor: 'rgba(167,139,250,0.04)',
+  },
+  sentRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  sentTitle: { flex: 1, color: '#e5e7eb', fontSize: 14, fontWeight: '600' },
+  // Alineados con el título, después del ícono.
+  sentText: { color: '#9ca3af', fontSize: 13, lineHeight: 19, marginTop: 6, marginLeft: 26 },
+  waiting: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, marginLeft: 26 },
+  waitingText: { flex: 1, color: '#c4b5fd', fontSize: 13, lineHeight: 19 },
+  resendBtn: { marginTop: 12, marginLeft: 26, alignSelf: 'flex-start' },
+  resendText: { color: '#a78bfa', fontSize: 13, fontWeight: '600' },
   card: {
     borderRadius: 12,
     padding: 16,
@@ -387,55 +404,6 @@ const styles = StyleSheet.create({
   confirmedText: { color: '#e5e7eb', fontSize: 13, lineHeight: 19, marginTop: 6, marginLeft: 26 },
   notConfirmedBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8, marginLeft: 26, alignSelf: 'flex-start' },
   notConfirmedText: { color: '#a78bfa', fontSize: 13, fontWeight: '600' },
-  sectionTitle: { color: '#9ca3af', fontSize: 13, fontWeight: '600', marginBottom: 8, marginLeft: 2 },
-  sendStepsBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 12,
-    marginBottom: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#a78bfa66',
-    backgroundColor: '#a78bfa1a',
-  },
-  sendStepsText: { color: '#c4b5fd', fontSize: 15, fontWeight: '700' },
-  sentNote: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12, marginHorizontal: 2 },
-  sentNoteText: { flex: 1, color: '#4ade80', fontSize: 13, lineHeight: 18 },
-  steps: {
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.10)',
-    backgroundColor: 'rgba(167,139,250,0.04)',
-    marginBottom: 12,
-  },
-  step: { flexDirection: 'row', gap: 12, padding: 12 },
-  stepDivider: { borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)' },
-  stepNumber: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#a78bfa66',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepNumberText: { color: '#a78bfa', fontSize: 12, fontWeight: '700' },
-  stepTitle: { color: '#f9fafb', fontSize: 14, fontWeight: '600', marginBottom: 2 },
-  stepText: { color: '#9ca3af', fontSize: 13, lineHeight: 19 },
-  filterBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    padding: 10,
-    marginVertical: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#212835',
-    backgroundColor: '#161D29',
-  },
-  filterText: { flex: 1, color: '#e5e7eb', fontSize: 12, lineHeight: 17 },
   regenerateBtn: {
     alignSelf: 'center',
     paddingVertical: 8,

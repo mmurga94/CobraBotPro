@@ -4,25 +4,20 @@ import { EmailForwarding } from '../api/emailForwardingApi'
 
 const SUBJECT = 'Cerdito: cómo conectar tu Gmail'
 
-/** Los pasos de la pantalla con sus capturas (MisGastosDiarios.Landing/conectar-gmail.html). */
+/** Los pasos para conectar Gmail, con sus capturas (MisGastosDiarios.Landing/conectar-gmail.html). */
 const GUIDE_URL = `${LANDING_URL}/conectar-gmail.html`
 
 /**
- * Le manda al usuario, por correo, lo que necesita para conectar Gmail: Gmail se configura en la computadora,
- * y desde ahí es más fácil copiar su dirección que desde el celular. El correo trae solo la dirección (la única
- * que es suya) y el enlace a la guía web, que tiene los pasos con imágenes y los correos de los bancos para el
- * filtro (los mismos para todos). La guía nombra el título de acá ("TU DIRECCIÓN DE CERDITO"): si cambia, se
- * cambia allá. Abre su app de correo con el mensaje ya armado; si no tiene ninguna, el menú de compartir. Dice
- * si se abrió la app de correo.
+ * Le manda al usuario, por correo, el enlace a la guía web: Gmail se configura en la computadora, y ahí están los
+ * pasos con imágenes, su dirección de Cerdito y los correos de los bancos, cada uno con su botón «Copiar». La
+ * dirección va después del # del enlace, que el navegador no le manda al servidor de la guía; con @ como %40, para
+ * que la app de correo no la tome por una dirección y corte el enlace. Abre su app de correo con el mensaje ya
+ * armado; si no tiene ninguna, el menú de compartir. Dice si se abrió la app de correo.
  */
 export async function sendSetupSteps({ address }: EmailForwarding, to: string | undefined): Promise<boolean> {
   const body = [
-    'Sigue los pasos, con imágenes, aquí:',
-    GUIDE_URL,
-    '',
-    'TU DIRECCIÓN DE CERDITO',
-    'Es lo único que copias de este correo: la pegas en Gmail en el paso 1. Lo demás está en la guía.',
-    address,
+    'Abre este enlace en la computadora y sigue los pasos para conectar tu Gmail con Cerdito:',
+    `${GUIDE_URL}#${encodeURIComponent(address)}`,
   ].join('\n')
   try {
     // En un mailto los saltos de línea van como CRLF (RFC 6068).

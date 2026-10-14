@@ -7,14 +7,16 @@
   <link rel="icon" href="assets/cerdito-logo.png" />
   <title>Conecta tu Gmail — Cerdito</title>
   <!--
-    Guía con capturas para conectar Gmail, la que abre el correo de "Enviarme estos pasos por correo" de la app
-    (MisGastosDiarios.Mobile/features/emailForwarding/utils/sendSetupSteps.ts). Sigue los pasos de la pantalla
-    "Conectar con Gmail" (app/email-forwarding.tsx): si cambian ahí, se cambian acá.
-    La dirección de cada usuario va en el correo, bajo el título «TU DIRECCIÓN DE CERDITO» que nombra esta página.
+    Los pasos para conectar Gmail, con capturas: la app no los tiene. Se abre desde el correo de "Enviarme los
+    pasos" de la app (MisGastosDiarios.Mobile/features/emailForwarding/utils/sendSetupSteps.ts), cuyo enlace trae
+    la dirección de Cerdito del usuario después del # (el navegador no la manda al servidor). Se muestra en el
+    paso 1.5 con «Copiar», solo si tiene la forma de las que crea Cerdito (ADDRESS, abajo; GmailGuideTests revisa
+    que coincida con EmailForwardingAddress).
     Los correos de los bancos (lo que va en «De» del filtro) son los mismos para todos y están acá, en
     #correos-bancos: son los remitentes de las plantillas del backend (SenderDomains), y GmailGuideTests revisa
     que estén todos.
-    Las capturas son las de la app (assets/images/email-forwarding), sin datos de nadie.
+    El paso 2 nombra los botones de la app («Continuar vinculando» en Sincronizar correo y «Confirmar el
+    reenvío»): si cambian allá, se cambian acá. Las capturas no tienen datos de nadie.
   -->
   <style>
     :root {
@@ -118,6 +120,30 @@
     }
 
     .copy-btn:hover { background: #15803d; }
+
+    .copy-box[hidden] { display: none; }
+
+    /* La página se abrió sin la dirección en el enlace */
+    .missing {
+      margin-top: 0.6rem;
+      padding: 0.6rem 0.85rem;
+      border-left: 3px solid var(--amber);
+      border-radius: 0 8px 8px 0;
+      background: rgba(251, 191, 36, 0.08);
+      font-size: 0.92rem;
+    }
+
+    .missing[hidden] { display: none; }
+
+    /* Gmail puede pedir confirmar que eres tú desde el celular */
+    .phone-note {
+      margin-top: 0.75rem;
+      padding: 0.6rem 0.85rem;
+      border-radius: 8px;
+      background: rgba(251, 191, 36, 0.10);
+      color: #fde68a;
+      font-size: 0.92rem;
+    }
 
     /* Los 4 pasos de un vistazo */
     .overview {
@@ -246,8 +272,6 @@
       border: 1px solid var(--border);
     }
 
-    .hint { color: var(--text-soft); font-size: 0.92rem; }
-
     /* Lo que se pega, sacado del correo */
     .paste {
       margin-top: 0.6rem;
@@ -269,8 +293,6 @@
     .done { border-color: rgba(22, 163, 74, 0.45); background: rgba(22, 163, 74, 0.08); }
 
     .done .num { background: var(--green); color: #fff; }
-
-    .done p + p { margin-top: 0.6rem; }
 
     footer {
       margin-top: 2.5rem;
@@ -295,7 +317,7 @@
     <h1>Conecta tu Gmail en 4 pasos</h1>
     <p class="lead">
       Así Gmail le reenvía a Cerdito los avisos de consumo de tu banco, y tus gastos se anotan solos.
-      Hazlo en la computadora; solo el paso 2 es en el celular. Toma unos 3 minutos.
+      Hazlo en la computadora, con el celular a la mano: el paso 2 es en el celular. Toma unos 3 minutos.
     </p>
 
     <ol class="overview">
@@ -331,17 +353,25 @@
           <img class="shot" src="assets/gmail/gmail-add-forwarding-address.png" width="510" height="100" alt="El botón Agregar una dirección de reenvío" loading="lazy" />
         </li>
         <li data-step="1">
-          <p><strong>Pega tu dirección de Cerdito</strong> y haz clic en <strong>«Siguiente»</strong>.</p>
-          <p class="paste">
-            📋 Tu dirección de Cerdito es una dirección de correo que Cerdito creó solo para ti. Cópiala del correo
-            «Cerdito: cómo conectar tu Gmail» que te enviaste desde la app: está debajo de «TU DIRECCIÓN DE CERDITO».
-            ¿No tienes ese correo? También está en la app, en <strong>Sincronizar correo → Gmail</strong>, con su
-            botón «Copiar».
+          <p><strong>Copia esta dirección y pégala:</strong></p>
+          <div class="copy-box" id="caja-direccion" hidden>
+            <code id="direccion"></code>
+            <button type="button" class="copy-btn">Copiar</button>
+          </div>
+          <p class="missing" id="sin-direccion">
+            Aquí no aparece tu dirección. Abre esta página desde el enlace del correo «Cerdito: cómo conectar tu
+            Gmail». ¿No lo tienes? En Cerdito, entra a <strong>Sincronizar correo</strong> → <strong>Gmail</strong>
+            y pide los pasos de nuevo.
           </p>
+          <p>Después haz clic en <strong>«Siguiente»</strong>.</p>
           <img class="shot" src="assets/gmail/gmail-add-forwarding-dialog.png" width="572" height="256" alt="La ventana para pegar la dirección de reenvío" loading="lazy" />
         </li>
         <li data-step="1">
           <p>Acepta los avisos que muestra Gmail («Continuar» y «Aceptar»).</p>
+          <p class="phone-note">
+            📱 A veces Gmail pide confirmar que eres tú: en la computadora te muestra un número. Abre Gmail en tu
+            celular, confirma que eres tú y toca ese mismo número.
+          </p>
         </li>
       </ol>
     </section>
@@ -357,7 +387,10 @@
       <ol class="substeps">
         <li data-step="2">
           <p>En unos segundos te llega esta notificación de Cerdito: <strong>tócala</strong>.</p>
-          <p class="hint">¿No te llegó? Abre Cerdito y entra a <strong>Sincronizar correo</strong>: ahí está el botón del paso 2.2.</p>
+          <p>
+            ¿No te llegó? Abre Cerdito, entra a <strong>Sincronizar correo</strong> (en el menú) y presiona
+            <strong>«Continuar vinculando»</strong>. Ahí recién presiona el botón del siguiente paso.
+          </p>
           <img class="shot" src="assets/gmail/cerdito-confirm-notification.jpg" width="450" height="200" alt="La notificación de Cerdito que pide confirmar el reenvío" loading="lazy" />
         </li>
         <li data-step="2">
@@ -374,7 +407,7 @@
         </li>
       </ol>
       <p class="warning">
-        Vuelve a la computadora y <strong>recarga Gmail</strong> (tecla F5). No actives nada más en esa pantalla
+        Vuelve a la computadora y <strong>actualiza Gmail</strong> (tecla F5). No actives nada más en esa pantalla
         de Gmail: en el paso 3 eliges que a Cerdito le lleguen solo los correos de tu banco.
       </p>
     </section>
@@ -397,14 +430,17 @@
           <img class="shot" src="assets/gmail/gmail-search-options.png" width="440" height="112" alt="El ícono de opciones de búsqueda de Gmail" loading="lazy" />
         </li>
         <li data-step="3">
-          <p>En el primer campo, <strong>«De»</strong>, <strong>pega los correos de los bancos</strong>. Cópialos de aquí:</p>
+          <p>
+            En el primer campo, <strong>«De»</strong>, <strong>pega los correos de los bancos</strong>. Cópialos tal
+            cual aparecen, sin cambiar nada:
+          </p>
           <div class="copy-box">
             <code id="correos-bancos">notificacionesbcp.com.pe OR viabcp.com OR bcp.com.pe OR netinterbank.com.pe OR interbank.com.pe OR interbank.pe OR bbva.com.pe OR bbva.pe OR yape.pe OR yape.com.pe OR dinersenlinea.pe OR pe.notificaciones.bancofalabella.com OR bancofalabella.com OR servicioalcliente.sip.pe OR sip.pe</code>
-            <button type="button" class="copy-btn" id="copiar-correos">Copiar</button>
+            <button type="button" class="copy-btn">Copiar</button>
           </div>
           <p class="paste">
-            📋 Con el botón «Copiar» se copian todos juntos, tal como están (con los «OR»: así Gmail entiende que
-            sirve cualquiera de ellos). Pégalos así, sin cambiar nada, y no escribas nada en los demás campos.
+            📋 Con el botón «Copiar» se copian todos juntos, con los «OR»: así Gmail entiende que sirve cualquiera
+            de ellos. No escribas nada en los demás campos.
           </p>
           <img class="shot" src="assets/gmail/gmail-filter-from.png" width="720" height="94" alt="El campo De de la búsqueda de Gmail" loading="lazy" />
         </li>
@@ -419,6 +455,10 @@
         <li data-step="3">
           <p>Haz clic otra vez en <strong>«Crear filtro»</strong>.</p>
           <img class="shot" src="assets/gmail/gmail-filter-save.png" width="723" height="100" alt="El botón Crear filtro para guardar" loading="lazy" />
+          <p class="phone-note">
+            📱 A veces Gmail pide confirmar que eres tú: en la computadora te muestra un número. Abre Gmail en tu
+            celular, confirma que eres tú y toca ese mismo número.
+          </p>
         </li>
       </ol>
     </section>
@@ -428,14 +468,10 @@
         <span class="num">4</span>
         <div>
           <span class="badge">🎉 Listo</span>
-          <h2>Tus consumos se anotan solos</h2>
+          <h2>Tu cuenta está conectada</h2>
         </div>
       </div>
-      <p>Cada consumo nuevo de tu tarjeta te llega como notificación de Cerdito para que lo revises.</p>
-      <p class="hint">
-        Para probar ahora: abre en Gmail un correo de un consumo de tu banco, haz clic en «Reenviar» y envíalo a tu
-        dirección de Cerdito.
-      </p>
+      <p>Cuando te llegue el próximo correo de un consumo de tu banco, Cerdito te enviará una notificación para que lo revises.</p>
     </section>
 
     <footer>
@@ -443,18 +479,42 @@
     </footer>
   </main>
   <script>
-    // Sin permiso para el portapapeles, deja los correos seleccionados para copiarlos con el teclado.
-    const copyButton = document.getElementById('copiar-correos')
-    copyButton.addEventListener('click', async () => {
-      const senders = document.getElementById('correos-bancos')
-      try {
-        await navigator.clipboard.writeText(senders.textContent)
-        copyButton.textContent = '¡Copiado!'
-      } catch {
-        getSelection().selectAllChildren(senders)
-        copyButton.textContent = 'Presiona Ctrl+C (⌘C en Mac)'
-      }
-      setTimeout(() => { copyButton.textContent = 'Copiar' }, 3000)
+    // La dirección de Cerdito llega después del # del enlace del correo (sendSetupSteps.ts de la app). Solo se
+    // muestra si tiene la forma de las que crea Cerdito (EmailForwardingAddress: 12 letras y números, sin l, o, 0
+    // ni 1), para que un enlace armado no muestre cualquier texto como si fuera la dirección del usuario.
+    const ADDRESS = /^[a-km-np-z2-9]{12}@[a-z0-9-]+(\.[a-z0-9-]+)+$/
+    let address = ''
+    try {
+      address = decodeURIComponent(location.hash.slice(1)).trim().toLowerCase()
+    } catch {
+      // Un % suelto en el enlace: queda sin dirección.
+    }
+    if (ADDRESS.test(address)) {
+      document.getElementById('direccion').textContent = address
+      document.getElementById('caja-direccion').hidden = false
+      document.getElementById('sin-direccion').hidden = true
+    }
+
+    // Los atajos a cada paso no cambian el # del enlace: ahí está la dirección, y se perdería al recargar.
+    document.querySelectorAll('.overview a').forEach(link => link.addEventListener('click', event => {
+      event.preventDefault()
+      document.querySelector(link.getAttribute('href')).scrollIntoView({ behavior: 'smooth' })
+    }))
+
+    // Sin permiso para el portapapeles, deja el texto seleccionado para copiarlo con el teclado.
+    document.querySelectorAll('.copy-box').forEach(box => {
+      const button = box.querySelector('.copy-btn')
+      const text = box.querySelector('code')
+      button.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(text.textContent)
+          button.textContent = '¡Copiado!'
+        } catch {
+          getSelection().selectAllChildren(text)
+          button.textContent = 'Presiona Ctrl+C (⌘C en Mac)'
+        }
+        setTimeout(() => { button.textContent = 'Copiar' }, 3000)
+      })
     })
   </script>
 </body>
