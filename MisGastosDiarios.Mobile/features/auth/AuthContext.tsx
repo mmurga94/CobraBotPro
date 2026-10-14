@@ -1,10 +1,13 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { router } from 'expo-router'
+import { LANDING_URL } from '@/constants/legalLinks'
 import { supabase } from '@/lib/supabase'
 import { clearPersistedCaches } from '@/lib/persistedCache'
 import { AuthContextType, AuthState, LoginCredentials } from './types'
 
-const PASSWORD_RESET_URL = 'https://gentle-dune-059a33910.7.azurestaticapps.net/reset-password.html'
+// Tiene que estar en las Redirect URLs de Supabase (Authentication → URL Configuration): si no, Supabase manda al
+// Site URL.
+const PASSWORD_RESET_URL = `${LANDING_URL}/reset-password.html`
 
 const AuthContext = createContext<AuthContextType | null>(null)
 
