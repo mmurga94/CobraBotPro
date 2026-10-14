@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { LinearGradient } from 'expo-linear-gradient'
 import { FontAwesome, Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
@@ -13,11 +14,14 @@ import { useEmailForwarding } from '@/features/emailForwarding/hooks/useEmailFor
 import { formatWhen } from '@/features/emailForwarding/utils/formatWhen'
 import { sendSetupSteps } from '@/features/emailForwarding/utils/sendSetupSteps'
 
+const STEPS_SENT_KEY = 'emailForwarding.stepsSentFor'
+
 /**
  * Conectar con Gmail: el usuario reenvía (con un filtro de Gmail) los correos de consumo a su dirección de
  * Cerdito y los consumos entran solos a la revisión, sin darnos acceso a su correo. Se llega desde "Sincronizar
  * correo" o desde la push en que Gmail pide confirmar el reenvío. Los pasos no están acá: se hacen en la
- * computadora, con la guía web que el usuario se manda por correo. Acá solo se confirma el reenvío y se ve cómo va.
+ * computadora, con la guía web que el usuario se manda por correo. Acá se ve la dirección (también va en ese correo),
+ * se confirma el reenvío y se ve cómo va.
  */
 export default function EmailForwardingScreen() {
   const router = useRouter()
@@ -25,8 +29,13 @@ export default function EmailForwardingScreen() {
   const { user } = useAuth()
   const { data, isLoading, isRegenerating, error, refetch, regenerate, confirmationOpened } = useEmailForwarding()
   const [refreshing, setRefreshing] = useState(false)
-  // Se abrió el correo con los pasos (a su email): el resto lo hace en la computadora.
-  const [stepsSent, setStepsSent] = useState(false)
+  // Para qué dirección se mandó los pasos, en este teléfono (undefined mientras se lee): al volver, p. ej. a leer la
+  // dirección para escribirla en Gmail, no se vuelve a "Te enviaremos los pasos". Con una dirección nueva, sí.
+  const [stepsSentFor, setStepsSentFor] = useState<string | null>()
+
+  useEffect(() => {
+    AsyncStorage.getItem(STEPS_SENT_KEY).then(setStepsSentFor, () => setStepsSentFor(null))
+  }, [])
 
   async function onRefresh() {
     setRefreshing(true)
@@ -43,8 +52,8 @@ export default function EmailForwardingScreen() {
         {
           text: 'Cambiar',
           style: 'destructive',
-          // El enlace del correo que ya se mandó trae la dirección vieja: vuelve a "Te enviaremos los pasos".
-          onPress: () => regenerate().then(() => setStepsSent(false)).catch(() =>
+          // El correo que ya se mandó trae la dirección vieja: con la nueva vuelve a "Te enviaremos los pasos".
+          onPress: () => regenerate().catch(() =>
             Alert.alert('Error', 'No se pudo cambiar la dirección. Inténtalo de nuevo.')),
         },
       ],
@@ -52,12 +61,18 @@ export default function EmailForwardingScreen() {
   }
 
   function sendSteps() {
-    if (data) void sendSetupSteps(data, user?.email).then(setStepsSent)
+    if (!data) return
+    const { address } = data
+    void sendSetupSteps(data, user?.email).then(opened => {
+      if (!opened) return
+      setStepsSentFor(address)
+      AsyncStorage.setItem(STEPS_SENT_KEY, address).catch(() => {})
+    })
   }
 
-  // Sin empezar, lo único que se ve es que los pasos le llegan por correo. Después, el botón de confirmar el
-  // reenvío cuando Gmail lo pide (también si llega desde la push, sin haberse mandado los pasos en esta visita).
-  const started = stepsSent || !!data?.pendingConfirmation || !!data?.lastEmailReceivedAt
+  // Sin empezar, lo único que se ve es que los pasos le llegan por correo. Después, la dirección y el botón de
+  // confirmar el reenvío cuando Gmail lo pide (también si llega desde la push, desde otro teléfono).
+  const started = stepsSentFor === data?.address || !!data?.pendingConfirmation || !!data?.lastEmailReceivedAt
 
   return (
     <LinearGradient
@@ -77,7 +92,7 @@ export default function EmailForwardingScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 24 }]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#a78bfa" />}
       >
-        {data ? (
+        {data && stepsSentFor !== undefined ? (
           !started ? (
             <SendStepsCard email={user?.email} onSend={sendSteps} />
           ) : (
@@ -86,13 +101,13 @@ export default function EmailForwardingScreen() {
                 <ConfirmationCard confirmation={data.pendingConfirmation} onOpened={() => void confirmationOpened()} />
               )}
 
-              {data.lastEmailReceivedAt ? (
-                <AddressCard
-                  address={data.address}
-                  lastEmailReceivedAt={data.lastEmailReceivedAt}
-                  awaitingConfirmation={data.pendingConfirmation !== null && !data.pendingConfirmation.openedAt}
-                />
-              ) : (
+              <AddressCard
+                address={data.address}
+                lastEmailReceivedAt={data.lastEmailReceivedAt}
+                awaitingConfirmation={data.pendingConfirmation !== null && !data.pendingConfirmation.openedAt}
+              />
+
+              {!data.lastEmailReceivedAt && (
                 <StepsSentCard email={user?.email} waiting={!data.pendingConfirmation} onResend={sendSteps} />
               )}
 
@@ -110,7 +125,7 @@ export default function EmailForwardingScreen() {
               </TouchableOpacity>
             </>
           )
-        ) : isLoading ? (
+        ) : isLoading || data ? (
           <View style={styles.centered}>
             <ActivityIndicator color="#a78bfa" />
           </View>
@@ -175,16 +190,20 @@ function StepsSentCard({ email, waiting, onResend }: { email: string | undefined
   )
 }
 
-/** Ya llegó algún correo: la dirección queda a mano, p. ej. para reenviarle uno que no llegó. */
+/** La dirección, en grande: el usuario la escribe en Gmail, en la computadora. */
 function AddressCard({ address, lastEmailReceivedAt, awaitingConfirmation }: {
   address: string
-  lastEmailReceivedAt: string
+  lastEmailReceivedAt: string | null
   awaitingConfirmation: boolean
 }) {
-  // Un pedido de Gmail sin confirmar va primero, aunque ya haya llegado algún correo (uno reenviado a mano).
+  // Un pedido de Gmail sin confirmar va primero, aunque ya haya llegado algún correo (uno reenviado a mano). Sin
+  // correos todavía no lleva estado: lo que falta lo dicen las tarjetas de abajo.
   const status = awaitingConfirmation
     ? { color: '#fbbf24', text: 'Gmail pidió confirmar el reenvío' }
-    : { color: '#4ade80', text: `Conectado · último correo ${formatWhen(lastEmailReceivedAt)}` }
+    : lastEmailReceivedAt
+      ? { color: '#4ade80', text: `Conectado · último correo ${formatWhen(lastEmailReceivedAt)}` }
+      : null
+  const at = address.indexOf('@')
 
   return (
     <LinearGradient
@@ -195,11 +214,20 @@ function AddressCard({ address, lastEmailReceivedAt, awaitingConfirmation }: {
       style={styles.card}
     >
       <Text style={styles.label}>Tu dirección de Cerdito</Text>
-      <Text style={styles.address} selectable>{address}</Text>
+      {/* Lo que es solo suyo, más grande: es lo que se escribe mal. */}
+      <Text style={styles.address} selectable>
+        <Text style={styles.addressToken}>{address.slice(0, at)}</Text>
+        {address.slice(at)}
+      </Text>
+      {!lastEmailReceivedAt && <Text style={styles.addressHint}>Escríbela en Gmail tal cual aparece.</Text>}
       <View style={styles.cardFooter}>
         <View style={styles.status}>
-          <View style={[styles.statusDot, { backgroundColor: status.color }]} />
-          <Text style={[styles.statusText, { color: status.color }]}>{status.text}</Text>
+          {status && (
+            <>
+              <View style={[styles.statusDot, { backgroundColor: status.color }]} />
+              <Text style={[styles.statusText, { color: status.color }]}>{status.text}</Text>
+            </>
+          )}
         </View>
         <CopyButton value={address} />
       </View>
@@ -352,7 +380,9 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   label: { color: '#9ca3af', fontSize: 12, marginBottom: 6 },
-  address: { color: '#f9fafb', fontSize: 19, fontWeight: '700' },
+  address: { color: '#e5e7eb', fontSize: 18, fontWeight: '600' },
+  addressToken: { color: '#ffffff', fontSize: 30, fontWeight: '800', letterSpacing: 1 },
+  addressHint: { color: '#9ca3af', fontSize: 12, marginTop: 6 },
   cardFooter: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14 },
   status: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   statusDot: { width: 8, height: 8, borderRadius: 4 },

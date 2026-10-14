@@ -5,16 +5,17 @@ namespace CobraBotPro.Domain.Entities;
 
 /// <summary>
 /// Dirección propia del usuario (<c>token@dominio</c>) a la que reenvía los correos de su banco, p. ej.
-/// con un filtro de Gmail. Cuando llega un correo, el token es lo único que dice de quién es: tiene que
-/// ser imposible de adivinar, porque quien lo conozca puede meter consumos en su cola de revisión.
+/// con un filtro de Gmail. Cuando llega un correo, el token es lo único que dice de quién es: no se tiene que
+/// poder adivinar, porque quien lo conozca puede meter consumos en su cola de revisión.
 /// </summary>
 public class EmailForwardingAddress : IHasUserId
 {
-    // Sin l, o, 0 ni 1: se lee sin confundir letras y números. La guía web para conectar Gmail
-    // (MisGastosDiarios.Landing/conectar-gmail.html) solo muestra direcciones con este alfabeto y largo: si cambian,
-    // se cambian allá (lo revisa GmailGuideTests).
-    private const string TokenAlphabet = "abcdefghijkmnpqrstuvwxyz23456789";
-    private const int TokenLength = 12;
+    // Letra y número, letra y número, guion, letra y número, letra y número (p. ej. k7m2-x9p4): el usuario la lee
+    // en la app o en el correo y la escribe en Gmail. Sin l, o, 0 ni 1, que se confunden. Son unos 1.360 millones
+    // (24 × 8 por par): no se adivina, y un error al escribirla casi nunca cae en la de otro usuario. Si justo sale
+    // una que ya existe, el índice único lo rechaza y el usuario lo vuelve a intentar.
+    private const string TokenLetters = "abcdefghijkmnpqrstuvwxyz";
+    private const string TokenDigits = "23456789";
 
     private EmailForwardingAddress() { }
 
@@ -93,5 +94,18 @@ public class EmailForwardingAddress : IHasUserId
     public bool ConfirmationOpened
         => ConfirmationOpenedAt is { } openedAt && ConfirmationReceivedAt is { } requestedAt && openedAt >= requestedAt;
 
-    private static string NewToken() => RandomNumberGenerator.GetString(TokenAlphabet, TokenLength);
+    /// <summary>
+    /// El token de la parte local de un destinatario, como se guarda: Gmail conserva las mayúsculas con que el
+    /// usuario la escribió, y si se le olvidó el guion (k7m2x9p4) igual es su dirección.
+    /// </summary>
+    public static string TokenOf(string recipient)
+    {
+        var token = recipient.Split('@')[0].Trim().ToLowerInvariant();
+        return token.Length == 8 && !token.Contains('-') ? $"{token[..4]}-{token[4..]}" : token;
+    }
+
+    private static string NewToken() => $"{NewPair()}{NewPair()}-{NewPair()}{NewPair()}";
+
+    private static string NewPair()
+        => RandomNumberGenerator.GetString(TokenLetters, 1) + RandomNumberGenerator.GetString(TokenDigits, 1);
 }
