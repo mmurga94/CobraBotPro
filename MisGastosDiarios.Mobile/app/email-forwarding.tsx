@@ -148,9 +148,15 @@ function SendStepsCard({ email, onSend }: { email: string | undefined; onSend: (
     <View style={styles.sendCard}>
       <GradientIcon name="mail-outline" size={32} />
       <Text style={styles.sendTitle}>Te enviaremos los pasos a tu correo</Text>
+      {/* Lo que más se pasa por alto: desde el celular no se puede. */}
+      <View style={styles.computerBadge}>
+        <Ionicons name="desktop-outline" size={20} color="#fde68a" />
+        <Text style={styles.computerText}>Se hace desde una computadora</Text>
+      </View>
       <Text style={styles.sendText}>
-        Gmail se conecta una sola vez, desde la computadora. Te enviaremos los pasos
-        {email ? <> a <Text style={styles.email}>{email}</Text></> : ' a tu correo'} para que los sigas ahí.
+        Te enviaremos los pasos
+        {email ? <> a <Text style={styles.email}>{email}</Text></> : ' a tu correo'}: ábrelos en la computadora y
+        síguelos ahí. Gmail se conecta una sola vez.
       </Text>
       <TouchableOpacity onPress={onSend} style={styles.sendBtn} activeOpacity={0.8}>
         <Ionicons name="mail-outline" size={18} color="#ffffff" />
@@ -340,7 +346,20 @@ const styles = StyleSheet.create({
     backgroundColor: '#a78bfa1a',
   },
   sendTitle: { color: '#f9fafb', fontSize: 18, fontWeight: '700', textAlign: 'center', marginTop: 12 },
-  sendText: { color: '#d1d5db', fontSize: 14, lineHeight: 21, textAlign: 'center', marginTop: 8 },
+  computerBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#fbbf2466',
+    backgroundColor: '#fbbf241a',
+  },
+  computerText: { color: '#fde68a', fontSize: 16, fontWeight: '800' },
+  sendText: { color: '#d1d5db', fontSize: 14, lineHeight: 21, textAlign: 'center', marginTop: 12 },
   email: { color: '#f9fafb', fontWeight: '700' },
   sendBtn: {
     alignSelf: 'stretch',
