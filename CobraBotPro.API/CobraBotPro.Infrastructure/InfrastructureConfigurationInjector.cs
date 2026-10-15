@@ -12,6 +12,7 @@ using CobraBotPro.Infrastructure.AgentManagement.Tools;
 using CobraBotPro.Infrastructure.AudioManagement;
 using CobraBotPro.Infrastructure.DebtorManagement;
 using CobraBotPro.Infrastructure.EmailForwardingManagement;
+using CobraBotPro.Infrastructure.EmailSendingManagement;
 using CobraBotPro.Infrastructure.ExperimentManagement;
 using CobraBotPro.Infrastructure.IncomeManagement;
 using CobraBotPro.Infrastructure.PaymentManagement;
@@ -116,6 +117,7 @@ public static class InfrastructureConfigurationInjector
         services.AddHttpClient<IMicrosoftOAuthService, MicrosoftOAuthService>();
         services.AddHttpClient<IOutlookMailService, OutlookMailService>();
         services.AddHttpClient<IPushNotificationService, ExpoPushNotificationService>();
+        services.AddHttpClient<IEmailSender, ResendEmailSender>();
 
         services.ConfigureKernelPlugins(configuration);
         services.ConfigureAudioClient(configuration);
