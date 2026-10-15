@@ -79,6 +79,9 @@ dotnet add package <PackageName> --project <ProjectName>
 - MediatR configured for CQRS pattern
 - OpenAPI/Swagger available in Development environment
 - Dependency injection configured in InfrastructureConfigurationInjector
+- Correos salientes (los pasos para conectar Gmail) con Resend: `IEmailSender` → `ResendEmailSender`, con
+  `Resend:ApiKey` y `Resend:From` (de un dominio verificado en Resend). Sin configurar, el envío lanza y la app
+  arma el correo con `mailto:`
 
 ### Request/Response Pattern
 - Requests implement IRequest<TResponse> from MediatR

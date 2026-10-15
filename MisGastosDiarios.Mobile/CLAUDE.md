@@ -88,7 +88,7 @@ features/
     api/settingsApi.ts
     hooks/useUserSettings.ts
   emailForwarding/          # Dirección de reenvío: api, useEmailForwarding (consulta seguido con la pantalla abierta)
-                            #   y sendSetupSteps (la dirección y el enlace a la guía web, por correo);
+                            #   y sendSetupSteps (la dirección y el enlace a la guía web, por correo, con Resend);
                             #   ForwardingCard: la tarjeta de "Sincronizar correo"
   outlook/                  # Conexión OAuth con Outlook: api, useOutlookConnection (permiso con openAuthSessionAsync)
                             #   y OutlookCard (conectar, conectado, perdió el acceso)
@@ -332,9 +332,11 @@ correo a la API, que crea el pendiente y manda la push de siempre.
   login, con el botón "Enviarme los pasos" y, destacado, que se hace desde una computadora. Después se ve la dirección en grande con «Copiar», a qué correo se
   mandaron los pasos, que el botón "Confirmar el reenvío" aparece ahí cuando agregue la dirección en Gmail, y
   "Volver a enviarme los pasos". Con algún correo ya recibido, la dirección lleva su estado ("Conectado · …").
-- El botón abre la app de correo con un correo para el propio usuario («Cerdito: cómo conectar tu Gmail»): la
-  dirección va sola, enmarcada, en el cuerpo, con el enlace a la guía. Es un `mailto:`, sin servidor de
-  correo, así que es texto plano; sin app de correo abre el menú de compartir. La guía es la misma para todos y
+- El botón le pide al backend que le mande el correo («Cerdito: cómo conectar tu Gmail») a su email de login
+  (`POST /email-forwarding/setup-steps`, el email sale del token; con Resend, `SetupStepsEmail` en el backend,
+  hasta 5 por hora): la dirección va sola y en grande, con un botón a la guía. Si el backend no puede (sin red,
+  cuenta sin email, Resend sin configurar), arma el mismo correo en texto plano en su app de correo (`mailto:`),
+  y sin app de correo abre el menú de compartir. Al reenviarlo, avisa que salió. La guía es la misma para todos y
   no muestra la dirección de nadie: el paso 1.5 dice que está en ese correo y en la app. Así un enlace armado no
   puede mostrar la dirección de otra cuenta como si fuera la del usuario (si la pegara, la confirmación de Gmail
   le llegaría a esa otra cuenta, que la confirmaría, y los correos de su banco se irían ahí). El "Lo pidió…" de

@@ -20,7 +20,7 @@ const STEPS_SENT_KEY = 'emailForwarding.stepsSentFor'
  * Conectar con Gmail: el usuario reenvía (con un filtro de Gmail) los correos de consumo a su dirección de
  * Cerdito y los consumos entran solos a la revisión, sin darnos acceso a su correo. Se llega desde "Sincronizar
  * correo" o desde la push en que Gmail pide confirmar el reenvío. Los pasos no están acá: se hacen en la
- * computadora, con la guía web que el usuario se manda por correo. Acá se ve la dirección (también va en ese correo),
+ * computadora, con la guía web que Cerdito le manda por correo. Acá se ve la dirección (también va en ese correo),
  * se confirma el reenvío y se ve cómo va.
  */
 export default function EmailForwardingScreen() {
@@ -32,6 +32,7 @@ export default function EmailForwardingScreen() {
   // Para qué dirección se mandó los pasos, en este teléfono (undefined mientras se lee): al volver, p. ej. a leer la
   // dirección para escribirla en Gmail, no se vuelve a "Te enviaremos los pasos". Con una dirección nueva, sí.
   const [stepsSentFor, setStepsSentFor] = useState<string | null>()
+  const [sendingSteps, setSendingSteps] = useState(false)
 
   useEffect(() => {
     AsyncStorage.getItem(STEPS_SENT_KEY).then(setStepsSentFor, () => setStepsSentFor(null))
@@ -60,19 +61,24 @@ export default function EmailForwardingScreen() {
     )
   }
 
-  function sendSteps() {
-    if (!data) return
-    const { address } = data
-    void sendSetupSteps(data, user?.email).then(opened => {
-      if (!opened) return
-      setStepsSentFor(address)
-      AsyncStorage.setItem(STEPS_SENT_KEY, address).catch(() => {})
-    })
-  }
-
   // Sin empezar, lo único que se ve es que los pasos le llegan por correo. Después, la dirección y el botón de
   // confirmar el reenvío cuando Gmail lo pide (también si llega desde la push, desde otro teléfono).
   const started = stepsSentFor === data?.address || !!data?.pendingConfirmation || !!data?.lastEmailReceivedAt
+
+  async function sendSteps() {
+    if (!data || sendingSteps) return
+    const { address } = data
+    setSendingSteps(true)
+    const delivery = await sendSetupSteps(data, user?.email)
+    setSendingSteps(false)
+    if (delivery === 'shared') return
+    // Al reenviarlos la pantalla no cambia: se avisa que salieron.
+    if (started && delivery === 'sent') {
+      Alert.alert('Listo', `Te enviamos los pasos de nuevo${user?.email ? ` a ${user.email}` : ''}.`)
+    }
+    setStepsSentFor(address)
+    AsyncStorage.setItem(STEPS_SENT_KEY, address).catch(() => {})
+  }
 
   return (
     <LinearGradient
@@ -94,7 +100,7 @@ export default function EmailForwardingScreen() {
       >
         {data && stepsSentFor !== undefined ? (
           !started ? (
-            <SendStepsCard email={user?.email} onSend={sendSteps} />
+            <SendStepsCard email={user?.email} sending={sendingSteps} onSend={() => void sendSteps()} />
           ) : (
             <>
               {data.pendingConfirmation && (
@@ -108,7 +114,12 @@ export default function EmailForwardingScreen() {
               />
 
               {!data.lastEmailReceivedAt && (
-                <StepsSentCard email={user?.email} waiting={!data.pendingConfirmation} onResend={sendSteps} />
+                <StepsSentCard
+                  email={user?.email}
+                  waiting={!data.pendingConfirmation}
+                  sending={sendingSteps}
+                  onResend={() => void sendSteps()}
+                />
               )}
 
               <TouchableOpacity
@@ -143,7 +154,7 @@ export default function EmailForwardingScreen() {
 }
 
 /** Lo primero que se ve: los pasos le llegan por correo, a su email, para seguirlos en la computadora. */
-function SendStepsCard({ email, onSend }: { email: string | undefined; onSend: () => void }) {
+function SendStepsCard({ email, sending, onSend }: { email: string | undefined; sending: boolean; onSend: () => void }) {
   return (
     <View style={styles.sendCard}>
       <GradientIcon name="mail-outline" size={32} />
@@ -158,11 +169,17 @@ function SendStepsCard({ email, onSend }: { email: string | undefined; onSend: (
         {email ? <> a <Text style={styles.email}>{email}</Text></> : ' a tu correo'}: ábrelos en la computadora y
         síguelos ahí. Gmail se conecta una sola vez.
       </Text>
-      <TouchableOpacity onPress={onSend} style={styles.sendBtn} activeOpacity={0.8}>
-        <Ionicons name="mail-outline" size={18} color="#ffffff" />
-        <Text style={styles.sendBtnText}>Enviarme los pasos</Text>
+      <TouchableOpacity onPress={onSend} disabled={sending} style={styles.sendBtn} activeOpacity={0.8}>
+        {sending ? (
+          <ActivityIndicator color="#ffffff" size="small" />
+        ) : (
+          <>
+            <Ionicons name="mail-outline" size={18} color="#ffffff" />
+            <Text style={styles.sendBtnText}>Enviarme los pasos</Text>
+          </>
+        )}
       </TouchableOpacity>
-      <Text style={styles.sendNote}>Se abre tu app de correo con el correo listo: solo toca «Enviar».</Text>
+      <Text style={styles.sendNote}>Llega en unos segundos. Si no lo ves, revisa Spam o Promociones.</Text>
     </View>
   )
 }
@@ -171,7 +188,12 @@ function SendStepsCard({ email, onSend }: { email: string | undefined; onSend: (
  * Ya se mandó los pasos y Gmail todavía no reenvía nada. Mientras Gmail no pida confirmar, dice que el botón aparece
  * acá (la pantalla pregunta cada 5 s).
  */
-function StepsSentCard({ email, waiting, onResend }: { email: string | undefined; waiting: boolean; onResend: () => void }) {
+function StepsSentCard({ email, waiting, sending, onResend }: {
+  email: string | undefined
+  waiting: boolean
+  sending: boolean
+  onResend: () => void
+}) {
   return (
     <View style={styles.sentCard}>
       <View style={styles.sentRow}>
@@ -180,7 +202,9 @@ function StepsSentCard({ email, waiting, onResend }: { email: string | undefined
           Te enviamos los pasos{email ? <> a <Text style={styles.email}>{email}</Text></> : ' a tu correo'}
         </Text>
       </View>
-      <Text style={styles.sentText}>Ábrelos en la computadora y síguelos ahí.</Text>
+      <Text style={styles.sentText}>
+        Ábrelos en la computadora y síguelos ahí. Si no los ves, revisa Spam o Promociones.
+      </Text>
       {waiting && (
         <View style={styles.waiting}>
           <ActivityIndicator color="#a78bfa" size="small" />
@@ -189,8 +213,12 @@ function StepsSentCard({ email, waiting, onResend }: { email: string | undefined
           </Text>
         </View>
       )}
-      <TouchableOpacity onPress={onResend} style={styles.resendBtn} activeOpacity={0.7}>
-        <Text style={styles.resendText}>Volver a enviarme los pasos</Text>
+      <TouchableOpacity onPress={onResend} disabled={sending} style={styles.resendBtn} activeOpacity={0.7}>
+        {sending ? (
+          <ActivityIndicator color="#a78bfa" size="small" />
+        ) : (
+          <Text style={styles.resendText}>Volver a enviarme los pasos</Text>
+        )}
       </TouchableOpacity>
     </View>
   )

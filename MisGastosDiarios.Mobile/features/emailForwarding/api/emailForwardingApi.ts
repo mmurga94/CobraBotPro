@@ -33,4 +33,7 @@ export const emailForwardingApi = {
   /** El usuario abrió el enlace de confirmación: el aviso se pliega sin esperar al primer correo. */
   confirmationOpened: (): Promise<EmailForwarding> =>
     apiClient.post('/email-forwarding/confirmation-opened', {}),
+  /** Le manda los pasos (la dirección y el enlace a la guía web) a su correo del login, desde Cerdito. */
+  sendSetupSteps: (): Promise<void> =>
+    apiClient.post('/email-forwarding/setup-steps', {}),
 }
