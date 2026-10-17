@@ -28,8 +28,9 @@ public static partial class SetupStepsEmail
         "📱 A veces Gmail pide confirmar que eres tú: en la computadora te muestra un número. Abre Gmail en tu " +
         "celular, confirma que eres tú y toca ese mismo número.";
 
-    // Sin JavaScript no hay botón «Copiar»: con triple clic se selecciona el recuadro entero.
-    private const string HowToCopy = "Haz triple clic sobre el recuadro para seleccionarlo y cópialo con Ctrl+C (⌘C en Mac).";
+    // Sin JavaScript no hay botón «Copiar»: con triple clic se selecciona el recuadro entero. El texto plano no tiene
+    // recuadro, así que ahí se quita.
+    private const string HowToCopy = " (triple clic en el recuadro y Ctrl+C, o ⌘C en Mac)";
 
     public static OutgoingEmail For(string to, string address, IEnumerable<string> senderDomains)
     {
@@ -59,8 +60,7 @@ public static partial class SetupStepsEmail
                 new("gmail-forwarding-tab.png", 540, "La pestaña Reenvío y correo POP/IMAP")),
             new("Haz clic en <strong>«Agregar una dirección de reenvío»</strong>.",
                 new("gmail-add-forwarding-address.png", 510, "El botón Agregar una dirección de reenvío")),
-            new("<strong>Pega tu dirección de Cerdito</strong>, tal cual y con el guion del medio, y haz clic en " +
-                $"<strong>«Siguiente»</strong>. {HowToCopy}",
+            new($"<strong>Copia tu dirección de Cerdito</strong>{HowToCopy}, pégala y haz clic en <strong>«Siguiente»</strong>.",
                 new("gmail-add-forwarding-dialog.png", 572, "La ventana para pegar la dirección de reenvío"),
                 new(address, IsAddress: true)),
             new("Acepta los avisos que muestra Gmail («Continuar» y «Aceptar»).", Note: IdentityCheck),
@@ -84,9 +84,8 @@ public static partial class SetupStepsEmail
         [
             new("En Gmail, haz clic en el <strong>ícono de opciones</strong> de la barra de búsqueda, a la derecha.",
                 new("gmail-search-options.png", 440, "El ícono de opciones de búsqueda de Gmail")),
-            new("En el primer campo, <strong>«De»</strong>, <strong>pega los correos de los bancos</strong> tal cual " +
-                "aparecen, sin cambiar nada y con los «OR» (así Gmail entiende que sirve cualquiera), y no escribas " +
-                $"nada en los demás campos. {HowToCopy}",
+            new($"<strong>Copia los correos de los bancos</strong>{HowToCopy} y pégalos en <strong>«De»</strong>. " +
+                "Deja vacíos los demás campos.",
                 new("gmail-filter-from.png", 720, "El campo De de la búsqueda de Gmail"),
                 new(senderFilter, IsAddress: false)),
             new("Haz clic en <strong>«Crear filtro»</strong>, abajo, al lado de «Buscar».",
@@ -189,7 +188,7 @@ public static partial class SetupStepsEmail
             foreach (var (substep, subnumber) in step.Substeps.Select((s, i) => (s, i + 1)))
             {
                 // En texto plano no hay recuadro que seleccionar: se copia la línea.
-                text.AppendLine().AppendLine($"{number}.{subnumber} {Plain(substep.Text.Replace(HowToCopy, string.Empty)).TrimEnd()}");
+                text.AppendLine().AppendLine($"{number}.{subnumber} {Plain(substep.Text.Replace(HowToCopy, string.Empty))}");
                 if (substep.Copy is { } copy)
                     text.AppendLine().AppendLine($"    {copy.Value}").AppendLine();
                 if (substep.Note is not null)
