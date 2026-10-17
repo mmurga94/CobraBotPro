@@ -334,9 +334,12 @@ correo a la API, que crea el pendiente y manda la push de siempre.
   "Volver a enviarme los pasos". Con algún correo ya recibido, la dirección lleva su estado ("Conectado · …").
 - El botón le pide al backend que le mande el correo («Cerdito: cómo conectar tu Gmail») a su email de login
   (`POST /email-forwarding/setup-steps`, el email sale del token; con Resend, `SetupStepsEmail` en el backend,
-  hasta 5 por hora): la dirección va sola y en grande, con un botón a la guía. Si el backend no puede (sin red,
-  cuenta sin email, Resend sin configurar), arma el mismo correo en texto plano en su app de correo (`mailto:`),
-  y sin app de correo abre el menú de compartir. Al reenviarlo, avisa que salió. La guía es la misma para todos y
+  hasta 5 por hora). El correo trae los 4 pasos de la guía con sus capturas (las de la landing), sin enlace a la
+  web: la dirección va una sola vez, en el paso 1.5 donde se pega, en un recuadro para copiarla con triple clic, y
+  los correos de los bancos (3.2) salen de las plantillas. Si se cambia un paso, se cambia en la guía y en
+  `SetupStepsEmail`. Si el backend no puede (sin red, cuenta sin email, Resend sin configurar), arma en su app de
+  correo (`mailto:`) uno en texto plano con la dirección y el enlace a la guía, y sin app de correo abre el menú de
+  compartir. Al reenviarlo, avisa que salió. La guía es la misma para todos y
   no muestra la dirección de nadie: el paso 1.5 dice que está en ese correo y en la app. Así un enlace armado no
   puede mostrar la dirección de otra cuenta como si fuera la del usuario (si la pegara, la confirmación de Gmail
   le llegaría a esa otra cuenta, que la confirmaría, y los correos de su banco se irían ahí). El "Lo pidió…" de
