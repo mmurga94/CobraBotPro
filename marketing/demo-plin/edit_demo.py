@@ -6,6 +6,13 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 SRC, OUT = sys.argv[1], sys.argv[2]
 W, H, FPS = 1080, 2340, 30
+# Se decodifica a 30 cuadros por segundo y se codifica a 24: todo va al 80 % de velocidad, sin repetir cuadros.
+FPS_OUT = 24
+# Pausas (segundos del original → segundos de pausa) para que se vea cada paso.
+HOLDS = [(23.6, 0.8), (37.4, 1.4)]
+# Total del mes, reemplazado por uno más bajo: antes y después de guardar el consumo de S/ 1.
+TOTAL_FROM, TOTAL_SWITCH, TOTAL_TO = 35.4, 36.7, 38.3
+TOTAL_BEFORE, TOTAL_AFTER = 'S/1,284.60', 'S/1,285.60'
 
 # Tramos del original que se conservan (segundos). Se saca el aviso de encuesta de Interbank y la espera
 # en la pantalla de inicio hasta que llega la notificación de Cerdito.
@@ -46,8 +53,6 @@ BOXES = [
     (27.8, 34.6, 110, 530, 860, 615),
     (27.8, 29.75, 140, 1405, 290, 1460),
     (27.8, 31.4, 60, 1650, 1020, 1740),
-    # Lista de gastos: total del mes
-    (35.0, 38.25, 60, 435, 560, 545),
     # Con el aviso "1 consumo por revisar"
     (35.0, 35.98, 190, 1630, 345, 1690),
     (35.0, 35.98, 190, 1750, 550, 1810),
@@ -70,14 +75,35 @@ def hide(img, box):
     x0, y0, x1, y1 = box
     region = img.crop(box)
     w, h = region.size
-    small = region.resize((max(1, w // 20), max(1, h // 20)), Image.BILINEAR)
-    region = small.resize((w, h), Image.NEAREST).filter(ImageFilter.GaussianBlur(10))
+    # En las zonas grandes (pantalla entera) los textos son grandes: bloques y desenfoque más fuertes
+    block, blur = (36, 18) if w * h > 200_000 else (20, 10)
+    small = region.resize((max(1, w // block), max(1, h // block)), Image.BILINEAR)
+    region = small.resize((w, h), Image.NEAREST).filter(ImageFilter.GaussianBlur(blur))
     mask = Image.new('L', (w, h), 0)
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, w - 1, h - 1), radius=min(18, h // 2), fill=255)
     img.paste(region, (x0, y0), mask)
 
 
 font = ImageFont.truetype('/usr/share/fonts/opentype/inter/Inter-SemiBold.otf', 40)
+total_font = ImageFont.truetype('/usr/share/fonts/opentype/inter/InterDisplay-Bold.otf', 98)
+
+
+def replace_total(img, text):
+    # Fondo: se interpola cada columna entre la fila de arriba y la de abajo del monto (la tarjeta es un degradado)
+    x0, y0, x1, y1 = 70, 446, 600, 549
+    a = np.asarray(img).astype(float)
+    top, bottom = a[y0, x0:x1], a[y1, x0:x1]
+    k = np.linspace(0, 1, y1 - y0)[:, None, None]
+    patch = top[None] * (1 - k) + bottom[None] * k
+    img.paste(Image.fromarray(patch.astype(np.uint8)), (x0, y0))
+    # Monto con el mismo degradado azul → violeta, alineado a la izquierda y sobre la misma línea base
+    mask = Image.new('L', img.size, 0)
+    ImageDraw.Draw(mask).text((84, 530), text, font=total_font, anchor='ls', fill=255)
+    bx = mask.getbbox()
+    grad = np.zeros((H, W, 3), np.uint8)
+    t = np.clip((np.arange(W) - bx[0]) / max(1, bx[2] - bx[0]), 0, 1)[:, None]
+    grad[:] = (np.array([96, 165, 250]) * (1 - t) + np.array([167, 139, 250]) * t).astype(np.uint8)
+    img.paste(Image.fromarray(grad), (0, 0), mask)
 
 
 def label(img, alpha):
@@ -98,6 +124,8 @@ def label(img, alpha):
 
 
 def process(img, t):
+    if TOTAL_FROM <= t < TOTAL_TO:
+        replace_total(img, TOTAL_BEFORE if t < TOTAL_SWITCH else TOTAL_AFTER)
     for a, b, *box in BOXES:
         if a <= t < b: hide(img, tuple(box))
     return img
@@ -105,7 +133,7 @@ def process(img, t):
 
 dec = subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-i', SRC, '-vf', f'fps={FPS}', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
                        stdout=subprocess.PIPE)
-enc = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS),
+enc = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS_OUT),
                         '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p',
                         '-movflags', '+faststart', OUT], stdin=subprocess.PIPE)
 
@@ -137,9 +165,12 @@ while True:
             label(img, min(1, s / 0.25, (2.2 - s) / 0.35))
         since_cut += 1
     tail.append(img)
-    if len(tail) > XFADE:
+    for at, secs in HOLDS:
+        if at <= t < at + 1 / FPS:
+            tail.extend([img] * int(secs * FPS_OUT))
+    while len(tail) > XFADE:
         enc.stdin.write(tail.pop(0).tobytes()); written += 1
 for f in tail:
     enc.stdin.write(f.tobytes()); written += 1
 enc.stdin.close(); enc.wait(); dec.stdout.close(); dec.wait()
-print('cuadros', written, 'duración', written / FPS)
+print('cuadros', written, 'duración', written / FPS_OUT)
