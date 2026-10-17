@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cerdito Promo</title>
+<style>
+  :root {
+    --bg: #000614; --bg2: #071734; --card: #161d29; --card2: #1f2937;
+    --text: #e5e7eb; --soft: #9ca3af; --dim: #6b7280;
+    --a: #60a5fa; --b: #a78bfa; --blue: #0a84ff; --green: #4ade80; --orange: #fb923c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
+  body { font-family: 'Inter', sans-serif; color: var(--text); position: relative; }
+  .abs { position: absolute; }
+  #stage { position: absolute; inset: 0; overflow: hidden;
+    background:
+      radial-gradient(1100px 700px at 50% -5%, rgba(96,165,250,.22), transparent 60%),
+      radial-gradient(900px 700px at 100% 30%, rgba(167,139,250,.18), transparent 60%),
+      radial-gradient(900px 700px at 0% 90%, rgba(74,222,128,.08), transparent 60%),
+      linear-gradient(160deg, #000614, #071734); }
+  .grad { background: linear-gradient(120deg, var(--a), var(--b)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .scene { position: absolute; inset: 0; opacity: 0; }
+  .orb { position: absolute; border-radius: 50%; filter: blur(60px); }
+  .spark { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #a5b4fc; box-shadow: 0 0 12px #a78bfa; }
+
+  /* Headlines */
+  .head { position: absolute; left: 60px; right: 60px; text-align: center; }
+  .head h2 { font-size: 78px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.05; }
+  .head p { margin-top: 22px; font-size: 34px; color: #cbd5e1; line-height: 1.35; font-weight: 500; }
+  .kicker { display: inline-block; font-size: 24px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+    padding: 10px 22px; border-radius: 999px; background: #a78bfa1a; border: 1.5px solid #a78bfa66; color: #c4b5fd; margin-bottom: 26px; }
+
+  /* Phone */
+  .phone { position: absolute; left: 210px; top: 560px; width: 660px; height: 1330px; border-radius: 84px;
+    padding: 14px; background: #0b1020; border: 5px solid #8b7cf6;
+    box-shadow: 0 0 0 2px #1e1b4b, 0 0 70px rgba(139,124,246,.55), 0 40px 120px rgba(0,0,0,.7); }
+  .screen { position: relative; width: 100%; height: 100%; border-radius: 70px; overflow: hidden; }
+  .notch { position: absolute; top: 20px; left: 50%; width: 190px; height: 50px; margin-left: -95px; background: #000; border-radius: 30px; z-index: 50; }
+
+  /* Lock screen */
+  .lock { position: absolute; inset: 0;
+    background: radial-gradient(500px 500px at 20% 15%, rgba(96,165,250,.45), transparent 60%),
+                radial-gradient(500px 600px at 90% 60%, rgba(167,139,250,.45), transparent 60%),
+                linear-gradient(170deg, #0b1a3d, #1a0f33 60%, #0a0a1f); }
+  .lock .date { position: absolute; top: 120px; width: 100%; text-align: center; font-size: 28px; font-weight: 600; color: #e0e7ff; }
+  .lock .clock { position: absolute; top: 152px; width: 100%; text-align: center; font-size: 180px; font-weight: 600; letter-spacing: -0.04em; color: #f1f5f9; }
+  .notif { position: absolute; left: 22px; right: 22px; border-radius: 36px; padding: 24px 26px 24px;
+    background: rgba(30,36,54,.82); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 18px 50px rgba(0,0,0,.45);
+    backdrop-filter: blur(20px); }
+  .notif .top { display: flex; align-items: center; gap: 12px; font-size: 21px; color: #cbd5e1; font-weight: 600; letter-spacing: .02em; }
+  .notif .top img { width: 40px; height: 40px; border-radius: 11px; }
+  .notif .top .when { margin-left: auto; color: #94a3b8; font-weight: 500; }
+  .notif .title { margin-top: 14px; font-size: 28px; font-weight: 700; color: #fff; }
+  .notif .body { margin-top: 6px; font-size: 25px; line-height: 1.35; color: #d1d5db; }
+  .notif .btns { display: flex; gap: 12px; margin-top: 18px; overflow: hidden; }
+  .notif .btn { flex: 1; text-align: center; font-size: 23px; font-weight: 700; padding: 15px 6px; border-radius: 18px;
+    background: rgba(255,255,255,.08); color: #e5e7eb; }
+  .notif .btn.save { background: #16a34a; color: #fff; }
+  .tap { position: absolute; width: 90px; height: 90px; margin: -45px 0 0 -45px; border-radius: 50%;
+    border: 5px solid rgba(255,255,255,.95); background: rgba(255,255,255,.25); opacity: 0; z-index: 60; }
+  .toast { position: absolute; left: 50%; top: 540px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px;
+    background: #16a34a; color: #fff; padding: 20px 34px; border-radius: 999px; font-size: 28px; font-weight: 700;
+    box-shadow: 0 14px 40px rgba(22,163,74,.5); opacity: 0; white-space: nowrap; }
+  .chips { position: absolute; left: 40px; right: 40px; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+  .chip { font-size: 27px; font-weight: 700; padding: 14px 26px; border-radius: 999px; background: rgba(22,29,41,.9);
+    border: 1.5px solid #374151; color: #e5e7eb; }
+
+  /* Analizar */
+  .app { position: absolute; inset: 0; background: linear-gradient(160deg, #000614, #071734); }
+  .app .hdr { position: absolute; top: 92px; left: 34px; right: 34px; display: flex; align-items: center; }
+  .app .hdr h3 { font-size: 40px; font-weight: 800; }
+  .seg { position: absolute; top: 160px; left: 30px; right: 30px; display: flex; gap: 10px; }
+  .seg div { flex: 1; text-align: center; padding: 14px 0; font-size: 23px; font-weight: 600; border-radius: 999px;
+    color: #9ca3af; border: 1.5px solid transparent; }
+  .seg div.on { background: #a78bfa1a; border-color: #a78bfa66; color: #c4b5fd; }
+  .view { position: absolute; top: 240px; left: 0; right: 0; bottom: 0; }
+  .hl { position: absolute; left: 30px; right: 30px; top: 0; border-radius: 30px; padding: 28px 30px;
+    background: linear-gradient(135deg, #20458a, #3a184c); border: 1.5px solid #3730a366; }
+  .hl .lbl { font-size: 23px; color: #c7d2fe; font-weight: 500; }
+  .hl .amt { font-size: 74px; font-weight: 800; letter-spacing: -0.03em; margin-top: 6px; }
+  .delta { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; padding: 8px 16px; border-radius: 999px;
+    font-size: 21px; font-weight: 700; }
+  .delta.good { background: rgba(74,222,128,.14); color: var(--green); border: 1px solid rgba(74,222,128,.35); }
+  .delta.bad { background: rgba(251,146,60,.14); color: var(--orange); border: 1px solid rgba(251,146,60,.35); }
+  .hl .proj { margin-top: 16px; font-size: 22px; color: #cbd5e1; }
+  .hl .proj b { color: #fff; }
+  .glass { position: absolute; left: 30px; right: 30px; border-radius: 28px; padding: 24px 26px;
+    background: rgba(22,29,41,.78); border: 1px solid rgba(255,255,255,.08); }
+  .donutwrap { display: flex; align-items: center; gap: 20px; }
+  .legend { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+  .legend .row { display: flex; align-items: center; gap: 10px; font-size: 19px; white-space: nowrap; }
+  .legend .dot { width: 16px; height: 16px; border-radius: 5px; }
+  .legend .row .v { margin-left: auto; font-weight: 700; color: #f3f4f6; }
+  .legend .row .d { font-size: 16px; font-weight: 700; width: 58px; text-align: right; }
+  .insight { position: absolute; top: 0; width: 532px; border-radius: 24px; padding: 22px 24px;
+    background: rgba(31,41,55,.85); border: 1px solid rgba(167,139,250,.35); }
+  .insight .k { font-size: 18px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+  .insight .t { font-size: 27px; font-weight: 800; margin-top: 8px; color: #fff; line-height: 1.2; }
+  .insight .s { font-size: 19px; margin-top: 8px; color: #9ca3af; line-height: 1.35; }
+  .dots { position: absolute; display: flex; gap: 8px; left: 50%; transform: translateX(-50%); }
+  .dots i { width: 10px; height: 10px; border-radius: 50%; background: #374151; display: block; }
+  .bars { position: absolute; left: 50px; right: 40px; height: 380px; display: flex; align-items: flex-end; gap: 22px; }
+  .bar { flex: 1; position: relative; border-radius: 14px 14px 6px 6px; background: linear-gradient(180deg, #60a5fa, #a78bfa); transform-origin: bottom; }
+  .bar.cur { background: repeating-linear-gradient(135deg, #a78bfa 0 10px, #8b7cf6 10px 20px); opacity: .8; }
+  .bar .lab { position: absolute; bottom: -42px; left: 0; right: 0; text-align: center; font-size: 20px; color: #9ca3af; }
+  .bar .val { position: absolute; top: -36px; left: -10px; right: -10px; text-align: center; font-size: 18px; font-weight: 700; color: #e5e7eb; }
+  .avg { position: absolute; left: 40px; right: 30px; border-top: 3px dashed #fbbf24; }
+  .avg span { position: absolute; right: 0; top: -40px; font-size: 19px; font-weight: 700; color: #fbbf24; background: #071734; padding: 2px 8px; border-radius: 8px; }
+  .heat { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; }
+  .heat .wd { font-size: 18px; color: #6b7280; text-align: center; font-weight: 600; }
+  .heat .c { aspect-ratio: 1; border-radius: 12px; background: #1f2937; }
+  .stat { display: flex; align-items: center; gap: 18px; }
+  .stat .ic { width: 64px; height: 64px; border-radius: 18px; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, rgba(96,165,250,.2), rgba(167,139,250,.2)); border: 1px solid rgba(255,255,255,.1); }
+  .stat .tx b { display: block; font-size: 26px; color: #fff; }
+  .stat .tx span { font-size: 20px; color: #9ca3af; }
+  .tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: 130px; padding-bottom: 26px; display: flex; align-items: center;
+    background: rgba(11,16,32,.95); border-top: 1px solid rgba(255,255,255,.08); }
+  .tabbar div { flex: 1; text-align: center; font-size: 19px; color: #9ca3af; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .tabbar div.on { color: #c4b5fd; font-weight: 700; }
+
+  /* Outro */
+  .logo { position: absolute; left: 50%; width: 300px; height: 300px; margin-left: -150px; border-radius: 72px;
+    box-shadow: 0 0 0 6px rgba(255,255,255,.06), 0 30px 80px rgba(0,0,0,.6); }
+  .logoglow { position: absolute; left: 50%; width: 360px; height: 360px; margin-left: -180px; border-radius: 90px;
+    background: linear-gradient(135deg, var(--a), var(--b)); filter: blur(40px); opacity: .6; }
+  .store { position: absolute; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 18px;
+    background: #000; border: 2px solid #4b5563; border-radius: 26px; padding: 22px 44px; color: #fff; white-space: nowrap; }
+  .store small { display: block; font-size: 22px; color: #d1d5db; }
+  .store strong { display: block; font-size: 42px; font-weight: 700; line-height: 1.05; }
+  .feat { position: absolute; left: 140px; right: 140px; display: flex; flex-direction: column; gap: 20px; }
+  .feat div { display: flex; align-items: center; gap: 20px; font-size: 34px; font-weight: 600; color: #e5e7eb; }
+  .feat svg { flex: none; }
+  #fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 100; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>
+  </defs>
+</svg>
+<div id="stage">
+  <div class="orb" id="orb1" style="width:520px;height:520px;background:#3b82f6;opacity:.18;left:-120px;top:300px"></div>
+  <div class="orb" id="orb2" style="width:560px;height:560px;background:#8b5cf6;opacity:.18;right:-160px;top:1100px"></div>
+  <div id="sparks"></div>
+
+  <!-- ===== Escena 1: gancho ===== -->
+  <div class="scene" id="s1">
+    <img src="../../MisGastosDiarios.Mobile/assets/images/icon.png" class="abs" id="s1pig" style="left:390px;top:430px;width:300px;height:300px;border-radius:72px;box-shadow:0 30px 80px rgba(0,0,0,.5)">
+    <div class="head" style="top:850px">
+      <h2 id="s1a" style="font-size:96px">Pagaste con tarjeta.</h2>
+      <h2 id="s1b" class="grad" style="font-size:112px;margin-top:20px">¿Lo anotaste?</h2>
+      <p id="s1c" style="margin-top:50px;font-size:38px">La mayoría de gastos se olvidan<br>antes de llegar a casa.</p>
+    </div>
+  </div>
+
+  <!-- ===== Escena 2: notificaciones ===== -->
+  <div class="scene" id="s2">
+    <div class="head" style="top:110px" id="s2h1">
+      <span class="kicker">Notificaciones</span>
+      <h2>Tus consumos <span class="grad">llegan solos</span></h2>
+      <p>Cerdito lee los avisos de tu banco<br>y te avisa al instante.</p>
+    </div>
+    <div class="head" style="top:110px;opacity:0" id="s2h2">
+      <span class="kicker">Notificaciones</span>
+      <h2>Guárdalo con <span class="grad">un toque</span></h2>
+      <p>Sin abrir la app. Con la categoría<br>ya puesta y alerta de duplicados.</p>
+    </div>
+    <div class="phone" id="s2phone">
+      <div class="screen">
+        <div class="notch"></div>
+        <div class="lock">
+          <div class="date">Sábado, 17 de octubre</div>
+          <div class="clock">9:41</div>
+        </div>
+        <div class="notif" id="n1" style="top:420px">
+          <div class="top"><img src="../../MisGastosDiarios.Mobile/assets/images/icon.png">CERDITO<span class="when">ahora</span></div>
+          <div class="title">Nuevo consumo</div>
+          <div class="body">S/ 32.90 en Franquicias Uni. Categoría automática: Comida calle.</div>
+          <div class="btns" id="n1b"><div class="btn">Descartar</div><div class="btn save" id="n1save">Guardar</div><div class="btn">Editar</div></div>
+        </div>
+        <div class="toast" id="toast">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          Gasto guardado
+        </div>
+        <div class="notif" id="n2" style="top:420px">
+          <div class="top"><img src="../../MisGastosDiarios.Mobile/assets/images/icon.png">CERDITO<span class="when">ahora</span></div>
+          <div class="title">Nuevo consumo</div>
+          <div class="body">S/ 15.00 en Yape a Taxi Rosa. Asígnale una categoría.</div>
+          <div class="btns"><div class="btn">Descartar</div><div class="btn" style="background:#0a84ff;color:#fff">Asignar categoría</div></div>
+        </div>
+        <div class="notif" id="n3" style="top:420px">
+          <div class="top"><img src="../../MisGastosDiarios.Mobile/assets/images/icon.png">CERDITO<span class="when">hace 1 min</span></div>
+          <div class="title" style="color:#fdba74">Posible duplicado</div>
+          <div class="body">S/ 74.95 en Saga Falabella. Ya tienes S/ 74.95 en Saga Falabella el 16/10.</div>
+          <div class="btns"><div class="btn">Descartar</div><div class="btn save">Guardar</div><div class="btn">Editar</div></div>
+        </div>
+        <div class="tap" id="tap1"></div>
+      </div>
+    </div>
+    <div class="chips" id="chips" style="top:1690px">
+      <div class="chip">BCP</div><div class="chip">Interbank</div><div class="chip">BBVA</div><div class="chip">Diners Club</div>
+      <div class="chip">Banco Falabella</div><div class="chip">Sip</div><div class="chip">Yape</div><div class="chip">Plin</div>
+      <div class="chip" style="border-color:#a78bfa66;color:#c4b5fd;background:#a78bfa1a">Gmail · Outlook</div>
+    </div>
+  </div>
+
+  <!-- ===== Escena 3: análisis ===== -->
+  <div class="scene" id="s3">
+    <div class="head" style="top:110px" id="s3h1">
+      <span class="kicker">Análisis</span>
+      <h2>Tus números, <span class="grad">claros</span></h2>
+      <p>Cómo vas contra el mes pasado<br>y con cuánto vas a cerrar.</p>
+    </div>
+    <div class="head" style="top:110px;opacity:0" id="s3h2">
+      <span class="kicker">Análisis</span>
+      <h2>Ve tus <span class="grad">tendencias</span></h2>
+      <p>6 o 12 meses, mes a mes,<br>con tu promedio de referencia.</p>
+    </div>
+    <div class="head" style="top:110px;opacity:0" id="s3h3">
+      <span class="kicker">Análisis</span>
+      <h2>Descubre tus <span class="grad">hábitos</span></h2>
+      <p>Qué días gastas más, qué se repite<br>y cada cuánto lo haces.</p>
+    </div>
+    <div class="phone" id="s3phone">
+      <div class="screen">
+        <div class="notch"></div>
+        <div class="app">
+          <div class="hdr"><h3>Analizar</h3>
+            <svg style="margin-left:auto" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="url(#bg1)" stroke-width="2" stroke-linecap="round"><path d="M21.2 15.9A10 10 0 1 1 8 2.8"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+          </div>
+          <div class="seg"><div id="tabR" class="on">Resumen</div><div id="tabT">Tendencias</div><div id="tabH">Hábitos</div></div>
+
+          <!-- Resumen -->
+          <div class="view" id="vR">
+            <div class="hl" id="hl">
+              <div class="lbl">Octubre · gastado al día 17</div>
+              <div class="amt grad" id="amt">S/ 0.00</div>
+              <div class="delta good" id="delta">↓ 12% vs septiembre a esta altura</div>
+              <div class="proj" id="proj">A este ritmo cierras con <b>S/ 2,310.00</b></div>
+            </div>
+            <div class="glass" id="donutCard" style="top:330px">
+              <div class="donutwrap">
+                <svg width="170" height="170" viewBox="0 0 200 200" id="donut" style="transform:rotate(-90deg)"></svg>
+                <div class="legend" id="legend"></div>
+              </div>
+            </div>
+            <div class="abs" id="insWrap" style="top:640px;left:0;right:0;height:230px;overflow:hidden">
+              <div id="insTrack" class="abs" style="left:34px;top:0;height:100%"></div>
+            </div>
+            <div class="dots" id="insDots" style="top:872px"><i></i><i></i><i></i><i></i></div>
+          </div>
+
+          <!-- Tendencias -->
+          <div class="view" id="vT" style="opacity:0">
+            <div class="glass" style="top:0;padding:22px 26px">
+              <div style="font-size:22px;color:#9ca3af">Últimos 6 meses</div>
+              <div style="display:flex;align-items:baseline;gap:14px;margin-top:4px">
+                <div style="font-size:46px;font-weight:800" class="grad">S/ 2,155</div><div style="font-size:22px;color:#9ca3af">promedio al mes</div>
+              </div>
+            </div>
+            <div class="bars" id="bars" style="top:220px"></div>
+            <div class="avg" id="avgLine"><span>Promedio</span></div>
+            <div class="glass" id="tStats" style="top:700px">
+              <div class="stat"><div class="ic"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fb923c" stroke-width="2.4" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div>
+                <div class="tx"><b>Ropa subió 38%</b><span>S/ 312 en septiembre vs S/ 226 de promedio</span></div></div>
+              <div class="stat" style="margin-top:20px"><div class="ic"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></div>
+                <div class="tx"><b>Taxi bajó 41%</b><span>S/ 98 en septiembre vs S/ 166 de promedio</span></div></div>
+            </div>
+          </div>
+
+          <!-- Hábitos -->
+          <div class="view" id="vH" style="opacity:0">
+            <div class="glass" style="top:0">
+              <div style="font-size:22px;color:#9ca3af;margin-bottom:16px">Septiembre · cuánto gastaste cada día</div>
+              <div class="heat" id="heat"></div>
+            </div>
+            <div class="glass" id="hStats" style="top:560px">
+              <div class="stat"><div class="ic"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="url(#bg1)" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>
+                <div class="tx"><b>El finde gastas 1.8× más por día</b><span>S/ 96 sáb. y dom. vs S/ 53 de lun. a vie.</span></div></div>
+              <div class="stat" style="margin-top:20px"><div class="ic"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="url(#bg1)" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
+                <div class="tx"><b>Comida calle: interdiario</b><span>15 de 30 días, ticket promedio S/ 24.80</span></div></div>
+            </div>
+          </div>
+
+          <div class="tabbar">
+            <div><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>Gastos</div>
+            <div class="on"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.2 15.9A10 10 0 1 1 8 2.8"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>Analizar</div>
+            <div><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>Agregar</div>
+            <div><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>Menú</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Escena 4: cierre ===== -->
+  <div class="scene" id="s4">
+    <div class="logoglow" id="s4glow" style="top:250px"></div>
+    <img src="../../MisGastosDiarios.Mobile/assets/images/icon.png" class="logo" id="s4logo" style="top:280px">
+    <div class="head" style="top:640px" id="s4t">
+      <h2 class="grad" style="font-size:140px">Cerdito</h2>
+      <p style="font-size:40px;margin-top:18px">Tus gastos se anotan solos.<br>Tus números te dicen qué hacer.</p>
+    </div>
+    <div class="feat" id="s4f" style="top:1040px">
+      <div id="f1"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="url(#bg1)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Avisos de cada consumo</div>
+      <div id="f2"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="url(#bg1)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></svg>Resumen, tendencias y hábitos</div>
+      <div id="f3"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="url(#bg1)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 10l-5 3.9L16.5 20 12 16.6 7.5 20 9 13.9 4 10l6.1-1.2z"/></svg>Insights listos para actuar</div>
+    </div>
+    <div class="store" id="s4store" style="top:1380px">
+      <svg width="56" height="56" viewBox="0 0 24 24" fill="#fff"><path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.886 4.44z"/></svg>
+      <span><small>Descárgala en el</small><strong>App Store</strong></span>
+    </div>
+    <div class="head" id="s4url" style="top:1600px"><p style="font-size:36px;color:#9ca3af;font-weight:600">www.cerdito.app</p></div>
+  </div>
+  <div id="fade"></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const P = (t, a, b) => clamp((t - a) / (b - a));
+const eo = x => 1 - Math.pow(1 - x, 3);
+const eio = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const eb = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const lerp = (a, b, x) => a + (b - a) * x;
+const fmt = v => 'S/ ' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function st(el, o, tf) { el = typeof el === 'string' ? $(el) : el; el.style.opacity = o; if (tf !== undefined) el.style.transform = tf; }
+/** Aparece (a→a+d) y desaparece (b→b+d). */
+function life(t, a, b, d = .45) { return Math.min(eo(P(t, a, a + d)), 1 - eio(P(t, b, b + d))); }
+
+// --- Chispas de fondo ---
+const sparks = [];
+for (let i = 0; i < 26; i++) {
+  const s = document.createElement('div'); s.className = 'spark';
+  const r = Math.sin(i * 91.7) * .5 + .5, q = Math.sin(i * 37.3) * .5 + .5;
+  sparks.push({ el: s, x: r * 1080, y: q * 1920, sp: 12 + (i % 5) * 7, ph: i * 1.3, sz: 3 + (i % 3) * 2 });
+  $('sparks').appendChild(s);
+}
+
+// --- Donut y leyenda ---
+const cats = [
+  { n: 'Comida calle', c: '#a3e635', v: 372.40, d: '↓ 8%', g: true },
+  { n: 'Supermercado', c: '#60a5fa', v: 318.25, d: '↑ 6%', g: false },
+  { n: 'Ropa', c: '#a78bfa', v: 185.79, d: '↓ 22%', g: true },
+  { n: 'Transporte', c: '#fbbf24', v: 142.00, d: '↓ 15%', g: true },
+  { n: 'Salud', c: '#f43f5e', v: 96.20, d: '↑ 4%', g: false },
+];
+const totalCats = cats.reduce((s, c) => s + c.v, 0);
+const R = 78, C = 2 * Math.PI * R;
+const donut = $('donut');
+donut.innerHTML = `<circle cx="100" cy="100" r="${R}" fill="none" stroke="#1f2937" stroke-width="30"/>` +
+  cats.map((c, i) => `<circle id="arc${i}" cx="100" cy="100" r="${R}" fill="none" stroke="${c.c}" stroke-width="30" stroke-dasharray="0 ${C}"/>`).join('');
+$('legend').innerHTML = cats.map((c, i) =>
+  `<div class="row" id="lg${i}"><span class="dot" style="background:${c.c}"></span>${c.n}<span class="v">${c.v.toFixed(2)}</span><span class="d" style="color:${c.g ? '#4ade80' : '#fb923c'}">${c.d}</span></div>`).join('');
+
+// --- Insights (textos de SpendingAnalysis.BuildInsights) ---
+const insights = [
+  { k: 'Ritmo del mes', col: '#4ade80', t: 'Vas 12% por debajo de septiembre', s: 'Al día 17 llevas S/ 1,284.60; en septiembre a esta altura llevabas S/ 1,459.80.' },
+  { k: 'Fin de semana', col: '#c4b5fd', t: 'El finde gastas 1.8× más por día', s: 'S/ 96.00 por día sábado y domingo vs S/ 53.40 de lunes a viernes.' },
+  { k: 'Pagos fijos', col: '#60a5fa', t: 'Tus pagos fijos suman S/ 420.00 al mes', s: '3 gastos se repiten cada mes con el mismo monto: Netflix, Gimnasio, Claro.' },
+  { k: 'Días sin gastos', col: '#4ade80', t: '9 días sin gastar en septiembre', s: 'De 30 días, en 21 registraste algún gasto.' },
+];
+$('insTrack').innerHTML = insights.map((x, i) =>
+  `<div class="insight" style="left:${i * 552}px"><div class="k" style="color:${x.col}">${x.k}</div><div class="t">${x.t}</div><div class="s">${x.s}</div></div>`).join('');
+
+// --- Barras ---
+const months = [['may', 1980], ['jun', 2240], ['jul', 2050], ['ago', 2390], ['sep', 2268], ['oct', 1284]];
+const maxV = 2500, avg = 2155, barsH = 380;
+$('bars').innerHTML = months.map(([m, v], i) =>
+  `<div class="bar${i === 5 ? ' cur' : ''}" id="bar${i}" style="height:${v / maxV * barsH}px"><div class="val">${(v / 1000).toFixed(1)}k</div><div class="lab">${m}</div></div>`).join('');
+$('avgLine').style.top = (220 + barsH - avg / maxV * barsH + 240) + 'px';
+
+// --- Calendario (septiembre 2026 empieza martes) ---
+const heatColors = ['#1f2937', '#312e81', '#4c3fb5', '#7c6cf0', '#c4b5fd'];
+const levels = [0, 2, 1, 0, 3, 4, 4, 1, 0, 2, 1, 2, 3, 4, 0, 1, 2, 0, 1, 4, 3, 2, 0, 1, 2, 1, 4, 4, 0, 2];
+let heatHtml = ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(d => `<div class="wd">${d}</div>`).join('');
+heatHtml += '<div class="c" style="background:transparent"></div>';
+levels.forEach((l, i) => heatHtml += `<div class="c" id="hc${i}"></div>`);
+$('heat').innerHTML = heatHtml;
+
+// ================== Línea de tiempo ==================
+// s1 0–3.6 · s2 3.4–14 · s3 13.8–26.4 · s4 26.2–32
+window.DURATION = 32;
+window.render = function (t) {
+  // Fondo
+  sparks.forEach(s => {
+    const y = (s.y - t * s.sp + 1920 * 4) % 1920;
+    s.el.style.left = (s.x + Math.sin(t * .6 + s.ph) * 18) + 'px'; s.el.style.top = y + 'px';
+    s.el.style.width = s.el.style.height = s.sz + 'px';
+    s.el.style.opacity = .25 + .35 * (Math.sin(t * 2 + s.ph) * .5 + .5);
+  });
+  $('orb1').style.transform = `translate(${Math.sin(t * .3) * 80}px, ${Math.cos(t * .25) * 120}px)`;
+  $('orb2').style.transform = `translate(${Math.cos(t * .28) * 90}px, ${Math.sin(t * .22) * 140}px)`;
+
+  // ---------- Escena 1 ----------
+  const s1 = life(t, -1, 3.3, .4);
+  st('s1', s1);
+  const pigIn = eb(P(t, 0, .7));
+  st('s1pig', clamp(pigIn * 1.4), `translateY(${Math.sin(t * 2.4) * 10}px) scale(${lerp(.4, 1, pigIn)}) rotate(${Math.sin(t * 1.8) * 4}deg)`);
+  st('s1a', eo(P(t, .3, .8)), `translateY(${lerp(50, 0, eo(P(t, .3, .8)))}px)`);
+  st('s1b', eo(P(t, 1.0, 1.5)), `scale(${lerp(.85, 1, eb(P(t, 1.0, 1.6)))})`);
+  st('s1c', eo(P(t, 1.8, 2.3)), `translateY(${lerp(30, 0, eo(P(t, 1.8, 2.3)))}px)`);
+
+  // ---------- Escena 2: notificaciones ----------
+  const s2 = life(t, 3.4, 13.2, .45);
+  st('s2', s2);
+  const ph = eo(P(t, 3.4, 4.2));
+  st('s2phone', 1, `translateY(${lerp(500, 0, ph) + (1 - eio(P(t, 13.4, 13.9))) * 0 }px)`);
+  const h1 = life(t, 3.5, 7.4, .4), h2 = life(t, 7.6, 20, .4);
+  st('s2h1', h1, `translateY(${(1 - h1) * 30}px)`);
+  st('s2h2', h2, `translateY(${(1 - h2) * 30}px)`);
+  // Push 1
+  const n1in = eb(P(t, 4.5, 5.1));
+  const n1out = eio(P(t, 7.0, 7.4));
+  const n1 = $('n1');
+  n1.style.opacity = clamp(n1in * 1.5) * (1 - n1out);
+  n1.style.transform = `translateY(${lerp(-260, 0, n1in)}px) scale(${1 - n1out * .15})`;
+  const btnOpen = eo(P(t, 5.4, 5.9));
+  $('n1b').style.maxHeight = (btnOpen * 90) + 'px'; $('n1b').style.marginTop = (btnOpen * 18) + 'px';
+  $('n1b').style.opacity = btnOpen;
+  // Toque en Guardar
+  const tapT = P(t, 6.2, 6.9);
+  const tap = $('tap1');
+  tap.style.left = '311px';
+  tap.style.top = '683px';
+  tap.style.opacity = tapT > 0 && tapT < 1 ? Math.sin(tapT * Math.PI) : 0;
+  tap.style.transform = `scale(${lerp(1.3, .75, eo(P(t, 6.2, 6.55))) + eo(P(t, 6.55, 6.9)) * .5})`;
+  $('n1save').style.filter = `brightness(${1 + Math.sin(P(t, 6.5, 6.9) * Math.PI) * .6})`;
+  const ts = life(t, 7.0, 8.6, .3);
+  st('toast', ts, `translateX(-50%) translateY(${(1 - eb(P(t, 7.0, 7.4))) * 40}px) scale(${lerp(.8, 1, eb(P(t, 7.0, 7.4)))})`);
+  // Push 2 y 3 (se apilan)
+  const n2in = eb(P(t, 8.6, 9.2)), n3in = eb(P(t, 9.6, 10.2));
+  const n2 = $('n2'), n3 = $('n3');
+  n2.style.opacity = clamp(n2in * 1.5);
+  n2.style.transform = `translateY(${lerp(-260, 0, n2in) + n3in * 320}px)`;
+  n3.style.opacity = clamp(n3in * 1.5);
+  n3.style.transform = `translateY(${lerp(-260, 0, n3in)}px)`;
+  // Bancos
+  [...$('chips').children].forEach((c, i) => {
+    const k = eb(P(t, 10.7 + i * .1, 11.2 + i * .1));
+    st(c, clamp(k * 1.3), `translateY(${lerp(40, 0, k)}px) scale(${lerp(.7, 1, k)})`);
+  });
+  $('s2phone').style.transformOrigin = '50% 0'; $('s2phone').style.transform += ` scale(${1 - eo(P(t, 10.2, 10.9)) * .17})`;
+
+  // ---------- Escena 3: análisis ----------
+  const s3 = life(t, 13.7, 25.75, .4);
+  st('s3', s3);
+  const p3 = eo(P(t, 13.8, 14.6));
+  st('s3phone', 1, `translateY(${lerp(500, 0, p3)}px)`);
+  const tabT = 20.6, tabH = 23.4;
+  const a1 = life(t, 14.0, tabT - .4, .4), a2 = life(t, tabT, tabH - .4, .4), a3 = life(t, tabH, 40, .4);
+  st('s3h1', a1, `translateY(${(1 - a1) * 30}px)`);
+  st('s3h2', a2, `translateY(${(1 - a2) * 30}px)`);
+  st('s3h3', a3, `translateY(${(1 - a3) * 30}px)`);
+  $('tabR').className = t < tabT ? 'on' : ''; $('tabT').className = t >= tabT && t < tabH ? 'on' : ''; $('tabH').className = t >= tabH ? 'on' : '';
+  // Resumen
+  const vR = 1 - eio(P(t, tabT - .3, tabT));
+  st('vR', vR, `translateX(${-(1 - vR) * 80}px)`);
+  const hl = eb(P(t, 14.5, 15.1));
+  st('hl', clamp(hl * 1.4), `translateY(${lerp(40, 0, hl)}px)`);
+  $('amt').textContent = fmt(1284.60 * eo(P(t, 14.7, 16.2)));
+  const dl = eb(P(t, 16.0, 16.4));
+  st('delta', clamp(dl * 1.4), `scale(${lerp(.6, 1, dl)})`);
+  st('proj', eo(P(t, 16.4, 16.8)));
+  const dc = eo(P(t, 15.4, 15.9));
+  st('donutCard', dc, `translateY(${lerp(40, 0, dc)}px)`);
+  let acc = 0;
+  const dp = eio(P(t, 15.6, 17.0));
+  cats.forEach((c, i) => {
+    const frac = c.v / totalCats;
+    const len = Math.max(0, Math.min(frac, dp - acc)) * C;
+    const arc = $('arc' + i);
+    arc.setAttribute('stroke-dasharray', `${Math.max(0, len - 3)} ${C}`);
+    arc.setAttribute('stroke-dashoffset', -acc * C);
+    acc += frac;
+    const lg = eo(P(t, 15.8 + i * .12, 16.2 + i * .12));
+    st('lg' + i, lg, `translateX(${lerp(30, 0, lg)}px)`);
+  });
+  const insIn = eo(P(t, 16.8, 17.3));
+  st('insWrap', insIn, `translateY(${lerp(40, 0, insIn)}px)`);
+  st('insDots', insIn);
+  let pos = 0;
+  [17.9, 18.8, 19.7].forEach(at => pos += eio(P(t, at, at + .45)));
+  $('insTrack').style.transform = `translateX(${-pos * 552}px)`;
+  [...$('insDots').children].forEach((d, i) => {
+    const on = clamp(1 - Math.abs(pos - i));
+    d.style.background = on > .5 ? '#a78bfa' : '#374151'; d.style.width = (10 + on * 18) + 'px'; d.style.borderRadius = '6px';
+  });
+  // Tendencias
+  const vT = Math.min(eo(P(t, tabT, tabT + .35)), 1 - eio(P(t, tabH - .3, tabH)));
+  st('vT', vT, `translateX(${(1 - eo(P(t, tabT, tabT + .35))) * 80 - (1 - (1 - eio(P(t, tabH - .3, tabH)))) * 80}px)`);
+  months.forEach((m, i) => {
+    const b = eb(P(t, tabT + .2 + i * .12, tabT + .75 + i * .12));
+    $('bar' + i).style.transform = `scaleY(${Math.max(0, b)})`;
+    $('bar' + i).querySelector('.val').style.opacity = eo(P(t, tabT + .6 + i * .12, tabT + .9 + i * .12));
+  });
+  const av = eo(P(t, tabT + 1.1, tabT + 1.5));
+  $('avgLine').style.opacity = av; $('avgLine').style.clipPath = `inset(-60px ${(1 - av) * 100}% -10px 0)`;
+  const tsx = eo(P(t, tabT + 1.3, tabT + 1.8));
+  st('tStats', tsx, `translateY(${lerp(40, 0, tsx)}px)`);
+  // Hábitos
+  const vH = eo(P(t, tabH, tabH + .35));
+  st('vH', vH, `translateX(${(1 - vH) * 80}px)`);
+  levels.forEach((l, i) => {
+    const k = P(t, tabH + .2 + i * .035, tabH + .5 + i * .035);
+    const c = $('hc' + i);
+    c.style.background = k > .3 ? heatColors[l] : '#1f2937';
+    c.style.transform = `scale(${lerp(.4, 1, eb(k))})`;
+  });
+  const hs = eo(P(t, tabH + 1.3, tabH + 1.8));
+  st('hStats', hs, `translateY(${lerp(40, 0, hs)}px)`);
+
+  // ---------- Escena 4: cierre ----------
+  const s4 = eo(P(t, 26.15, 26.6));
+  st('s4', s4);
+  const lg = eb(P(t, 26.3, 27.1));
+  st('s4logo', clamp(lg * 1.4), `translateY(${Math.sin(t * 2.2) * 8}px) scale(${lerp(.3, 1, lg)})`);
+  st('s4glow', clamp(lg) * (.5 + .2 * Math.sin(t * 3)), `scale(${lerp(.3, 1, lg)})`);
+  const tt = eo(P(t, 26.8, 27.4));
+  st('s4t', tt, `translateY(${lerp(40, 0, tt)}px)`);
+  ['f1', 'f2', 'f3'].forEach((f, i) => { const k = eo(P(t, 27.4 + i * .25, 27.9 + i * .25)); st(f, k, `translateX(${lerp(-50, 0, k)}px)`); });
+  const sb = eb(P(t, 28.4, 29.0));
+  st('s4store', clamp(sb * 1.4), `translateX(-50%) scale(${lerp(.6, 1, sb)})`);
+  st('s4url', eo(P(t, 28.9, 29.4)));
+  $('fade').style.opacity = eio(P(t, 31.2, 32)) + (1 - eo(P(t, 0, .35)));
+};
+window.render(0);
+</script>
+</body>
+</html>
