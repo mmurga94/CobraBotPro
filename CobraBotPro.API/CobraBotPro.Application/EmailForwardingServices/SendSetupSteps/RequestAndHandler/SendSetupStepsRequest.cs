@@ -3,8 +3,8 @@ using MediatR;
 namespace CobraBotPro.Application.EmailForwardingServices.SendSetupSteps.RequestAndHandler;
 
 /// <summary>
-/// Le manda al usuario el correo con su dirección de Cerdito y el enlace a la guía web: Gmail se configura en la
-/// computadora, y ahí lo abre.
+/// Le manda al usuario el correo con los pasos para conectar Gmail, con su dirección de Cerdito: Gmail se configura
+/// en la computadora, y ahí lo abre.
 /// </summary>
 public class SendSetupStepsRequest : IRequest
 {

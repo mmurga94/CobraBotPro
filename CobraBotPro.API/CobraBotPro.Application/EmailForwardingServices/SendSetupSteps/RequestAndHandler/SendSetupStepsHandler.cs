@@ -7,6 +7,7 @@ namespace CobraBotPro.Application.EmailForwardingServices.SendSetupSteps.Request
 public class SendSetupStepsHandler(
     IEmailForwardingAddressRepository addressRepository,
     IEmailForwardingDomain forwardingDomain,
+    IBankEmailParserService parserService,
     IEmailSender emailSender)
     : IRequestHandler<SendSetupStepsRequest>
 {
@@ -15,6 +16,7 @@ public class SendSetupStepsHandler(
         var address = await addressRepository.GetForCurrentUserAsync()
             ?? throw new InvalidOperationException("El usuario pidió los pasos sin tener dirección de reenvío.");
 
-        await emailSender.SendAsync(SetupStepsEmail.For(request.To, forwardingDomain.AddressFor(address.Token)), cancellationToken);
+        var email = SetupStepsEmail.For(request.To, forwardingDomain.AddressFor(address.Token), parserService.SenderDomains);
+        await emailSender.SendAsync(email, cancellationToken);
     }
 }

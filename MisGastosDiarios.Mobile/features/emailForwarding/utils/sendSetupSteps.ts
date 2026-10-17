@@ -17,12 +17,11 @@ const RULE = '━━━━━━━━━━━━━━━━━━━━'
 export type SetupStepsDelivery = 'sent' | 'composed' | 'shared'
 
 /**
- * Le manda al usuario, por correo, su dirección de Cerdito y el enlace a la guía web: Gmail se configura en la
- * computadora, y la guía tiene los pasos con imágenes y los correos de los bancos (los mismos para todos), pero no
- * la dirección. Lo manda el backend (SetupStepsEmail: la dirección sola y en grande). Si no puede (sin red, sin
- * correo en la cuenta, Resend caído), se arma el mismo correo, en texto plano, en su app de correo; si no tiene
- * ninguna, el menú de compartir. La guía dice que la dirección está en este correo y en la app: si cambia cómo se
- * ve, se cambia allá.
+ * Le manda al usuario, por correo, los pasos para conectar Gmail, que se hacen en la computadora. Lo manda el
+ * backend (SetupStepsEmail): los 4 pasos con sus capturas, y la dirección en el paso donde se pega. Si no puede (sin
+ * red, sin correo en la cuenta, Resend caído), arma en su app de correo uno en texto plano con la dirección y el
+ * enlace a la guía web, que tiene los mismos pasos pero no la dirección; si no tiene ninguna, el menú de compartir.
+ * La guía dice que la dirección está en este correo y en la app: si cambia cómo se ve, se cambia allá.
  */
 export async function sendSetupSteps({ address }: EmailForwarding, to: string | undefined): Promise<SetupStepsDelivery> {
   try {
