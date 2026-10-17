@@ -153,6 +153,15 @@
   .mini .top span { margin-left: auto; color: #94a3b8; font-weight: 500; }
   .mini .title { margin-top: 12px; font-size: 32px; font-weight: 700; color: #fff; }
   .mini .body { margin-top: 6px; font-size: 28px; color: #d1d5db; line-height: 1.35; }
+  .mail { position: absolute; left: 130px; right: 130px; border-radius: 30px; padding: 24px 28px;
+    background: #f8fafc; color: #111827; box-shadow: 0 24px 60px rgba(0,0,0,.5); display: flex; gap: 20px; align-items: center; }
+  .mail .av { width: 72px; height: 72px; border-radius: 50%; background: #1e3a8a; color: #fff; font-weight: 800; font-size: 30px;
+    display: flex; align-items: center; justify-content: center; flex: none; }
+  .mail .fr { font-size: 26px; font-weight: 700; }
+  .mail .fr span { float: right; font-size: 21px; color: #6b7280; font-weight: 500; }
+  .mail .sb { font-size: 25px; font-weight: 600; color: #1f2937; margin-top: 4px; }
+  .mail .pv { font-size: 23px; color: #6b7280; margin-top: 4px; }
+  .flow { position: absolute; left: 50%; width: 80px; margin-left: -40px; display: flex; flex-direction: column; align-items: center; }
   #fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 100; }
 </style>
 </head>
@@ -192,13 +201,24 @@
     <div class="forgot" id="g3" style="top:1270px"><div class="ic" style="background:rgba(96,165,250,.15)"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2.2" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg></div><div class="nm">Yape a la bodega</div><div class="q">S/ ¿?</div></div>
     <div class="head" id="i2p" style="top:1480px;opacity:0"><p style="font-size:40px;color:#fdba74">…y no sabes en qué se fue tu plata.</p></div>
     <!-- 1c: con Cerdito se anota solo -->
-    <img src="../../MisGastosDiarios.Mobile/assets/images/icon.png" class="abs" id="i3pig" style="left:400px;top:330px;width:280px;height:280px;border-radius:66px;box-shadow:0 30px 80px rgba(0,0,0,.5);opacity:0">
-    <div class="head" style="top:690px;opacity:0" id="i3h">
+    <img src="../../MisGastosDiarios.Mobile/assets/images/icon.png" class="abs" id="i3pig" style="left:420px;top:200px;width:240px;height:240px;border-radius:58px;box-shadow:0 30px 80px rgba(0,0,0,.5);opacity:0">
+    <div class="head" style="top:500px;opacity:0" id="i3h">
       <h2 style="font-size:92px">Con Cerdito,</h2>
       <h2 class="grad" style="font-size:118px;margin-top:10px">se anota solo.</h2>
-      <p style="margin-top:34px;font-size:38px">Pagas, te llega la notificación<br>y listo.</p>
+      <p style="margin-top:30px;font-size:38px">Lee los correos de tu banco<br>y te avisa de cada consumo.</p>
     </div>
-    <div class="mini" id="i3n" style="top:1290px;opacity:0">
+    <div class="mail" id="i3m" style="top:1070px;opacity:0">
+      <div class="av"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg></div>
+      <div style="flex:1;min-width:0">
+        <div class="fr">Tu banco<span>9:41</span></div>
+        <div class="sb">Realizaste un consumo con tu tarjeta</div>
+        <div class="pv">S/ 32.90 · Franquicias Uni · 17/10</div>
+      </div>
+    </div>
+    <div class="flow" id="i3f" style="top:1265px;opacity:0">
+      <svg width="60" height="90" viewBox="0 0 60 90" fill="none" stroke="url(#bg1)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M30 6v70M10 56l20 22 20-22"/></svg>
+    </div>
+    <div class="mini" id="i3n" style="top:1380px;opacity:0">
       <div class="top"><img src="../../MisGastosDiarios.Mobile/assets/images/icon.png">CERDITO<span>ahora</span></div>
       <div class="title">Nuevo consumo</div>
       <div class="body">S/ 32.90 en Franquicias Uni. Categoría automática: Comida calle.</div>
@@ -210,7 +230,7 @@
     <div class="head" style="top:110px" id="s2h1">
       <span class="kicker">Notificaciones</span>
       <h2>Pagas y <span class="grad">te avisa</span></h2>
-      <p>Cerdito lee los avisos de tu banco<br>y te notifica al instante.</p>
+      <p>Cerdito lee los correos de tu banco<br>y te notifica al instante.</p>
     </div>
     <div class="head" style="top:110px;opacity:0" id="s2h2">
       <span class="kicker">Notificaciones</span>
@@ -432,7 +452,7 @@ $('heat').innerHTML = heatHtml;
 
 // ================== Línea de tiempo ==================
 // s1 0–3.6 · s2 3.4–14 · s3 13.8–26.4 · s4 26.2–32
-const SHIFT = 3.6; // la intro dura 3.6 s más que la original
+const SHIFT = 5.4; // la intro dura 5.4 s más que la original
 window.DURATION = 32 + SHIFT;
 window.render = function (t) {
   // Fondo
@@ -447,36 +467,42 @@ window.render = function (t) {
 
   // ---------- Escena 1: el problema ----------
   const t0 = t;
-  st('s1', life(t0, -1, 6.55, .35));
+  st('s1', life(t0, -1, 8.4, .35));
+  // 1a y 1b un poco más lentas que el tiempo real
+  const ti = t0 / 1.15;
   // 1a: un formulario que se llena lento
-  const f1 = life(t0, -1, 2.45, .35);
-  st('i1h', f1, `translateY(${(1 - eo(P(t0, .1, .6))) * 40}px)`);
-  st('i1h2', eo(P(t0, 1.0, 1.4)), `scale(${lerp(.8, 1, eb(P(t0, 1.0, 1.5)))}) rotate(${Math.sin(P(t0, 1.0, 1.6) * Math.PI * 3) * 2}deg)`);
-  const fo = eo(P(t0, .2, .7));
-  st('i1form', Math.min(fo, 1 - eio(P(t0, 2.3, 2.7))), `translateY(${lerp(80, 0, fo) + eio(P(t0, 2.3, 2.7)) * 60}px) scale(${1 - eio(P(t0, 2.3, 2.7)) * .06})`);
-  const typed = 'S/ 32.90'.slice(0, Math.floor(P(t0, .8, 2.2) * 9));
-  const caret = Math.floor(t0 * 3) % 2 === 0 ? '<span class="caret"></span>' : '';
+  const f1 = life(ti, -1, 2.45, .35);
+  st('i1h', f1, `translateY(${(1 - eo(P(ti, .1, .6))) * 40}px)`);
+  st('i1h2', eo(P(ti, 1.0, 1.4)), `scale(${lerp(.8, 1, eb(P(ti, 1.0, 1.5)))}) rotate(${Math.sin(P(ti, 1.0, 1.6) * Math.PI * 3) * 2}deg)`);
+  const fo = eo(P(ti, .2, .7));
+  st('i1form', Math.min(fo, 1 - eio(P(ti, 2.3, 2.7))), `translateY(${lerp(80, 0, fo) + eio(P(ti, 2.3, 2.7)) * 60}px) scale(${1 - eio(P(ti, 2.3, 2.7)) * .06})`);
+  const typed = 'S/ 32.90'.slice(0, Math.floor(P(ti, .8, 2.2) * 9));
+  const caret = Math.floor(ti * 3) % 2 === 0 ? '<span class="caret"></span>' : '';
   $('fAmt').innerHTML = (typed || '<span style="color:#6b7280">0.00</span>') + caret;
   $('fDesc').textContent = 'Descripción…';
   // 1b: lo que no se anotó
-  const f2 = life(t0, 2.6, 4.4, .35);
-  st('i2h', f2, `translateY(${(1 - eo(P(t0, 2.6, 3.0))) * 40}px)`);
+  const f2 = life(ti, 2.6, 4.4, .35);
+  st('i2h', f2, `translateY(${(1 - eo(P(ti, 2.6, 3.0))) * 40}px)`);
   for (let i = 0; i < 4; i++) {
-    const k = eo(P(t0, 2.75 + i * .15, 3.15 + i * .15));
-    const out = eio(P(t0, 4.3 + i * .05, 4.7 + i * .05));
+    const k = eo(P(ti, 2.75 + i * .15, 3.15 + i * .15));
+    const out = eio(P(ti, 4.3 + i * .05, 4.7 + i * .05));
     const g = $('g' + i);
-    g.style.opacity = k * (1 - out) * lerp(1, .45, eo(P(t0, 3.5 + i * .12, 3.9 + i * .12)));
+    g.style.opacity = k * (1 - out) * lerp(1, .45, eo(P(ti, 3.5 + i * .12, 3.9 + i * .12)));
     g.style.transform = `translateX(${lerp(i % 2 ? 120 : -120, 0, k) + out * (i % 2 ? 300 : -300)}px)`;
-    g.querySelector('.nm').style.setProperty('--x', eo(P(t0, 3.4 + i * .12, 3.75 + i * .12)));
+    g.querySelector('.nm').style.setProperty('--x', eo(P(ti, 3.4 + i * .12, 3.75 + i * .12)));
   }
-  st('i2p', life(t0, 3.7, 4.35, .3));
-  // 1c: se anota solo
-  const pg = eb(P(t0, 4.6, 5.2));
+  st('i2p', life(ti, 3.7, 4.35, .3));
+  // 1c: se anota solo, a partir del correo del banco
+  const pg = eb(P(t0, 5.3, 5.9));
   st('i3pig', clamp(pg * 1.4), `translateY(${Math.sin(t0 * 2.4) * 8}px) scale(${lerp(.3, 1, pg)})`);
-  const h3 = eo(P(t0, 4.8, 5.3));
+  const h3 = eo(P(t0, 5.5, 6.0));
   st('i3h', h3, `translateY(${lerp(40, 0, h3)}px)`);
-  const mn = eb(P(t0, 5.4, 5.9));
-  st('i3n', clamp(mn * 1.4), `translateY(${lerp(-120, 0, mn)}px)`);
+  const ml = eb(P(t0, 6.3, 6.8));
+  st('i3m', clamp(ml * 1.4), `translateY(${lerp(60, 0, ml)}px) scale(${lerp(.85, 1, ml)})`);
+  const fl = eo(P(t0, 6.9, 7.3));
+  st('i3f', fl, `translateY(${lerp(-30, 0, fl) + Math.sin(t0 * 6) * 4}px)`);
+  const mn = eb(P(t0, 7.3, 7.8));
+  st('i3n', clamp(mn * 1.4), `translateY(${lerp(-80, 0, mn)}px) scale(${lerp(.8, 1, mn)})`);
 
   // El resto de la línea de tiempo arranca después de la intro.
   t = t0 - SHIFT;

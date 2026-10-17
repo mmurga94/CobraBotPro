@@ -1,5 +1,5 @@
 import numpy as np, wave
-SR=44100; SHIFT=3.6; DUR=32.0+SHIFT; N=int(SR*DUR)  # SHIFT: lo que dura la intro de más (promo.html)
+SR=44100; SHIFT=5.4; DUR=32.0+SHIFT; N=int(SR*DUR)  # SHIFT: lo que dura la intro de más (promo.html)
 out=np.zeros((N,2))
 def add(sig, t0, gain=1.0, pan=0.0):
     i=int(t0*SR); j=min(N,i+len(sig))
@@ -28,7 +28,7 @@ for k in range(int(DUR/bar)+1):
     for b in range(4):
         n=int(beat*SR*0.9); tt=np.arange(n)/SR
         bs=np.sin(2*np.pi*f*tt)+0.4*np.sin(2*np.pi*2*f*tt)
-        g=0.0 if k*bar+b*beat<4.6 else 0.16
+        g=0.0 if k*bar+b*beat<5.3 else 0.16
         add(bs*env(n,0.01,0.25)*g, k*bar+b*beat)
     # Arpegio pluck en corcheas
     pattern=[2,3,4,3,1,3,4,2]
@@ -36,7 +36,7 @@ for k in range(int(DUR/bar)+1):
         m=ch[pattern[e8]]+12; f=note(m); n=int(0.5*SR); tt=np.arange(n)/SR
         pl=(np.sin(2*np.pi*f*tt)+0.5*np.sin(2*np.pi*2*f*tt)*np.exp(-tt*12))*env(n,0.004,0.18)
         tm=k*bar+e8*beat/2
-        g=0.04 if tm<4.6 else 0.075
+        g=0.04 if tm<5.3 else 0.075
         add(pl*g, tm, pan=0.3 if e8%2 else -0.3)
 # Batería desde 3.4 s
 rng=np.random.default_rng(3)
@@ -50,7 +50,7 @@ def hat():
 def clap():
     n=int(0.2*SR); x=rng.standard_normal(n)
     return x*np.exp(-np.arange(n)/SR*22)
-start=4.6
+start=5.3
 b=0
 while True:
     tm=start+b*beat
@@ -85,13 +85,13 @@ def whoosh(d=0.6):
     e=np.sin(np.pi*tt/d)**2
     return y*e*0.25
 # Intro: teclas al escribir el monto, golpe en "fastidio", tachones y la solución
-for i in range(9): add(pop()*0.5, 0.8 + i*1.4/9 + 0.02*(i%3))
+for i in range(9): add(pop()*0.5, (0.8 + i*1.4/9 + 0.02*(i%3))*1.15)
 def thud():
     n=int(0.5*SR); tt=np.arange(n)/SR
     return np.sin(2*np.pi*(110-60*tt)*tt)*np.exp(-tt*8)*0.45
-add(thud(), 1.0); add(thud()*0.8, 2.65)
-for i in range(4): add(whoosh(0.25)*0.8, 3.4 + i*0.12)
-add(chime()*1.3, 4.6); add(ding(1046.5), 5.4)
+add(thud(), 1.15); add(thud()*0.8, 3.05)
+for i in range(4): add(whoosh(0.25)*0.8, (3.4 + i*0.12)*1.15)
+add(chime()*1.3, 5.3); add(pop()*0.7, 6.3); add(whoosh(0.4)*0.7, 6.9); add(ding(1046.5), 7.3)
 # Notificaciones y análisis (tiempos de la versión sin intro + SHIFT)
 for tm in [4.5, 8.6, 9.6]: add(ding(1046.5), tm+SHIFT)
 add(pop(), 6.5+SHIFT); add(chime(), 7.0+SHIFT)
