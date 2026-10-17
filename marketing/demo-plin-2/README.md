@@ -14,6 +14,10 @@ Editado con `edit_plin2.py` (la grabación original no está en el repo):
   lista entrando) esa línea se desenfoca un instante; la notificación y la tarjeta se siguen cuadro a cuadro
   en cuanto se pueden alinear.
 
+- Cada toque se marca con un círculo gris que se achica y una onda violeta, con un sonido de tap
+  (`TAPS`: segundo, x, y). Se ven los toques en el teclado, Aceptar, Siguiente, la notificación de Cerdito,
+  la categoría, Guardar y volver.
+
 ```bash
 python3 -I edit_plin2.py grabacion-original.mp4 cerdito-demo-plin-2.mp4
 ```

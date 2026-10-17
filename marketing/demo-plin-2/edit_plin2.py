@@ -151,12 +151,69 @@ BLURS = [
     (20.45, 20.8, [(620, 655)]),
 ]
 
+# Toques (segundo del video, x, y): un círculo como el de "mostrar toques" de iOS y un sonido de tap
+TAPS = [
+    (0.85, 98, 855),     # tecla 1
+    (1.25, 288, 1103),   # tecla 0
+    (2.53, 506, 786),    # Aceptar
+    (3.72, 288, 1133),   # Siguiente
+    (11.2, 300, 118),    # la notificación de Cerdito
+    (15.2, 330, 562),    # categoría Comida Afuera
+    (16.75, 408, 1118),  # Guardar
+    (20.25, 40, 107),    # volver
+]
+
+
+def draw_taps(a, t):
+    layer = None
+    for t0, x, y in TAPS:
+        k = (t - t0 + 0.1) / 0.45  # aparece 0.1 s antes del toque y dura 0.45 s
+        if not 0 <= k <= 1: continue
+        if layer is None: layer = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        d = ImageDraw.Draw(layer)
+        # Dedo: círculo que aparece, se achica un poco al tocar y se desvanece
+        alpha = min(1, k / 0.15, (1 - k) / 0.35)
+        r = 30 - 5 * min(1, max(0, (k - 0.15) / 0.15))
+        d.ellipse((x - r, y - r, x + r, y + r), fill=(110, 110, 125, int(150 * alpha)),
+                  outline=(255, 255, 255, int(220 * alpha)), width=3)
+        # Onda que se expande desde el toque
+        if k > 0.22:
+            q = (k - 0.22) / 0.78
+            rr = 26 + 46 * (1 - (1 - q) ** 2)
+            d.ellipse((x - rr, y - rr, x + rr, y + rr), outline=(167, 139, 250, int(230 * (1 - q))), width=5)
+    if layer is not None:
+        a[:] = np.asarray(Image.alpha_composite(Image.fromarray(a).convert('RGBA'), layer).convert('RGB'))
+
+
+def tap_audio(out_wav):
+    """Audio original + un clic suave en cada toque."""
+    sr = 44100
+    raw = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', SRC, '-f', 's16le', '-ac', '2', '-ar', str(sr), '-'],
+                         capture_output=True).stdout
+    audio = np.frombuffer(raw, '<i2').reshape(-1, 2).astype(float) / 32768
+    n = int(0.06 * sr); tt = np.arange(n) / sr
+    rng = np.random.default_rng(7)
+    noise = np.convolve(rng.standard_normal(n), np.ones(6) / 6, 'same')  # ruido sin agudos extremos
+    click = (0.55 * np.sin(2 * np.pi * 1900 * tt) * np.exp(-tt * 120) +
+             0.35 * np.sin(2 * np.pi * 900 * tt) * np.exp(-tt * 70) +
+             0.25 * noise * np.exp(-tt * 260))
+    click *= 0.32 / np.abs(click).max()
+    for t0, _, _ in TAPS:
+        i = int(t0 * sr)
+        j = min(len(audio), i + n)
+        audio[i:j] += click[:j - i, None]
+    audio = np.clip(audio, -1, 1)
+    import wave
+    with wave.open(out_wav, 'wb') as w:
+        w.setnchannels(2); w.setsampwidth(2); w.setframerate(sr)
+        w.writeframes((audio * 32767).astype('<i2').tobytes())
+
+
 dec = subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-i', SRC, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
                        stdout=subprocess.PIPE)
 enc = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}',
-                        '-r', str(FPS), '-i', '-', '-i', SRC, '-map', '0:v', '-map', '1:a?', '-c:v', 'libx264',
-                        '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', '-c:a', 'copy', '-shortest',
-                        '-movflags', '+faststart', OUT], stdin=subprocess.PIPE)
+                        '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '17',
+                        '-pix_fmt', 'yuv420p', OUT + '.video.mp4'], stdin=subprocess.PIPE)
 i = 0
 while True:
     raw = dec.stdout.read(W * H * 3)
@@ -174,6 +231,12 @@ while True:
     for t0, t1, bands in BLURS:
         if t0 <= t < t1:
             for y0, y1 in bands: blur_band(a, y0, y1)
+    draw_taps(a, t)
     enc.stdin.write(a.tobytes())
 enc.stdin.close(); enc.wait(); dec.stdout.close(); dec.wait()
+tap_audio(OUT + '.wav')
+subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', OUT + '.video.mp4', '-i', OUT + '.wav', '-c:v', 'copy',
+                '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', OUT], check=True)
+import os
+os.remove(OUT + '.video.mp4'); os.remove(OUT + '.wav')
 print('cuadros', i)
