@@ -9,7 +9,7 @@ namespace CobraBotPro.Application.Tests.PendingExpenseServices;
 
 /// <summary>
 /// Un valor que no entra en su columna hace fallar SaveChanges, y la fuente reintenta ese correo sin fin:
-/// lo que viene del correo se corta antes de guardarlo.
+/// lo que viene del correo se corta antes de guardarlo. El asunto no va al detalle: queda vacío para el usuario.
 /// </summary>
 public class BankEmailIngestorTests
 {
@@ -17,16 +17,23 @@ public class BankEmailIngestorTests
     private readonly List<PendingExpense> created = [];
 
     [Fact]
-    public async Task LongDescriptionAndSubject_AreCutToFitTheColumns()
+    public async Task LongDescription_IsCutToFitTheColumn()
     {
         ParseAs(new string('a', 700));
 
-        await StageEmailWithSubject(new string('s', 300));
+        await StageEmailWithSubject("Consumo");
 
-        var pending = created.Single();
-        pending.Description.Should().HaveLength(500);
-        // Al confirmarlo, el detalle pasa a Expense.Detail, que admite 200.
-        pending.Detail.Should().HaveLength(200).And.StartWith("BCP · sss");
+        created.Single().Description.Should().HaveLength(500);
+    }
+
+    [Fact]
+    public async Task Detail_IsLeftEmptyForTheUser()
+    {
+        ParseAs("Starbucks");
+
+        await StageEmailWithSubject("Realizaste un consumo con tu Tarjeta");
+
+        created.Single().Detail.Should().BeNull();
     }
 
     [Fact]

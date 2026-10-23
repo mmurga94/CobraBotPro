@@ -26,6 +26,7 @@ import {
   SectionList,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native'
@@ -59,6 +60,11 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
 }
 function currencySymbol(code: string): string {
   return CURRENCY_SYMBOLS[code] ?? code
+}
+
+// Sin tildes ni mayúsculas: "cafe" encuentra "Café".
+function normalizeSearch(text: string): string {
+  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 }
 
 function ExpenseItem({ item, localCurrency, onDelete, onEdit, position }: { item: Expense; localCurrency: string; onDelete: () => void; onEdit: () => void; position: CardPosition }) {
@@ -176,6 +182,7 @@ export default function ExpensesScreen() {
   const [selectedNoPaymentMethod, setSelectedNoPaymentMethod] = useState(false)
   const [showPaymentMethodDropdown, setShowPaymentMethodDropdown] = useState(false)
   const [summaryExpanded, setSummaryExpanded] = useState(false)
+  const [search, setSearch] = useState('')
 
   function toggleId(ids: number[], id: number): number[] {
     return ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]
@@ -242,13 +249,20 @@ export default function ExpensesScreen() {
     )
   }, [data, useSuperCategories, selectedCategoryIds, selectedSuperCategoryIds, selectedOrphanCategoryIds, selectedNoCategory, superCategories])
 
-  const filteredData = useMemo(() => {
+  const paymentMethodFilteredData = useMemo(() => {
     if (selectedPaymentMethodIds.length === 0 && !selectedNoPaymentMethod) return categoryFilteredData
     return categoryFilteredData.filter(e =>
       (e.paymentMethodId != null && selectedPaymentMethodIds.includes(e.paymentMethodId)) ||
       (selectedNoPaymentMethod && e.paymentMethodId == null)
     )
   }, [categoryFilteredData, selectedPaymentMethodIds, selectedNoPaymentMethod])
+
+  // Busca en los gastos del período elegido, como los demás filtros: el total también se ajusta.
+  const filteredData = useMemo(() => {
+    const query = normalizeSearch(search)
+    if (!query) return paymentMethodFilteredData
+    return paymentMethodFilteredData.filter(e => normalizeSearch(e.description).includes(query))
+  }, [paymentMethodFilteredData, search])
 
   const paymentMethodFilterCount = selectedPaymentMethodIds.length + (selectedNoPaymentMethod ? 1 : 0)
 
@@ -380,6 +394,7 @@ export default function ExpensesScreen() {
           title ? <Text style={styles.dayHeader}>{formatDayLabel(title)}</Text> : null
         }
         contentContainerStyle={styles.list}
+        keyboardShouldPersistTaps="handled"
         SectionSeparatorComponent={() => <View style={styles.sectionSeparator} />}
         ItemSeparatorComponent={() => <View style={styles.itemSeparator} />}
         ListHeaderComponent={
@@ -432,6 +447,25 @@ export default function ExpensesScreen() {
               </TouchableOpacity>
             </View>
 
+            {/* Buscador por descripción */}
+            <View style={[styles.searchBox, search.length > 0 && styles.dropdownTriggerActive]}>
+              <Ionicons name="search-outline" size={16} color="#9ca3af" />
+              <TextInput
+                style={styles.searchInput}
+                value={search}
+                onChangeText={setSearch}
+                placeholder="Buscar por descripción"
+                placeholderTextColor="#6b7280"
+                autoCorrect={false}
+                returnKeyType="search"
+              />
+              {search.length > 0 && (
+                <TouchableOpacity onPress={() => setSearch('')} hitSlop={8} accessibilityLabel="Borrar búsqueda">
+                  <Ionicons name="close-circle" size={18} color="#9ca3af" />
+                </TouchableOpacity>
+              )}
+            </View>
+
             {/* Estado: cargando */}
             {isLoading && data.length === 0 && (
               <View style={styles.centeredHeader}>
@@ -449,7 +483,9 @@ export default function ExpensesScreen() {
             {/* Estado: vacío */}
             {!isLoading && !error && filteredData.length === 0 && (
               <View style={styles.centeredHeader}>
-                <Text style={styles.emptyText}>Sin gastos en este período</Text>
+                <Text style={styles.emptyText}>
+                  {normalizeSearch(search) ? `Sin gastos que coincidan con «${search.trim()}»` : 'Sin gastos en este período'}
+                </Text>
               </View>
             )}
 
@@ -893,6 +929,22 @@ const styles = StyleSheet.create({
   },
   dropdownTriggerActive: {
     borderColor: '#16a34a',
+  },
+  searchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    marginBottom: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#374151',
+  },
+  searchInput: {
+    flex: 1,
+    color: '#e5e7eb',
+    fontSize: 14,
+    paddingVertical: 8,
   },
   paymentMethodTrigger: {
     width: 42,

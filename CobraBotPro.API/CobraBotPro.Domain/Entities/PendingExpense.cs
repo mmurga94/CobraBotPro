@@ -41,7 +41,8 @@ public class PendingExpense : IHasUserId
     public PaymentMethod? PaymentMethod { get; set; }
 
     /// <summary>
-    /// Fragmento del correo original, para que el usuario pueda verificar de dónde salió el monto.
+    /// Ya no se llena al ingerir el correo (antes llevaba el banco y el asunto): el detalle queda vacío
+    /// para que lo escriba el usuario al revisarlo.
     /// </summary>
     public string? Detail { get; private set; }
 

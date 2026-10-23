@@ -1,11 +1,10 @@
-using CobraBotPro.Application.ExpenseServices.Common;
 using CobraBotPro.Domain.Entities;
 
 namespace CobraBotPro.Application.PendingExpenseServices.GetPendingExpenses.Models;
 
 internal static class Mapper
 {
-    internal static GetPendingExpensesResponse ToResponse(this PendingExpense pending, ExpenseDuplicateMatch duplicate)
+    internal static GetPendingExpensesResponse ToResponse(this PendingExpense pending, bool isDuplicate)
         => new()
         {
             Id = pending.Id,
@@ -14,8 +13,7 @@ internal static class Mapper
             Date = pending.Date,
             Currency = pending.Currency.ToString(),
             Detail = pending.Detail,
-            IsDuplicate = duplicate.IsDuplicate,
-            PosibleDuplicateExpense = duplicate.PosibleDuplicate.ToModel(),
+            IsDuplicate = isDuplicate,
             Source = pending.Source.ToString(),
             SuggestedCategoryId = pending.SuggestedCategoryId,
             SuggestedCategoryName = pending.SuggestedCategory?.Name,

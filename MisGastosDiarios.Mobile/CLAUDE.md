@@ -6,7 +6,7 @@ App mobile de gestión de gastos personales. Es la versión mobile de CobraBotPr
 
 | Feature | Estado |
 |---------|--------|
-| Gastos (CRUD, filtros por fecha, agrupado por categoría) | ✅ |
+| Gastos (CRUD, filtros por fecha, agrupado por categoría, buscador por descripción) | ✅ |
 | Importar gastos desde foto (OCR via API) | ✅ |
 | Consumos automáticos desde los correos del banco (Outlook: conectando la cuenta; Gmail: reenviándolos a su dirección de Cerdito) | ✅ |
 | Push notifications de consumos detectados | ✅ |
@@ -227,7 +227,7 @@ El refresco de datos ocurre por dos vías:
 ## Push de consumos detectados (Android)
 
 El backend manda una push por consumo con texto y botones según el caso (`categoryId`):
-duplicado, posible duplicado o con categoría automática → **Descartar · Guardar · Editar**
+duplicado o con categoría automática → **Descartar · Guardar · Editar**
 (`pendingReview`); consumo nuevo sin categoría → **Descartar · Asignar categoría**
 (`pendingUncategorized`). Más de 3 consumos juntos se resumen en una sola push sin botones.
 Los ids de categoría no pueden tener `-` ni `:` (expo-notifications no los soporta).

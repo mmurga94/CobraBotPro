@@ -7,7 +7,8 @@ namespace CobraBotPro.Application.ExpenseServices.Common;
 /// revisión de los consumos detectados en el correo, para que ambos avisen igual:
 /// - Duplicado: misma descripción, monto, moneda y fecha.
 /// - Posible duplicado: mismo monto y moneda a <see cref="WindowDays"/> días o menos, con otra
-///   descripción o fecha (p. ej. el banco la escribe distinto que el usuario).
+///   descripción o fecha (p. ej. el banco la escribe distinto que el usuario). Solo lo usa la
+///   importación por foto: los consumos del correo avisan únicamente del duplicado exacto.
 /// </summary>
 public static class ExpenseDuplicateFinder
 {
