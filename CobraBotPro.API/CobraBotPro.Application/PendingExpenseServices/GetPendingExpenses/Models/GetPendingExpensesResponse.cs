@@ -1,5 +1,3 @@
-using CobraBotPro.Application.ExpenseServices.Common;
-
 namespace CobraBotPro.Application.PendingExpenseServices.GetPendingExpenses.Models;
 
 public class GetPendingExpensesResponse
@@ -11,7 +9,6 @@ public class GetPendingExpensesResponse
     public string Currency { get; init; } = string.Empty;
     public string? Detail { get; init; }
     public bool IsDuplicate { get; init; }
-    public PosibleDuplicateItemModel? PosibleDuplicateExpense { get; init; }
     public string Source { get; init; } = string.Empty;
     public int? SuggestedCategoryId { get; init; }
     public string? SuggestedCategoryName { get; init; }

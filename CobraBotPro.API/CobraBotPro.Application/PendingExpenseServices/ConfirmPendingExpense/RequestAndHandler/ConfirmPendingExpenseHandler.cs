@@ -36,7 +36,7 @@ public class ConfirmPendingExpenseHandler(
                 var id => id,
             },
             Currency = pending.Currency.ToString(),
-            Detail = request.Detail ?? pending.Detail,
+            Detail = request.Detail,
             TagIds = request.TagIds,
         }, cancellationToken);
 

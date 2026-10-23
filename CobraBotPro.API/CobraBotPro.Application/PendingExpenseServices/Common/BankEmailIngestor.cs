@@ -34,11 +34,9 @@ public class BankEmailIngestor(
     private const string ReviewCategory = "pendingReview";               // Descartar · Guardar · Editar
     private const string UncategorizedCategory = "pendingUncategorized"; // Descartar · Asignar categoría
 
-    // Lo que viene del correo tiene que entrar en las columnas: si no, SaveChanges falla y la fuente
+    // Lo que viene del correo tiene que entrar en la columna: si no, SaveChanges falla y la fuente
     // reintenta el mismo correo sin fin (Outlook lo vuelve a listar; el reenvío lo vuelve a entregar).
-    // El detalle usa el largo de Expense.Detail, menor que el del pendiente: es adonde va al confirmarlo.
     private const int MaxDescriptionLength = 500;
-    private const int MaxDetailLength = 200;
 
     /// <summary>
     /// Parsea los correos y agrega al unit of work un pendiente por cada consumo. No guarda: la fuente
@@ -91,7 +89,6 @@ public class BankEmailIngestor(
                 date: DateTime.SpecifyKind(parsed.Date, DateTimeKind.Utc),
                 currency: currency,
                 suggestedCategoryId: suggested?.CategoryId,
-                detail: Truncate(BuildDetail(parsed.Bank, message.Subject), MaxDetailLength),
                 paymentMethod: paymentMethod);
 
             await pendingExpenseRepository.CreateAsync(pending);
@@ -138,9 +135,9 @@ public class BankEmailIngestor(
 
         foreach (var pending in created)
         {
-            var duplicate = ExpenseDuplicateFinder.Find(
-                recentExpenses, pending.Description, pending.Amount, pending.Date, pending.Currency.ToString());
-            var (title, body, categoryId) = BuildNotification(pending, duplicate, recentExpenses);
+            var isDuplicate = ExpenseDuplicateFinder.Find(
+                recentExpenses, pending.Description, pending.Amount, pending.Date, pending.Currency.ToString()).IsDuplicate;
+            var (title, body, categoryId) = BuildNotification(pending, isDuplicate, recentExpenses);
 
             await pushNotificationService.SendToCurrentUserAsync(
                 title,
@@ -161,8 +158,7 @@ public class BankEmailIngestor(
                         detail = pending.Detail,
                         suggestedCategoryId = pending.SuggestedCategoryId,
                         paymentMethodId = pending.PaymentMethodId,
-                        isDuplicate = duplicate.IsDuplicate,
-                        posibleDuplicateExpense = duplicate.PosibleDuplicate.ToModel(),
+                        isDuplicate,
                     },
                 },
                 pendingCount,
@@ -174,20 +170,16 @@ public class BankEmailIngestor(
 
     /// <summary>
     /// Texto y botones de la push de un consumo. El duplicado usa el mismo criterio que la pantalla de
-    /// revisión (<see cref="ExpenseDuplicateFinder"/>), para que la push y la card digan lo mismo.
+    /// revisión (<see cref="ExpenseDuplicateFinder"/>), para que la push y la card digan lo mismo. Los
+    /// consumos del correo no avisan de posibles duplicados (mismo monto con otra descripción o fecha).
     /// </summary>
     private static (string Title, string Body, string CategoryId) BuildNotification(
-        PendingExpense pending, ExpenseDuplicateMatch duplicate, IReadOnlyList<Expense> recentExpenses)
+        PendingExpense pending, bool isDuplicate, IReadOnlyList<Expense> recentExpenses)
     {
         var amount = FormatAmount(pending.Currency, pending.Amount);
 
-        if (duplicate.IsDuplicate)
+        if (isDuplicate)
             return ("Consumo duplicado", $"{amount} en {pending.Description} ya está registrado. ¿Lo guardas igual?", ReviewCategory);
-
-        if (duplicate.PosibleDuplicate is { } similar)
-            return ("Posible duplicado",
-                $"{amount} en {pending.Description}. Ya tienes {FormatAmount(similar.Currency, similar.Amount)} en {similar.Description} el {similar.Date:dd/MM}.",
-                ReviewCategory);
 
         var categoryName = pending.SuggestedCategoryId is { } categoryId
             ? recentExpenses.FirstOrDefault(e => e.CategoryId == categoryId)?.Category?.Name
@@ -199,9 +191,6 @@ public class BankEmailIngestor(
     }
 
     private static string FormatAmount(Currency currency, decimal amount) => $"{CurrencySymbol(currency)} {amount:N2}";
-
-    private static string BuildDetail(string? bank, string subject)
-        => string.IsNullOrWhiteSpace(bank) ? subject : $"{bank} · {subject}";
 
     // Sin partir un emoji al medio: medio par sustituto no se puede guardar.
     private static string Truncate(string value, int maxLength)

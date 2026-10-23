@@ -14,7 +14,7 @@ import { PendingExpense } from '../types'
 /** El consumo tal como lo trae la notificación (lo arma BankEmailIngestor en el backend). */
 export type PendingExpenseSeed = Pick<
   PendingExpense,
-  | 'id' | 'description' | 'amount' | 'date' | 'currency' | 'detail' | 'isDuplicate' | 'posibleDuplicateExpense'
+  | 'id' | 'description' | 'amount' | 'date' | 'currency' | 'detail' | 'isDuplicate'
   | 'suggestedCategoryId' | 'paymentMethodId'
 >
 
@@ -43,7 +43,6 @@ function toRow(p: PendingExpenseSeed): EditableExpenseRow {
     tagIds: [],
     paymentMethodId: p.paymentMethodId ? String(p.paymentMethodId) : '',
     isDuplicate: p.isDuplicate,
-    posibleDuplicateExpense: p.posibleDuplicateExpense ?? undefined,
     isAutoCategory: !!p.suggestedCategoryId,
   }
 }
