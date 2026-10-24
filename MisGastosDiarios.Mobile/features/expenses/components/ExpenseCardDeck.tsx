@@ -20,7 +20,7 @@ import { EditableExpenseRow } from '../types'
 import { ALL_IONICONS } from '../utils/allIonicons'
 import { CategoryModal } from './CategoryModal'
 import { ConfirmDialog, confirmStyles } from './ConfirmDialog'
-import { ExpenseCardFields, cardStyles, currencySymbol, formatLongDate } from './ExpenseCardFields'
+import { ExpenseCardFields, cardStyles, currencySymbol, formatLongDate, withCategoryFirst } from './ExpenseCardFields'
 
 type Props = {
   /** Cola a revisar. Cuando cambia la identidad del array, el mazo se reinicia. */
@@ -78,13 +78,19 @@ export function ExpenseCardDeck({ rows: initialRows, localCurrency, onSave, onDi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentIndex, rows.length])
 
+  // La categoría con la que llegó el gasto (p. ej. la del aviso del banco) va primera en la lista, para que se
+  // note. Es la original: si el usuario elige otra, el orden no salta.
+  const currentId = rows[currentIndex]?.id
+  const arrivedCategoryId = initialRows.find(r => r.id === currentId)?.categoryId
+  const orderedCategories = withCategoryFirst(categories, arrivedCategoryId)
+
   // Auto-scroll al chip de categoría seleccionada al cambiar de card
   useEffect(() => {
     const row = rows[currentIndex]
-    if (!row?.categoryId || categories.length === 0) return
-    const idx = categories.findIndex(c => String(c.id) === row.categoryId)
+    if (!row?.categoryId || orderedCategories.length === 0) return
+    const idx = orderedCategories.findIndex(c => String(c.id) === row.categoryId)
     if (idx < 0) return
-    const half = Math.ceil(categories.length / 2)
+    const half = Math.ceil(orderedCategories.length / 2)
     const col = idx < half ? idx : idx - half
     const chipColumn = 68 + 6 // chip width + gap
     const x = Math.max(0, col * chipColumn - 60)
@@ -379,7 +385,7 @@ export function ExpenseCardDeck({ rows: initialRows, localCurrency, onSave, onDi
               onChange={updateCurrentRow}
               onToggleCategory={setCategory}
               onCreateCategory={() => setShowCreateCat(true)}
-              categories={categories}
+              categories={orderedCategories}
               paymentMethods={paymentMethods}
               localCurrency={localCurrency}
               catScrollRef={catScrollRef}
