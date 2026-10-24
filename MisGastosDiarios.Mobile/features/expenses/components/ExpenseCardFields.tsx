@@ -30,6 +30,12 @@ export function chunkInTwo<T>(arr: T[]): [T[], T[]] {
   return [arr.slice(0, half), arr.slice(half)]
 }
 
+/** Pone primero la categoría indicada (p. ej. la que trae asignada un consumo detectado), para que se note. */
+export function withCategoryFirst(categories: ExpenseCategory[], categoryId: string | undefined): ExpenseCategory[] {
+  const first = categoryId ? categories.find(c => String(c.id) === categoryId) : undefined
+  return first ? [first, ...categories.filter(c => c !== first)] : categories
+}
+
 export function AddCategoryChip({ onPress, style }: { onPress: () => void; style?: object }) {
   return (
     <TouchableOpacity style={[cardStyles.addCatChip, style]} onPress={onPress} activeOpacity={0.7}>
@@ -157,38 +163,53 @@ export function ExpenseCardFields({
         <Ionicons name="pencil-sharp" size={14} color="#64748b" style={cardStyles.inputPencil} />
       </View>
 
-      {/* Monto */}
-      <Text style={[cardStyles.cardLabel, { marginTop: 6 }]}>Monto</Text>
-      <View style={cardStyles.amountRow}>
-        <Text style={cardStyles.amountSymbol}>{currencySymbol(value.currency)}</Text>
+      {/* Detalle */}
+      <Text style={[cardStyles.cardLabel, { marginTop: 6 }]}>Detalle (opcional)</Text>
+      <View style={cardStyles.inputWithIcon}>
         <TextInput
-          ref={amountInputRef}
-          style={[cardStyles.cardLargeInput, cardStyles.amountInput, cardStyles.amountInputField]}
-          value={value.amount}
-          onChangeText={v => onChange('amount', v)}
-          keyboardType="decimal-pad"
-          placeholderTextColor="#6b728055"
-          placeholder="0.00"
+          style={[cardStyles.detailInput, cardStyles.inputWithPencilField]}
+          value={value.detail}
+          onChangeText={v => onChange('detail', v)}
+          placeholderTextColor="#5B616E"
+          placeholder="Detalle adicional"
         />
-        <Ionicons name="pencil-sharp" size={14} color="#64748b" style={cardStyles.inputPencil} />
+        <Ionicons name="pencil-sharp" size={14} color="#64748b" style={cardStyles.inputPencilCentered} />
       </View>
-      <View style={cardStyles.currencyToggle}>
-        <TouchableOpacity
-          style={[cardStyles.currencyBtn, value.currency === localCurrency && cardStyles.currencyBtnActive]}
-          onPress={() => onChange('currency', localCurrency)}
-        >
-          <Text style={[cardStyles.currencyBtnText, value.currency === localCurrency && cardStyles.currencyBtnTextActive]}>
-            {localCurrency}
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[cardStyles.currencyBtn, value.currency === 'USD' && cardStyles.currencyBtnActive]}
-          onPress={() => onChange('currency', 'USD')}
-        >
-          <Text style={[cardStyles.currencyBtnText, value.currency === 'USD' && cardStyles.currencyBtnTextActive]}>
-            USD
-          </Text>
-        </TouchableOpacity>
+
+      {/* Monto + moneda en la misma línea */}
+      <Text style={[cardStyles.cardLabel, { marginTop: 10 }]}>Monto</Text>
+      <View style={cardStyles.amountLine}>
+        <View style={[cardStyles.amountRow, cardStyles.amountRowFlex]}>
+          <Text style={cardStyles.amountSymbol}>{currencySymbol(value.currency)}</Text>
+          <TextInput
+            ref={amountInputRef}
+            style={[cardStyles.cardLargeInput, cardStyles.amountInput, cardStyles.amountInputField]}
+            value={value.amount}
+            onChangeText={v => onChange('amount', v)}
+            keyboardType="decimal-pad"
+            placeholderTextColor="#6b728055"
+            placeholder="0.00"
+          />
+          <Ionicons name="pencil-sharp" size={14} color="#64748b" style={cardStyles.inputPencil} />
+        </View>
+        <View style={cardStyles.currencyToggle}>
+          <TouchableOpacity
+            style={[cardStyles.currencyBtn, value.currency === localCurrency && cardStyles.currencyBtnActive]}
+            onPress={() => onChange('currency', localCurrency)}
+          >
+            <Text style={[cardStyles.currencyBtnText, value.currency === localCurrency && cardStyles.currencyBtnTextActive]}>
+              {localCurrency}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[cardStyles.currencyBtn, value.currency === 'USD' && cardStyles.currencyBtnActive]}
+            onPress={() => onChange('currency', 'USD')}
+          >
+            <Text style={[cardStyles.currencyBtnText, value.currency === 'USD' && cardStyles.currencyBtnTextActive]}>
+              USD
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {belowAmount}
@@ -256,18 +277,6 @@ export function ExpenseCardFields({
         </>
       )}
 
-      {/* Detalle */}
-      <Text style={[cardStyles.cardLabel, { marginTop: 10 }]}>Detalle (opcional)</Text>
-      <View style={cardStyles.inputWithIcon}>
-        <TextInput
-          style={[cardStyles.detailInput, cardStyles.inputWithPencilField]}
-          value={value.detail}
-          onChangeText={v => onChange('detail', v)}
-          placeholderTextColor="#5B616E"
-          placeholder="Detalle adicional"
-        />
-        <Ionicons name="pencil-sharp" size={14} color="#64748b" style={cardStyles.inputPencilCentered} />
-      </View>
     </View>
   )
 }
@@ -362,11 +371,11 @@ export const cardStyles = StyleSheet.create({
     borderBottomWidth: 0,
     marginBottom: 0,
   },
+  amountLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  amountRowFlex: { flex: 1 },
   currencyToggle: {
     flexDirection: 'row',
     gap: 6,
-    marginTop: 4,
-    marginBottom: 2,
   },
   currencyBtn: {
     paddingVertical: 3,

@@ -14,7 +14,7 @@ import {
   View,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ExpenseCardFields, ExpenseCardValue, cardStyles, currencySymbol } from '@/features/expenses/components/ExpenseCardFields'
+import { ExpenseCardFields, ExpenseCardValue, cardStyles, currencySymbol, withCategoryFirst } from '@/features/expenses/components/ExpenseCardFields'
 import { toLocalIsoDate } from '@/features/expenses/utils/periodRange'
 import { DEMO_CATEGORIES, DEMO_PUSH, demoCategoryName } from './demoData'
 import { CoachBubble, DemoBadge, PrimaryButton } from './OnboardingUI'
@@ -201,7 +201,7 @@ export function OnboardingNotificationDemo({ currency, source, onNext }: Props) 
                 value={review}
                 onChange={(field, value) => setReview(prev => ({ ...prev, [field]: value }))}
                 onToggleCategory={categoryId => setReview(prev => ({ ...prev, categoryId }))}
-                categories={DEMO_CATEGORIES}
+                categories={withCategoryFirst(DEMO_CATEGORIES, String(DEMO_PUSH.categoryId))}
                 localCurrency={currency}
                 fill={false}
               />

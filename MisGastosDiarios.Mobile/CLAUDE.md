@@ -77,7 +77,9 @@ features/
     api/                    # Clientes HTTP (expensesApi, categoriesApi, tagsApi...)
     components/             # CreateExpenseModal, EditExpenseModal, ImportFromPhotoModal,
                             #   ExpenseCardDeck (mazo tipo Tinder, compartido con /pending),
-                            #   ExpenseCardFields (card compartido), ConfirmDialog (modal compartido)
+                            #   ExpenseCardFields (card compartido: descripción, detalle, monto con la moneda
+                            #   al lado, categoría, medio de pago; en el mazo la categoría con la que llegó
+                            #   el gasto va primera), ConfirmDialog (modal compartido)
     hooks/                  # useExpenses, useCreateExpense, useExpenseCategories, useExpenseTags, etc.
     expensesStore.ts        # Notificador "los gastos cambiaron" (refresco entre pantallas)
     types.ts                # Tipos TypeScript de expenses
