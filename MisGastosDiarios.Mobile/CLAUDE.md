@@ -15,7 +15,7 @@ App mobile de gestión de gastos personales. Es la versión mobile de CobraBotPr
 | Analizar: resumen del período (contra el anterior al mismo día, proyección de cierre, insights), tendencias de 6/12 meses, hábitos (finde vs semana, día de la semana, calendario, cada cuánto —"interdiario"—, quincenas, lo que se repite, pagos fijos) y detalle por categoría. Los números los calcula el backend | ✅ |
 | "¿Puedo gastar?": consulta rápida, responde sí / con tope / no y hasta cuánto | ✅ |
 | Ahorro total (ahorro inicial + ingresos − gastos de cada mes) y metas de ahorro; el analista los ve | ✅ |
-| "Me deben": deudores, sus deudas (cuentas por cobrar) y los pagos que te hacen (repartidos solos o a una deuda) | ✅ |
+| "Me deben": deudores, sus deudas (cuentas por cobrar) y los pagos que te hacen (repartidos solos o a una deuda); un consumo del correo se anota como deuda con "Me lo deben" | ✅ |
 | Plantillas de gastos frecuentes | ✅ |
 | Ingresos (sin categorías: se sugieren los que se repiten, como el sueldo) | ✅ |
 | Categorías de gastos | ✅ |
@@ -103,7 +103,8 @@ features/
   incomes/                  # Ingresos: api, useIncomes, incomesStore, sugerencias desde el historial
   goals/                    # Metas de ahorro: api, useSavingsGoals, goalsStore, GoalCard, GoalFormModal
   debts/                    # "Me deben": debtsApi (deudores, cuentas por cobrar y pagos), useDebtsData, debtsStore,
-                            #   cards (deudor, deuda, pago) y modales (deudor, deuda, registrar pago); utils: vencimientos
+                            #   cards (deudor, deuda, pago) y modales (deudor, deuda, registrar pago, y
+                            #   ConsumptionDebtModal: "Me lo deben" de un consumo del correo); utils: vencimientos
   savings/                  # Ahorro total: api, useSavings (se recalcula al cambiar gastos/ingresos),
                             #   SavingsCard, InitialSavingsModal
   onboarding/               # Onboarding sin sesión: preguntas (answers), "Tu plan", demos del aviso y de la foto,
@@ -386,6 +387,27 @@ cuenta por cobrar. Todo en moneda local.
     centavos; descripción hasta 60 caracteres, nombre hasta 55).
 - Cada alta, edición, pago o eliminación llama a `notifyDebtsChanged()` (`features/debts/debtsStore.ts`) y se
   refrescan la lista y el detalle.
+
+### "Me lo deben" en los consumos del correo
+
+En la revisión de consumos (`/pending`), entre Descartar y Guardar, "Me lo deben" (`ConsumptionDebtModal`, lo monta
+`PendingReview`; el mazo lo muestra solo si recibe `onMarkAsDebt`, así que la importación por foto no lo tiene): el
+consumo lo pagó el usuario pero todo o parte se lo debe alguien. Sin cambios en el backend:
+
+- Se elige un deudor de la lista o se escribe uno nuevo, cuánto debe (todo, la mitad u otro monto), por qué
+  (la descripción del consumo) y, si quiere, cuándo paga.
+- Primero se anota la deuda (`POST /accounts-receivable`, y antes `POST /debtors` si es nuevo). Después el consumo:
+  si debe todo, se descarta (`POST /pending-expenses/{id}/discard`): no es un gasto del usuario, y cuando le pague
+  se registra en "Me deben". Si debe una parte, el resto se guarda como su gasto
+  (`POST /pending-expenses/{id}/confirm` con `amount`, la categoría y el medio de pago de la card y, si el detalle
+  está vacío, "S/43.20 te lo debe María", para que se entienda por qué es menos que el consumo del banco).
+- Si falla lo segundo, la deuda ya está: el modal muestra "La deuda ya quedó anotada" con "Reintentar", que solo
+  saca el consumo de la lista (`PendingReview` recuerda qué consumos ya tienen su deuda, para no duplicarla).
+- Las deudas van en moneda local: un consumo en otra moneda (p. ej. en dólares) no se reparte; se anota cuánto
+  debe en soles y el consumo se descarta. La moneda que cuenta es la del correo (la que usa el backend al
+  confirmar), aunque en la card se haya tocado la otra.
+- Los botones de la push no cambian (Android admite hasta 3 y elegir a la persona necesita la pantalla): "Me lo
+  deben" está al abrir la push o desde el banner de Gastos.
 
 ## Comandos comunes
 

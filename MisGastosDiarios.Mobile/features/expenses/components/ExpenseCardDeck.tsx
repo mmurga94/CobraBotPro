@@ -35,13 +35,27 @@ type Props = {
   /** Si se pasa, el mazo trae su propia barra superior: flecha atrás + título + progreso en una sola fila. */
   onBack?: () => void
   title?: string
+  /**
+   * Si se pasa, muestra "Me lo deben" entre Descartar y Guardar (en la revisión de los consumos del correo):
+   * el gasto es de otra persona, o parte. `advance` pasa a la card siguiente cuando quedó resuelto.
+   */
+  onMarkAsDebt?: (row: EditableExpenseRow, advance: () => void) => void
 }
 
 /**
  * Mazo de cards estilo Tinder para categorizar gastos uno a uno. Lo comparten la importación
  * por foto y la revisión de los consumos detectados en el correo del banco.
  */
-export function ExpenseCardDeck({ rows: initialRows, localCurrency, onSave, onDiscard, onFinish, onBack, title }: Props) {
+export function ExpenseCardDeck({
+  rows: initialRows,
+  localCurrency,
+  onSave,
+  onDiscard,
+  onFinish,
+  onBack,
+  title,
+  onMarkAsDebt,
+}: Props) {
   const { categories } = useExpenseCategories()
   const paymentMethods = usePaymentMethods()
   const { superCategories } = useExpenseSuperCategories()
@@ -167,6 +181,17 @@ export function ExpenseCardDeck({ rows: initialRows, localCurrency, onSave, onDi
     } finally {
       setIsProcessing(false)
     }
+  }
+
+  function handleMarkAsDebt() {
+    if (isProcessing || !onMarkAsDebt) return
+    const row = rows[currentIndex]
+    if (!row) return
+    Keyboard.dismiss()
+    setError(null)
+    const index = currentIndex
+    // Avanza solo si sigue en esa card: un segundo aviso no se salta la siguiente.
+    onMarkAsDebt(row, () => setCurrentIndex(i => (i === index ? i + 1 : i)))
   }
 
   function handleReverseOrder() {
@@ -442,6 +467,20 @@ export function ExpenseCardDeck({ rows: initialRows, localCurrency, onSave, onDi
           </TouchableOpacity>
           <Text style={styles.actionLabel}>Descartar</Text>
         </View>
+        {onMarkAsDebt && (
+          <View style={styles.actionItem}>
+            <TouchableOpacity
+              style={[styles.actionBtn, styles.debtBtn, isProcessing && { opacity: 0.5 }]}
+              onPress={handleMarkAsDebt}
+              disabled={isProcessing}
+              activeOpacity={0.7}
+              accessibilityLabel="Me lo deben"
+            >
+              <Ionicons name="people-outline" size={23} color="#a78bfa" />
+            </TouchableOpacity>
+            <Text style={styles.actionLabel}>Me lo deben</Text>
+          </View>
+        )}
         <View style={styles.actionItem}>
           <TouchableOpacity
             style={[styles.actionBtn, styles.saveBtnTinder, isProcessing && { opacity: 0.5 }]}
@@ -734,6 +773,7 @@ const styles = StyleSheet.create({
   },
   discardBtn: { backgroundColor: '#ef444422', borderColor: '#ef4444' },
   saveBtnTinder: { backgroundColor: '#10b98122', borderColor: '#10b981' },
+  debtBtn: { backgroundColor: '#a78bfa1f', borderColor: '#a78bfa' },
   actionLabel: { color: '#94a3b8', fontSize: 11, fontWeight: '600' },
   compareWrap: {
     width: '100%',
