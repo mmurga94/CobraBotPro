@@ -57,6 +57,7 @@ const FEATURES: Feature[] = [
   { icon: 'calculator', text: 'Presupuesto por categoría' },
   { icon: 'money', text: 'Ingresos y cuánto te queda del mes' },
   { icon: 'trophy', text: 'Tu ahorro total y metas de ahorro' },
+  { icon: 'handshake-o', text: 'Me deben: quién te debe, cuánto y lo que ya te pagó' },
   { icon: 'credit-card', text: 'Medios de pago: cuánto gastas con cada tarjeta' },
   { icon: 'bolt', text: 'Plantillas para tus gastos de siempre' },
   { icon: 'tags', text: 'Categorías, super categorías y etiquetas' },

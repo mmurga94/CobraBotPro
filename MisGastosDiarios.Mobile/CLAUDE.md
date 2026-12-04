@@ -1,6 +1,6 @@
 # MisGastosDiarios.Mobile
 
-App mobile de gestión de gastos personales. Es la versión mobile de CobraBotPro, pero **solo implementa el módulo de gastos** — no incluye deudores, cuentas por cobrar, pagos, ni el bot de IA.
+App mobile de gestión de gastos personales. Es la versión mobile de CobraBotPro: implementa el módulo de gastos y "Me deben" (deudores, sus deudas y los pagos que te hacen) — no incluye el bot de IA de cobranzas.
 
 ## Scope: Features implementados
 
@@ -15,6 +15,7 @@ App mobile de gestión de gastos personales. Es la versión mobile de CobraBotPr
 | Analizar: resumen del período (contra el anterior al mismo día, proyección de cierre, insights), tendencias de 6/12 meses, hábitos (finde vs semana, día de la semana, calendario, cada cuánto —"interdiario"—, quincenas, lo que se repite, pagos fijos) y detalle por categoría. Los números los calcula el backend | ✅ |
 | "¿Puedo gastar?": consulta rápida, responde sí / con tope / no y hasta cuánto | ✅ |
 | Ahorro total (ahorro inicial + ingresos − gastos de cada mes) y metas de ahorro; el analista los ve | ✅ |
+| "Me deben": deudores, sus deudas (cuentas por cobrar) y los pagos que te hacen (repartidos solos o a una deuda) | ✅ |
 | Plantillas de gastos frecuentes | ✅ |
 | Ingresos (sin categorías: se sugieren los que se repiten, como el sueldo) | ✅ |
 | Categorías de gastos | ✅ |
@@ -26,10 +27,8 @@ App mobile de gestión de gastos personales. Es la versión mobile de CobraBotPr
 
 ## Features NO implementados (pertenecen a CobraBotPro.Web)
 
-- Deudores
-- Cuentas por Cobrar
-- Pagos (cascade / direct)
 - AI Agent / Bot de cobranzas (el Analista IA de gastos sí es de la app mobile)
+- Recordatorio de cobro por WhatsApp (el texto del backend dice "CobraBotPro App" y la moneda fija en S/)
 - Suscripciones
 
 No agregar estos features a la app mobile.
@@ -69,6 +68,8 @@ app/                        # Expo Router pages (file-based routing)
   settings.tsx              # Configuración (menú): permiso de la IA, política de privacidad y eliminar cuenta
   +native-intent.tsx        # Ignora el deep link de regreso del permiso de Outlook (lo atiende openAuthSessionAsync)
   goals.tsx                 # "Ahorro y metas": ahorro total arriba y las metas con su progreso
+  debtors.tsx               # "Me deben": cuánto te deben en total, lo vencido y cada deudor
+  debtor.tsx                # Detalle de un deudor (`?id=`): saldo, sus deudas (pendientes / pagadas) y sus pagos
   can-i-spend.tsx           # "¿Puedo gastar?": consulta rápida al analista
   pending.tsx               # Revisión de consumos detectados en el correo (mismo mazo de cards)
   login.tsx                 # Pantalla de login
@@ -101,6 +102,8 @@ features/
                             #   categoría), types.ts (el JSON), vistas y gráficos; utils/ solo formatea
   incomes/                  # Ingresos: api, useIncomes, incomesStore, sugerencias desde el historial
   goals/                    # Metas de ahorro: api, useSavingsGoals, goalsStore, GoalCard, GoalFormModal
+  debts/                    # "Me deben": debtsApi (deudores, cuentas por cobrar y pagos), useDebtsData, debtsStore,
+                            #   cards (deudor, deuda, pago) y modales (deudor, deuda, registrar pago); utils: vencimientos
   savings/                  # Ahorro total: api, useSavings (se recalcula al cambiar gastos/ingresos),
                             #   SavingsCard, InitialSavingsModal
   onboarding/               # Onboarding sin sesión: preguntas (answers), "Tu plan", demos del aviso y de la foto,
@@ -142,7 +145,7 @@ constants/
 - **Tabs** (sin animación de transición): Gastos, Analizar, Agregar, Menú
 - **Stack** (con animación push/pop): categories, login
 - **DrawerMenu**: slide-out animado desde la derecha. Arriba y destacado en verde, "Sincronizar correo"; después
-  Gastos, Ingresos, Ahorro y metas, Analizar, Analista IA, ¿Puedo gastar?, Categorías, Medios de pago y
+  Gastos, Ingresos, Ahorro y metas, Me deben, Analizar, Analista IA, ¿Puedo gastar?, Categorías, Medios de pago y
   "Configuración" (`app/settings.tsx`: permiso de la IA, política de privacidad y eliminar cuenta). Abajo, Cerrar
   sesión.
 - **Agregar ("+")** (`ImportFromPhotoModal`, "Agregar gasto"): dos botones, "Agregar manualmente" (verde) y "Desde
@@ -360,6 +363,30 @@ correo a la API, que crea el pendiente y manda la push de siempre.
 - "Cambiar dirección" (`POST /email-forwarding/regenerate`) invalida la anterior: lo que siga llegando
   ahí rebota.
 
+## Me deben
+
+Las personas que le deben plata al usuario, sus deudas y los pagos que le hacen. Usa los endpoints de deudores,
+cuentas por cobrar y pagos del backend tal como están (los mismos de CobraBotPro.Web); "deuda" en la app es una
+cuenta por cobrar. Todo en moneda local.
+
+- `/debtors` (menú "Me deben"): cuánto le deben en total, lo vencido y cuántas personas le deben; cada deudor con
+  su saldo y lo vencido o la próxima fecha de pago. Primero los que tienen algo vencido, después los que más deben.
+- `/debtor?id=`: lo que le debe (con lo que ya pagó y lo vencido), llamar si tiene teléfono, "Nueva deuda" y
+  "Registrar pago"; abajo sus deudas (Pendientes, Pagadas, Todas) y sus pagos, con cómo se repartió cada uno.
+- Registrar pago: "Lo que debe, repartido solo" (`POST /payments/cascade`: el backend lo aplica primero a lo que
+  vence antes y las deudas sin fecha al final) o a una deuda (`POST /payments/direct`). No deja pagar más de lo que
+  debe. Se abre también desde el botón de cada deuda, con esa deuda elegida.
+- Reglas del backend que la app respeta (no cambiarlas desde acá):
+  - Una deuda con pagos no se puede editar: se abre de solo lectura, con sus pagos y "Registrar pago".
+  - Un deudor con pagos no se puede eliminar (el backend falla por la clave foránea): la app lo avisa antes.
+    Eliminar un deudor sin pagos borra también sus deudas.
+  - La API no tiene editar ni eliminar pagos, ni eliminar deudas.
+  - `POST /debtors` no devuelve el id: se busca en la lista por el nombre, que es único por usuario.
+  - El backend no valida montos ni descripciones al crear una deuda: lo valida la app (montos > 0, redondeados a
+    centavos; descripción hasta 60 caracteres, nombre hasta 55).
+- Cada alta, edición, pago o eliminación llama a `notifyDebtsChanged()` (`features/debts/debtsStore.ts`) y se
+  refrescan la lista y el detalle.
+
 ## Comandos comunes
 
 ```bash
@@ -461,6 +488,15 @@ antepone `EXPO_PUBLIC_API_BASE_URL` (sin prefijo `/api`). Endpoints usados:
 - Pendientes: `GET /pending-expenses`, `POST /pending-expenses/{id}/confirm`,
   `POST /pending-expenses/{id}/discard`
 - Dispositivos: `POST /devices` (Expo push token)
+- Me deben (JSON de deudores y deudas en snake_case, el de pagos en camelCase; fechas `YYYY-MM-DD`):
+  - Deudores: `GET /debtors`, `POST /debtors` (`name`, `phone` opcional), `PUT /debtors` (con `id`),
+    `DELETE /debtors?debtorId=`
+  - Deudas: `GET /accounts-receivable?paid=false` (lo vencido de la lista), `GET /accounts-receivable/debtor/{id}`,
+    `POST /accounts-receivable` (`debtorId`, `description`, `amount`, `dueDate` opcional), `PUT /accounts-receivable`
+    (con `id`; solo sin pagos)
+  - Pagos: `GET /payments/debtor/{id}` (con cómo se aplicó cada uno), `POST /payments/cascade`
+    (`debtorId`, `totalAmount`, `description`), `POST /payments/direct` (`debtorId`, `accountsReceivableId`, `amount`,
+    `description`)
 
 ## Tema visual
 

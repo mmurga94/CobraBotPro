@@ -25,6 +25,7 @@ const navItems = [
   { label: 'Gastos', icon: 'money' as const, route: '/(tabs)/' },
   { label: 'Ingresos', icon: 'line-chart' as const, route: '/incomes' },
   { label: 'Ahorro y metas', icon: 'flag' as const, route: '/goals' },
+  { label: 'Me deben', icon: 'handshake-o' as const, route: '/debtors' },
   { label: 'Analizar', icon: 'pie-chart' as const, route: '/(tabs)/two' },
   { label: 'Analista IA', icon: 'magic' as const, route: '/analyst' },
   { label: '¿Puedo gastar?', icon: 'question-circle' as const, route: '/can-i-spend' },
