@@ -73,6 +73,8 @@ function toPayments(dto: DebtorPaymentsDto): Payment[] {
   }))
 }
 
+type WhatsAppMessageDto = { phone: string; message: string; whatsapp_url: string }
+
 export const debtsApi = {
   getDebtors: async (): Promise<Debtor[]> =>
     (await apiClient.get<DebtorDto[]>('/debtors')).map(toDebtor),
@@ -86,6 +88,9 @@ export const debtsApi = {
     apiClient.delete(`/debtors?debtorId=${id}`),
 
   /** Las deudas sin pagar de todos los deudores: lo vencido y lo próximo de la lista. */
+  /** El mensaje de cobro con sus deudas pendientes y el enlace de WhatsApp (sin la firma de CobraBotPro). */
+  getWhatsAppUrl: async (debtorId: number): Promise<string> =>
+    (await apiClient.get<WhatsAppMessageDto>(`/debtors/${debtorId}/whatsapp-message?signature=false`)).whatsapp_url,
   getUnpaidDebts: async (): Promise<Debt[]> =>
     (await apiClient.get<DebtDto[]>('/accounts-receivable?paid=false')).map(toDebt),
   getDebtsByDebtor: async (debtorId: number): Promise<Debt[]> =>

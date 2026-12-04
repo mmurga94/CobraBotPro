@@ -1,6 +1,7 @@
 using CobraBotPro.Application.DebtorServices.GetWhatsAppMessage.Models;
 using CobraBotPro.Domain.DebtorAggregate;
 using CobraBotPro.Domain.Entities;
+using CobraBotPro.Domain.Enums;
 using CobraBotPro.Domain.RepositoryInterfaces;
 using CobraBotPro.Domain.RepositoryInterfaces.Params;
 using MediatR;
@@ -9,7 +10,8 @@ namespace CobraBotPro.Application.DebtorServices.GetWhatsAppMessage.RequestAndHa
 
 public class GetWhatsAppMessageHandler(
     IDebtorRepository debtorRepository,
-    IAccountsReceivableRepository accountsReceivableRepository)
+    IAccountsReceivableRepository accountsReceivableRepository,
+    IUserSettingsRepository userSettingsRepository)
     : IRequestHandler<GetWhatsAppMessageRequest, GetWhatsAppMessageResponse>
 {
     public async Task<GetWhatsAppMessageResponse> Handle(
@@ -33,7 +35,11 @@ public class GetWhatsAppMessageHandler(
         IEnumerable<AccountsReceivable> accounts =
             await accountsReceivableRepository.GetAccountsReceivableByDebtorIdAsync(parameters);
 
-        string message = BuildMessage(debtor.Name, accounts, request.DueDate);
+        // Los montos van en la moneda del usuario (las deudas no tienen moneda propia).
+        var settings = await userSettingsRepository.GetByUserIdAsync() ?? UserSettings.CreateDefault();
+        string symbol = CurrencySymbol(settings.LocalCurrency);
+
+        string message = BuildMessage(debtor.Name, accounts, request.DueDate, symbol, request.IncludeSignature);
         string formattedPhone = FormatPhoneForWhatsApp(debtor.Phone);
         string whatsappUrl = $"https://wa.me/{formattedPhone}?text={Uri.EscapeDataString(message)}";
 
@@ -45,7 +51,12 @@ public class GetWhatsAppMessageHandler(
         };
     }
 
-    private static string BuildMessage(string debtorName, IEnumerable<AccountsReceivable> accounts, DateOnly? dueDate)
+    private static string BuildMessage(
+        string debtorName,
+        IEnumerable<AccountsReceivable> accounts,
+        DateOnly? dueDate,
+        string symbol,
+        bool includeSignature)
     {
         var accountsList = accounts.ToList();
         int accountCount = accountsList.Count;
@@ -73,17 +84,47 @@ public class GetWhatsAppMessageHandler(
         {
             if(!account.Paid)
             {
-                messageBuilder.AppendLine($"• {account.Description} - Saldo: S/ {account.GetBalance():F2}");
+                messageBuilder.AppendLine($"• {account.Description} - Saldo: {symbol} {account.GetBalance():F2}");
             }
         }
 
         messageBuilder.AppendLine();
-        messageBuilder.AppendLine($"Total: S/ {totalDebt:F2}.");
-        messageBuilder.AppendLine();
-        messageBuilder.Append("Este mensaje fue enviado con CobraBotPro App.");
+        if (includeSignature)
+        {
+            messageBuilder.AppendLine($"Total: {symbol} {totalDebt:F2}.");
+            messageBuilder.AppendLine();
+            messageBuilder.Append("Este mensaje fue enviado con CobraBotPro App.");
+        }
+        else
+        {
+            messageBuilder.Append($"Total: {symbol} {totalDebt:F2}.");
+        }
 
         return messageBuilder.ToString();
     }
+
+    // Los mismos símbolos que muestra la app mobile (S/, $, R$...); PEN sigue siendo "S/" como antes.
+    private static string CurrencySymbol(Currency currency) => currency switch
+    {
+        Currency.PEN => "S/",
+        Currency.USD => "$",
+        Currency.MXN => "MX$",
+        Currency.COP => "$",
+        Currency.ARS => "$",
+        Currency.BRL => "R$",
+        Currency.CLP => "$",
+        Currency.BOB => "Bs.",
+        Currency.UYU => "$U",
+        Currency.PYG => "₲",
+        Currency.GTQ => "Q",
+        Currency.HNL => "L",
+        Currency.NIO => "C$",
+        Currency.CRC => "₡",
+        Currency.DOP => "RD$",
+        Currency.EUR => "€",
+        Currency.GBP => "£",
+        _ => currency.ToString(),
+    };
 
     private static string FormatPhoneForWhatsApp(string phone)
     {

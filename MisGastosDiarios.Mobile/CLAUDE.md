@@ -28,7 +28,6 @@ App mobile de gestión de gastos personales. Es la versión mobile de CobraBotPr
 ## Features NO implementados (pertenecen a CobraBotPro.Web)
 
 - AI Agent / Bot de cobranzas (el Analista IA de gastos sí es de la app mobile)
-- Recordatorio de cobro por WhatsApp (el texto del backend dice "CobraBotPro App" y la moneda fija en S/)
 - Suscripciones
 
 No agregar estos features a la app mobile.
@@ -377,6 +376,12 @@ cuenta por cobrar. Todo en moneda local.
 - Registrar pago: "Lo que debe, repartido solo" (`POST /payments/cascade`: el backend lo aplica primero a lo que
   vence antes y las deudas sin fecha al final) o a una deuda (`POST /payments/direct`). No deja pagar más de lo que
   debe. Se abre también desde el botón de cada deuda, con esa deuda elegida.
+- "Cobrar por WhatsApp" (en `/debtor` si tiene teléfono y algo pendiente): pide el mensaje al backend
+  (`GET /debtors/{id}/whatsapp-message?signature=false`) y abre el `whatsapp_url` que devuelve. Sin teléfono, se
+  muestra "Agrega su teléfono para cobrarle por WhatsApp", que abre la edición del deudor.
+  - `signature=false` saca la firma "Este mensaje fue enviado con CobraBotPro App." (la web no manda el parámetro y
+    la mantiene). El monto va con el símbolo de la moneda local del usuario. Un backend sin este cambio ignora el
+    parámetro: desplegar el backend antes de publicar la app.
 - Reglas del backend que la app respeta (no cambiarlas desde acá):
   - Una deuda con pagos no se puede editar: se abre de solo lectura, con sus pagos y "Registrar pago".
   - Un deudor con pagos no se puede eliminar (el backend falla por la clave foránea): la app lo avisa antes.
@@ -512,7 +517,8 @@ antepone `EXPO_PUBLIC_API_BASE_URL` (sin prefijo `/api`). Endpoints usados:
 - Dispositivos: `POST /devices` (Expo push token)
 - Me deben (JSON de deudores y deudas en snake_case, el de pagos en camelCase; fechas `YYYY-MM-DD`):
   - Deudores: `GET /debtors`, `POST /debtors` (`name`, `phone` opcional), `PUT /debtors` (con `id`),
-    `DELETE /debtors?debtorId=`
+    `DELETE /debtors?debtorId=`, `GET /debtors/{id}/whatsapp-message?signature=false` (`phone`, `message`,
+    `whatsapp_url`)
   - Deudas: `GET /accounts-receivable?paid=false` (lo vencido de la lista), `GET /accounts-receivable/debtor/{id}`,
     `POST /accounts-receivable` (`debtorId`, `description`, `amount`, `dueDate` opcional), `PUT /accounts-receivable`
     (con `id`; solo sin pagos)

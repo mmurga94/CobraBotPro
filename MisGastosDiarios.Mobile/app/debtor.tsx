@@ -12,6 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { LinearGradient } from 'expo-linear-gradient'
 import { FontAwesome, Ionicons } from '@expo/vector-icons'
+import { debtsApi } from '@/features/debts/api/debtsApi'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { GradientIcon } from '@/components/GradientIcon'
 import { GradientAmount, HighlightCard, Separator } from '@/features/analysis/components/AnalysisCards'
@@ -26,7 +27,7 @@ import { PaymentCard } from '@/features/debts/components/PaymentCard'
 import { PaymentFormModal } from '@/features/debts/components/PaymentFormModal'
 import { useDebtorDebts, useDebtorPayments, useDebtors } from '@/features/debts/hooks/useDebtsData'
 import { Debt } from '@/features/debts/types'
-import { sortDebts, summarizeDebts, toCents } from '@/features/debts/utils'
+import { errorMessage, sortDebts, summarizeDebts, toCents } from '@/features/debts/utils'
 import { useUserSettings } from '@/features/settings/hooks/useUserSettings'
 
 type Tab = 'debts' | 'payments'
@@ -53,6 +54,8 @@ export default function DebtorScreen() {
   const [debtForm, setDebtForm] = useState<{ open: boolean; debt?: Debt }>({ open: false })
   const [paymentForm, setPaymentForm] = useState<{ open: boolean; debtId: number | null }>({ open: false, debtId: null })
   const [refreshing, setRefreshing] = useState(false)
+  const [whatsAppLoading, setWhatsAppLoading] = useState(false)
+  const [whatsAppError, setWhatsAppError] = useState<string | null>(null)
 
   const debtor = debtors.data.find(d => d.id === debtorId)
   const summary = useMemo(() => summarizeDebts(debts.data), [debts.data])
@@ -72,6 +75,20 @@ export default function DebtorScreen() {
 
   function openPayment(debtId: number | null) {
     setPaymentForm({ open: true, debtId })
+  }
+
+  // El backend arma el mensaje (sus deudas pendientes y el total, en la moneda del usuario) y el enlace a su número.
+  async function remindByWhatsApp() {
+    if (whatsAppLoading) return
+    setWhatsAppLoading(true)
+    setWhatsAppError(null)
+    try {
+      await Linking.openURL(await debtsApi.getWhatsAppUrl(debtorId))
+    } catch (e) {
+      setWhatsAppError(errorMessage(e, 'No se pudo abrir WhatsApp. Intenta de nuevo.'))
+    } finally {
+      setWhatsAppLoading(false)
+    }
   }
 
   function callDebtor() {
@@ -213,6 +230,29 @@ export default function DebtorScreen() {
             <Text style={[styles.payBtnText, !canPay && styles.payBtnTextDisabled]}>Registrar pago</Text>
           </TouchableOpacity>
         </View>
+
+        {/* Cobrar por WhatsApp: con algo pendiente; sin teléfono, se ofrece agregarlo. */}
+        {canPay && (debtor.phone ? (
+          <>
+            <TouchableOpacity
+              style={styles.whatsAppBtn}
+              onPress={() => void remindByWhatsApp()}
+              disabled={whatsAppLoading}
+              activeOpacity={0.8}
+            >
+              {whatsAppLoading
+                ? <ActivityIndicator color="#4ade80" />
+                : <FontAwesome name="whatsapp" size={18} color="#4ade80" />}
+              <Text style={styles.whatsAppBtnText}>Cobrar por WhatsApp</Text>
+            </TouchableOpacity>
+            {whatsAppError && <Text style={styles.whatsAppError}>{whatsAppError}</Text>}
+          </>
+        ) : (
+          <TouchableOpacity onPress={() => setDebtorFormOpen(true)} style={styles.addPhoneHint} activeOpacity={0.7}>
+            <FontAwesome name="whatsapp" size={14} color="#6b7280" />
+            <Text style={styles.addPhoneHintText}>Agrega su teléfono para cobrarle por WhatsApp</Text>
+          </TouchableOpacity>
+        ))}
 
         <SegmentedControl<Tab>
           options={[
@@ -402,6 +442,31 @@ const styles = StyleSheet.create({
   payBtnDisabled: { backgroundColor: '#374151' },
   payBtnText: { color: '#ffffff', fontSize: 14, fontWeight: '600' },
   payBtnTextDisabled: { color: '#9ca3af' },
+  whatsAppBtn: {
+    height: 44,
+    borderRadius: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: -4,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: '#16a34a88',
+    backgroundColor: '#16a34a1f',
+  },
+  whatsAppBtnText: { color: '#4ade80', fontSize: 14, fontWeight: '600' },
+  whatsAppError: { color: '#f87171', fontSize: 12, textAlign: 'center', marginTop: -8, marginBottom: 12 },
+  addPhoneHint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: -4,
+    marginBottom: 14,
+    paddingVertical: 6,
+  },
+  addPhoneHintText: { color: '#6b7280', fontSize: 12, textDecorationLine: 'underline' },
   listArea: { marginTop: 12 },
   listLoading: { marginTop: 32 },
   filters: { marginBottom: 10 },
