@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { money } from '@/features/analysis/utils/format'
+import {
+  ConsumptionDebtModal,
+  DebtConsumption,
+  SavedConsumptionDebt,
+} from '@/features/debts/components/ConsumptionDebtModal'
+import { parseAmount } from '@/features/debts/utils'
 import { ExpenseCardDeck } from '@/features/expenses/components/ExpenseCardDeck'
 import { notifyExpensesChanged } from '@/features/expenses/expensesStore'
 import { EditableExpenseRow } from '@/features/expenses/types'
@@ -9,7 +16,7 @@ import { useUserSettings } from '@/features/settings/hooks/useUserSettings'
 import { pendingExpensesApi } from '../api/pendingExpensesApi'
 import { usePendingExpenses } from '../hooks/usePendingExpenses'
 import { notifyPendingChanged } from '../pendingStore'
-import { PendingExpense } from '../types'
+import { ConfirmPendingExpenseDto, PendingExpense } from '../types'
 
 /** El consumo tal como lo trae la notificación (lo arma BankEmailIngestor en el backend). */
 export type PendingExpenseSeed = Pick<
@@ -47,6 +54,21 @@ function toRow(p: PendingExpenseSeed): EditableExpenseRow {
   }
 }
 
+// Lo que responde el backend al confirmar un consumo que ya no está pendiente.
+const ALREADY_PROCESSED = 'Este gasto pendiente ya fue procesado.'
+
+function toConfirmDto(row: EditableExpenseRow): ConfirmPendingExpenseDto {
+  return {
+    categoryId: row.categoryId ? parseInt(row.categoryId) : undefined,
+    amount: parseFloat(row.amount) || 0,
+    description: row.description.trim(),
+    date: new Date(row.date + 'T00:00:00').toISOString(),
+    detail: row.detail.trim() || undefined,
+    // 0 y no undefined: sin definir, el backend deja el que vino en el correo.
+    paymentMethodId: row.paymentMethodId ? parseInt(row.paymentMethodId) : 0,
+  }
+}
+
 /**
  * Revisión de los consumos detectados en el correo del banco. Reutiliza el mismo mazo de cards
  * que la importación por foto: acá el usuario solo elige categoría y guarda.
@@ -67,6 +89,11 @@ export function PendingReview({ focusId, seed, onFinish, onBack, title }: Props)
   const [deckRows, setDeckRows] = useState<EditableExpenseRow[] | null>(() => (seed ? [toRow(seed)] : null))
   const [showingSeed, setShowingSeed] = useState(!!seed)
   const resolvedIds = useRef(new Set<string>())
+  // "Me lo deben": el consumo que se está anotando como deuda y cómo pasar a la card siguiente.
+  const [debtTarget, setDebtTarget] = useState<{ row: EditableExpenseRow; advance: () => void } | null>(null)
+  const [debtOpen, setDebtOpen] = useState(false)
+  // Deudas ya anotadas de consumos que no se pudieron sacar de la lista: al reintentar no se duplican.
+  const savedDebts = useRef(new Map<string, SavedConsumptionDebt>())
 
   useEffect(() => {
     if (deckRows === null && !isLoading && !error) setDeckRows(rows)
@@ -82,15 +109,7 @@ export function PendingReview({ focusId, seed, onFinish, onBack, title }: Props)
   }, [seed, showingSeed, isLoading, error, data, rows])
 
   async function handleSave(row: EditableExpenseRow) {
-    await pendingExpensesApi.confirm(Number(row.id), {
-      categoryId: row.categoryId ? parseInt(row.categoryId) : undefined,
-      amount: parseFloat(row.amount) || 0,
-      description: row.description.trim(),
-      date: new Date(row.date + 'T00:00:00').toISOString(),
-      detail: row.detail.trim() || undefined,
-      // 0 y no undefined: sin definir, el backend deja el que vino en el correo.
-      paymentMethodId: row.paymentMethodId ? parseInt(row.paymentMethodId) : 0,
-    })
+    await pendingExpensesApi.confirm(Number(row.id), toConfirmDto(row))
     resolvedIds.current.add(row.id)
     notifyExpensesChanged()
     void dismissPendingNotifications(Number(row.id))
@@ -99,6 +118,46 @@ export function PendingReview({ focusId, seed, onFinish, onBack, title }: Props)
   async function handleDiscard(row: EditableExpenseRow) {
     await pendingExpensesApi.discard(Number(row.id))
     resolvedIds.current.add(row.id)
+    void dismissPendingNotifications(Number(row.id))
+  }
+
+  function handleMarkAsDebt(row: EditableExpenseRow, advance: () => void) {
+    setDebtTarget({ row, advance })
+    setDebtOpen(true)
+  }
+
+  function toDebtConsumption(row: EditableExpenseRow): DebtConsumption {
+    return {
+      id: row.id,
+      description: row.description,
+      amount: parseAmount(row.amount),
+      // La del correo: el backend guarda el gasto con esa moneda aunque en la card se haya cambiado.
+      currency: deckRows?.find(r => r.id === row.id)?.currency ?? row.currency,
+      hasCategory: !!row.categoryId,
+    }
+  }
+
+  // La deuda ya quedó anotada: si queda un resto, es el gasto del usuario; si no, el consumo se descarta.
+  async function resolveAsDebt(row: EditableExpenseRow, debt: SavedConsumptionDebt) {
+    if (debt.remainder > 0) {
+      const dto = toConfirmDto(row)
+      try {
+        await pendingExpensesApi.confirm(Number(row.id), {
+          ...dto,
+          amount: debt.remainder,
+          // Para que se entienda por qué el gasto es menos que el consumo del banco.
+          detail: dto.detail ?? `${money(debt.amount, localCurrency)} te lo debe ${debt.debtorName}`,
+        })
+      } catch (e) {
+        // Un reintento después de que se perdió la respuesta: el gasto ya se guardó la primera vez.
+        if (!(e instanceof Error && e.message === ALREADY_PROCESSED)) throw e
+      }
+      notifyExpensesChanged()
+    } else {
+      await pendingExpensesApi.discard(Number(row.id))
+    }
+    resolvedIds.current.add(row.id)
+    savedDebts.current.delete(row.id)
     void dismissPendingNotifications(Number(row.id))
   }
 
@@ -117,15 +176,35 @@ export function PendingReview({ focusId, seed, onFinish, onBack, title }: Props)
 
   if (deckRows?.length) {
     return (
-      <ExpenseCardDeck
-        rows={deckRows}
-        localCurrency={localCurrency}
-        onSave={handleSave}
-        onDiscard={handleDiscard}
-        onFinish={handleFinish}
-        onBack={onBack}
-        title={title}
-      />
+      <>
+        <ExpenseCardDeck
+          rows={deckRows}
+          localCurrency={localCurrency}
+          onSave={handleSave}
+          onDiscard={handleDiscard}
+          onFinish={handleFinish}
+          onBack={onBack}
+          title={title}
+          onMarkAsDebt={handleMarkAsDebt}
+        />
+        {/* Se monta al primer "Me lo deben": recién ahí pide la lista de deudores. */}
+        {debtTarget && (
+          <ConsumptionDebtModal
+            visible={debtOpen}
+            onClose={() => setDebtOpen(false)}
+            consumption={toDebtConsumption(debtTarget.row)}
+            localCurrency={localCurrency}
+            saved={savedDebts.current.get(debtTarget.row.id)}
+            onDebtSaved={debt => savedDebts.current.set(debtTarget.row.id, debt)}
+            onResolve={debt => resolveAsDebt(debtTarget.row, debt)}
+            onDone={() => {
+              setDebtOpen(false)
+              // La card siguiente, cuando el modal ya bajó: en iOS no conviven las dos animaciones.
+              setTimeout(debtTarget.advance, 300)
+            }}
+          />
+        )}
+      </>
     )
   }
 

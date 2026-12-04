@@ -85,12 +85,15 @@ public class DebtorController(IMediator mediator)
     [HttpGet("{debtorId}/whatsapp-message")]
     public async Task<ActionResult<GetWhatsAppMessageResponse>> GetWhatsAppMessage(
         int debtorId,
-        [FromQuery] DateOnly? dueDate)
+        [FromQuery] DateOnly? dueDate,
+        // La web no lo manda y queda la firma de siempre; la app mobile manda false.
+        [FromQuery] bool signature = true)
     {
         GetWhatsAppMessageRequest request = new()
         {
             DebtorId = debtorId,
-            DueDate = dueDate
+            DueDate = dueDate,
+            IncludeSignature = signature
         };
 
         GetWhatsAppMessageResponse result = await mediator.Send(request);
