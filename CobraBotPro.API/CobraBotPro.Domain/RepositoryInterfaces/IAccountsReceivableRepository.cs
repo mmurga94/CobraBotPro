@@ -9,4 +9,5 @@ public interface IAccountsReceivableRepository
     Task<IEnumerable<AccountsReceivable>> GetAccountsReceivableAsync(GetAccountsReceivableParams? accountsReceivableParams = null);
     Task<IEnumerable<AccountsReceivable>> GetAccountsReceivableByDebtorIdAsync(GetByDebtorIdParams getByDebtorIdParams);
     Task<AccountsReceivable?> GetAccountsReceivableByIdAsync(int id);
+    void DeleteAccountsReceivable(AccountsReceivable accountsReceivable);
 }

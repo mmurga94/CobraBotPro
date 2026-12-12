@@ -6,4 +6,7 @@ public enum AccountReceivableError
     CannotUpdateWithPayments,
     InvalidDescription,
     InvalidAmount,
+    CannotDeleteWithPayments,
+    CannotMoveWithPayments,
+    SameDebtor,
 }

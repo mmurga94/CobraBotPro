@@ -359,6 +359,11 @@ export default function DebtorScreen() {
         localCurrency={localCurrency}
         debt={debtForm.debt}
         payments={payments.data}
+        debtors={debtors.data}
+        onViewDebtor={target => {
+          setDebtForm(prev => ({ ...prev, open: false }))
+          setTimeout(() => router.push({ pathname: '/debtor', params: { id: String(target.id) } }), 300)
+        }}
         onPay={debt => {
           // Un modal a la vez: en iOS el segundo no aparece si el primero todavía se está cerrando.
           setDebtForm(prev => ({ ...prev, open: false }))
