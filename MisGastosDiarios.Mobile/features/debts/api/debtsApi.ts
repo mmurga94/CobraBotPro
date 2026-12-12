@@ -100,6 +100,12 @@ export const debtsApi = {
   /** El backend no deja editar una deuda que ya tiene pagos. */
   updateDebt: (id: number, data: SaveDebtDto): Promise<void> =>
     apiClient.put('/accounts-receivable', { id, ...data }),
+  /** Solo sin pagos (los pagos son del deudor): para cuando se anotó a la persona equivocada. */
+  moveDebt: (id: number, debtorId: number): Promise<void> =>
+    apiClient.put(`/accounts-receivable/${id}/debtor`, { debtorId }),
+  /** Solo sin pagos. */
+  deleteDebt: (id: number): Promise<void> =>
+    apiClient.delete(`/accounts-receivable/${id}`),
 
   getPaymentsByDebtor: async (debtorId: number): Promise<Payment[]> =>
     toPayments(await apiClient.get<DebtorPaymentsDto>(`/payments/debtor/${debtorId}`)),

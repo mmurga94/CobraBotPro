@@ -51,4 +51,9 @@ internal class AccountsReceivableRepository(CobraBotProDbContext dbContext)
             .Include(ar => ar.Debtor)
             .FirstOrDefaultAsync(ar => ar.Id == id);
     }
+
+    public void DeleteAccountsReceivable(AccountsReceivable accountsReceivable)
+    {
+        dbContext.AccountsReceivables.Remove(accountsReceivable);
+    }
 }

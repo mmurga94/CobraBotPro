@@ -10,6 +10,9 @@ public static class AccountReceivableErrorExtension
             AccountReceivableError.CannotUpdateWithPayments => "No se puede editar una cuenta por cobrar que tiene pagos aplicados",
             AccountReceivableError.InvalidDescription => "La descripción no puede estar vacía",
             AccountReceivableError.InvalidAmount => "El monto debe ser mayor a cero",
+            AccountReceivableError.CannotDeleteWithPayments => "No se puede eliminar una deuda que tiene pagos aplicados",
+            AccountReceivableError.CannotMoveWithPayments => "No se puede pasar a otro deudor una deuda que tiene pagos aplicados",
+            AccountReceivableError.SameDebtor => "La deuda ya es de ese deudor",
             _ => string.Empty
         };
     }

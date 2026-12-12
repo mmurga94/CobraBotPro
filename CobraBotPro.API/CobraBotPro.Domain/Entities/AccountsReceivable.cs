@@ -89,4 +89,34 @@ public class AccountsReceivable : IHasUserId
 
         return Result.Success<bool, AccountReceivableError>(true);
     }
+
+    /// <summary>
+    /// Pasa la deuda a otro deudor (p. ej. se anotó a la persona equivocada). Con pagos no se puede: los pagos
+    /// son del deudor y quedarían repartidos entre dos personas.
+    /// </summary>
+    public Result<bool, AccountReceivableError> MoveToDebtor(Debtor debtor)
+    {
+        if (AmountPaid > 0)
+        {
+            return Result.Failure<bool, AccountReceivableError>(AccountReceivableError.CannotMoveWithPayments);
+        }
+
+        if (debtor.Id == DebtorId)
+        {
+            return Result.Failure<bool, AccountReceivableError>(AccountReceivableError.SameDebtor);
+        }
+
+        DebtorId = debtor.Id;
+        Debtor = debtor;
+
+        return Result.Success<bool, AccountReceivableError>(true);
+    }
+
+    /// <summary>Solo se elimina sin pagos: sus pagos quedarían sin la deuda a la que se aplicaron.</summary>
+    public Result<bool, AccountReceivableError> CanDelete()
+    {
+        return AmountPaid > 0
+            ? Result.Failure<bool, AccountReceivableError>(AccountReceivableError.CannotDeleteWithPayments)
+            : Result.Success<bool, AccountReceivableError>(true);
+    }
 }

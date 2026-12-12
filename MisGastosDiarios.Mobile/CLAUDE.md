@@ -102,7 +102,8 @@ features/
   incomes/                  # Ingresos: api, useIncomes, incomesStore, sugerencias desde el historial
   goals/                    # Metas de ahorro: api, useSavingsGoals, goalsStore, GoalCard, GoalFormModal
   debts/                    # "Me deben": debtsApi (deudores, cuentas por cobrar y pagos), useDebtsData, debtsStore,
-                            #   cards (deudor, deuda, pago) y modales (deudor, deuda, registrar pago, y
+                            #   cards (deudor, deuda, pago) y modales (deudor, deuda —con pasarla a otro deudor
+                            #   (MoveDebtView) y eliminarla—, registrar pago, y
                             #   ConsumptionDebtModal: "Me lo deben" de un consumo del correo); utils: vencimientos
   savings/                  # Ahorro total: api, useSavings (se recalcula al cambiar gastos/ingresos),
                             #   SavingsCard, InitialSavingsModal
@@ -383,14 +384,20 @@ cuenta por cobrar. Todo en moneda local.
     la mantiene). El monto va con el símbolo de la moneda local del usuario. Un backend sin este cambio ignora el
     parámetro: desplegar el backend antes de publicar la app.
 - Reglas del backend que la app respeta (no cambiarlas desde acá):
-  - Una deuda con pagos no se puede editar: se abre de solo lectura, con sus pagos y "Registrar pago".
+  - Una deuda con pagos no se puede editar, eliminar ni pasar a otro deudor (los pagos son del deudor): se abre de
+    solo lectura, con sus pagos y "Registrar pago".
   - Un deudor con pagos no se puede eliminar (el backend falla por la clave foránea): la app lo avisa antes.
     Eliminar un deudor sin pagos borra también sus deudas.
-  - La API no tiene editar ni eliminar pagos, ni eliminar deudas.
+  - La API no tiene editar ni eliminar pagos.
   - `POST /debtors` no devuelve el id: se busca en la lista por el nombre, que es único por usuario.
   - El backend no valida montos ni descripciones al crear una deuda: lo valida la app (montos > 0, redondeados a
     centavos; descripción hasta 60 caracteres, nombre hasta 55).
-- Cada alta, edición, pago o eliminación llama a `notifyDebtsChanged()` (`features/debts/debtsStore.ts`) y se
+- Una deuda sin pagos, al abrirla, tiene además "Pasar a otro deudor" y "Eliminar deuda" (con confirmación).
+  "Pasar a otro deudor" (`MoveDebtView`) se muestra dentro del mismo modal: se elige otro deudor o se escribe uno
+  nuevo (se crea antes), la deuda se va con su monto, descripción y fecha, y al terminar ofrece "Ver a …". Sirve
+  para corregir a quién se le anotó (también una deuda de "Me lo deben"). Necesita el backend con
+  `PUT /accounts-receivable/{id}/debtor` y `DELETE /accounts-receivable/{id}`: desplegarlo antes de publicar la app.
+- Cada alta, edición, pago, cambio de deudor o eliminación llama a `notifyDebtsChanged()` (`features/debts/debtsStore.ts`) y se
   refrescan la lista y el detalle.
 
 ### "Me lo deben" en los consumos del correo
@@ -521,7 +528,8 @@ antepone `EXPO_PUBLIC_API_BASE_URL` (sin prefijo `/api`). Endpoints usados:
     `whatsapp_url`)
   - Deudas: `GET /accounts-receivable?paid=false` (lo vencido de la lista), `GET /accounts-receivable/debtor/{id}`,
     `POST /accounts-receivable` (`debtorId`, `description`, `amount`, `dueDate` opcional), `PUT /accounts-receivable`
-    (con `id`; solo sin pagos)
+    (con `id`; solo sin pagos), `PUT /accounts-receivable/{id}/debtor` (`debtorId`; pasarla a otro deudor, solo sin
+    pagos) y `DELETE /accounts-receivable/{id}` (solo sin pagos)
   - Pagos: `GET /payments/debtor/{id}` (con cómo se aplicó cada uno), `POST /payments/cascade`
     (`debtorId`, `totalAmount`, `description`), `POST /payments/direct` (`debtorId`, `accountsReceivableId`, `amount`,
     `description`)

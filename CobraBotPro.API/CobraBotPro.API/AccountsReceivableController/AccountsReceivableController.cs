@@ -1,10 +1,12 @@
 using CobraBotPro.API.AccountsReceivableController.Dtos;
 using CobraBotPro.API.Common;
 using CobraBotPro.Application.AccountsReceivableServices.CreateAccountsReceivable.RequestAndHandler;
+using CobraBotPro.Application.AccountsReceivableServices.DeleteAccountsReceivable.RequestAndHandler;
 using CobraBotPro.Application.AccountsReceivableServices.GetAccountsReceivableByDebtor.Models;
 using CobraBotPro.Application.AccountsReceivableServices.GetAccountsReceivableByDebtor.RequestAndHandler;
 using CobraBotPro.Application.AccountsReceivableServices.GetAccountsReceivableByUser.Models;
 using CobraBotPro.Application.AccountsReceivableServices.GetAccountsReceivableByUser.RequestAndHandler;
+using CobraBotPro.Application.AccountsReceivableServices.MoveAccountsReceivable.RequestAndHandler;
 using CobraBotPro.Application.AccountsReceivableServices.UpdateAccountsReceivable.RequestAndHandler;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -79,5 +81,23 @@ public class AccountsReceivableController(IMediator mediator)
         }
 
         return NoContent();
+    }
+
+    /// <summary>Pasa la deuda a otro deudor. Solo sin pagos.</summary>
+    [HttpPut("{id}/debtor")]
+    public async Task<IActionResult> MoveToDebtor(int id, [FromBody] MoveAccountsReceivableDto dto)
+    {
+        var result = await mediator.Send(new MoveAccountsReceivableRequest { Id = id, DebtorId = dto.DebtorId });
+
+        return result.IsFailure ? result.GetErrorResponse() : NoContent();
+    }
+
+    /// <summary>Elimina la deuda. Solo sin pagos.</summary>
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var result = await mediator.Send(new DeleteAccountsReceivableRequest { Id = id });
+
+        return result.IsFailure ? result.GetErrorResponse() : NoContent();
     }
 }
