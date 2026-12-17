@@ -76,7 +76,7 @@ export type BudgetStatusItem = {
   availablePeriod: BudgetPeriod
   /** `available` repartido en los días que le quedan a ese período (0 si ya no queda). */
   perDay: number
-  /** "Te queda" del mes y de la semana. `thisWeek` es null con un backend que todavía no lo manda. */
+  /** "Te queda" del mes y de la semana. `thisWeek` es null sin tope semanal (o con un backend que no lo manda). */
   thisMonth: BudgetPeriodView
   thisWeek: BudgetPeriodView | null
 }
@@ -87,12 +87,8 @@ export type BudgetPeriodView = {
   spent: number
   /** Lo que queda (nunca más que lo que le queda al mes); negativo si se pasó. */
   available: number
-  /** `available` repartido en los días hasta `end`, contando hoy (0 si ya no queda). */
+  /** `available` repartido en los días que le quedan al período, contando hoy (0 si ya no queda). */
   perDay: number
-  /** yyyy-mm-dd: el domingo, o el fin de mes si la semana de un presupuesto sin tope lo cruza. */
-  end: string
-  /** Sin tope semanal: `amount` es la parte del mes que le toca a esta semana. */
-  isShare: boolean
   /** Al mes le queda menos que a la semana y eso es lo que manda. */
   limitedByMonth: boolean
 }
@@ -179,8 +175,6 @@ function normalizeStatus(status: BudgetStatusJson): BudgetStatus {
         spent: b.monthSpent,
         available: b.monthRemaining,
         perDay: b.monthRemaining > 0 ? Math.round((b.monthRemaining / status.daysLeftInMonth) * 100) / 100 : 0,
-        end: status.monthEnd,
-        isShare: false,
         limitedByMonth: false,
       },
       thisWeek: b.thisWeek ?? null,
