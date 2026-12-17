@@ -116,6 +116,35 @@ public class BudgetEndpointsTests
     }
 
     [Fact]
+    public void Status_ShouldHaveTheMonthAndTheWeekViews()
+    {
+        var periods = new BudgetPeriods(new DateOnly(2026, 12, 30));
+        var food = ForCategory(1, FoodOut, 900m);
+        var taxi = ForCategory(2, Taxi, 300m, weekly: 100m);
+        IReadOnlyList<BudgetExpense> expenses = [Spent(10, 12, FoodOut, 700m), Spent(29, 12, FoodOut, 40m), Spent(10, 12, Taxi, 250m), Spent(29, 12, Taxi, 20m)];
+
+        var response = GetBudgetStatusHandler.Build(new BudgetSnapshot(periods, "PEN",
+            [BudgetCalculator.Calculate(food, Categories, expenses, [], periods), BudgetCalculator.Calculate(taxi, Categories, expenses, [], periods)]));
+
+        var foodItem = response.Budgets.Single(b => b.Id == 1);
+        foodItem.ThisMonth.Available.Should().Be(160m);
+        foodItem.ThisMonth.PerDay.Should().Be(80m, "quedan 2 días del mes contando hoy");
+        // La semana (lunes 28 a domingo 3) solo tiene 4 días en diciembre: le tocan los 200 que quedaban el lunes.
+        foodItem.ThisWeek.IsShare.Should().BeTrue();
+        foodItem.ThisWeek.End.Should().Be(new DateOnly(2026, 12, 31));
+        foodItem.ThisWeek.Amount.Should().Be(200m);
+        foodItem.ThisWeek.Available.Should().Be(160m);
+
+        var taxiItem = response.Budgets.Single(b => b.Id == 2);
+        taxiItem.ThisWeek.IsShare.Should().BeFalse();
+        taxiItem.ThisWeek.End.Should().Be(new DateOnly(2027, 1, 3));
+        taxiItem.ThisWeek.Amount.Should().Be(100m);
+        taxiItem.ThisWeek.Available.Should().Be(30m, "a la semana le quedan 80 pero al mes solo 30");
+        taxiItem.ThisWeek.LimitedByMonth.Should().BeTrue();
+        taxiItem.ThisWeek.PerDay.Should().Be(6m, "quedan 5 días de la semana contando hoy");
+    }
+
+    [Fact]
     public void Averages_ShouldSkipTheMonthsBeforeTheFirstExpense()
     {
         var from = new DateOnly(2026, 9, 1);
