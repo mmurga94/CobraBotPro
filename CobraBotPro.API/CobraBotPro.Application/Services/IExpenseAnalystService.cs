@@ -5,9 +5,10 @@ public interface IExpenseAnalystService
     /// <summary>
     /// Responde la conversación del usuario con el analista financiero. El modelo consulta los gastos
     /// y presupuestos con herramientas; <paramref name="context"/> es lo básico (moneda, fecha,
-    /// categorías). El último mensaje es la pregunta del usuario.
+    /// categorías). El último mensaje es la pregunta del usuario. Si lo pide, el modelo también cambia sus
+    /// presupuestos.
     /// </summary>
-    Task<string> AnswerAsync(string context, IReadOnlyList<AnalystMessage> messages, AnalystDepth depth, CancellationToken cancellationToken);
+    Task<AnalystAnswer> AnswerAsync(string context, IReadOnlyList<AnalystMessage> messages, AnalystDepth depth, CancellationToken cancellationToken);
 
     /// <summary>
     /// Consulta rápida: si el usuario puede hacer el gasto de <paramref name="question"/> ("¿puedo ir a
@@ -19,6 +20,9 @@ public interface IExpenseAnalystService
 
 /// <param name="Role">"user" o "assistant".</param>
 public record AnalystMessage(string Role, string Content);
+
+/// <param name="BudgetsChanged">El analista cambió algún presupuesto porque el usuario se lo pidió.</param>
+public record AnalystAnswer(string Text, bool BudgetsChanged = false);
 
 /// <summary>
 /// Deep: el modelo grande, que razona mejor los consejos. Light: uno unas 20 veces más barato (y más rápido),

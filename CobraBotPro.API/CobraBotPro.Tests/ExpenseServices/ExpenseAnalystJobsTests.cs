@@ -24,12 +24,12 @@ public class ExpenseAnalystJobsTests
         public AnalystDepth? Depth;
         public Func<Task<string>> Answer = () => Task.FromResult("Vas bien.");
 
-        public Task<string> AnswerAsync(
+        public async Task<AnalystAnswer> AnswerAsync(
             string context, IReadOnlyList<AnalystMessage> messages, AnalystDepth depth, CancellationToken cancellationToken)
         {
             Interlocked.Increment(ref Calls);
             Depth = depth;
-            return Answer();
+            return new AnalystAnswer(await Answer());
         }
 
         public Task<SpendCheck> CheckSpendAsync(string context, string data, string question, CancellationToken cancellationToken)

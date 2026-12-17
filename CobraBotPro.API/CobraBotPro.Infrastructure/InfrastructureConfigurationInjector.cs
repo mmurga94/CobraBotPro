@@ -95,6 +95,7 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<BudgetData>();
         services.AddScoped<BudgetAlertService>();
         services.AddScoped<ExpenseAnalystTools>();
+        services.AddScoped<AnalystBudgetActions>();
         services.AddScoped<ICategoryAiAssignmentService, CategoryAiAssignmentService>();
         services.AddScoped<ITokenProtector, TokenProtector>();
         services.AddScoped<IOAuthStateService, OAuthStateService>();

@@ -13,4 +13,7 @@ public class AskExpenseAnalystResponse
     /// app que no conocen este campo.
     /// </summary>
     public int? Remaining { get; init; }
+
+    /// <summary>Con esta respuesta el analista cambió algún presupuesto (la app ofrece "Ver presupuestos").</summary>
+    public bool BudgetsChanged { get; init; }
 }

@@ -67,7 +67,7 @@ internal class ExpenseAnalystJobs(
             // Solo lo básico va en el prompt (moneda, fecha, categorías); los gastos, hábitos,
             // presupuestos e ingresos los consulta el modelo con sus herramientas.
             var answer = await analyst.AnswerAsync(await data.GetContextAsync(), messages, question.Depth, CancellationToken.None);
-            return new AnalystJobResult(AnalystJobStatus.Done, answer, question.Remaining);
+            return new AnalystJobResult(AnalystJobStatus.Done, answer.Text, question.Remaining, answer.BudgetsChanged);
         }
         catch (Exception ex)
         {

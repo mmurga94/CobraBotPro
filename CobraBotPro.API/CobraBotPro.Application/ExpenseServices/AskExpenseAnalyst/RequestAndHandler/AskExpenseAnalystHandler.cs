@@ -22,6 +22,7 @@ public class AskExpenseAnalystHandler(IExpenseAnalystJobs jobs, ICurrentUserServ
             },
             Answer = result.Answer,
             Remaining = result.Remaining,
+            BudgetsChanged = result.BudgetsChanged,
         };
     }
 }
