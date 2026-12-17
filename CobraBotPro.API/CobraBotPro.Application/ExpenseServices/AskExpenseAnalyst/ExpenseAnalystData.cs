@@ -1,4 +1,5 @@
 using System.Text;
+using CobraBotPro.Application.BudgetServices.Common;
 using CobraBotPro.Application.Common;
 using CobraBotPro.Application.ExpenseServices.Analysis;
 using CobraBotPro.Application.SavingsServices.Common;
@@ -16,7 +17,7 @@ namespace CobraBotPro.Application.ExpenseServices.AskExpenseAnalyst;
 public class ExpenseAnalystData(
     IExpenseRepository expenseRepository,
     IExpenseCategoryRepository categoryRepository,
-    IBudgetRepository budgetRepository,
+    BudgetData budgetData,
     IIncomeRepository incomeRepository,
     IPaymentMethodRepository paymentMethodRepository,
     ISavingsGoalRepository savingsGoalRepository,
@@ -105,13 +106,24 @@ public class ExpenseAnalystData(
         => string.IsNullOrWhiteSpace(paymentMethod) ||
            string.Equals(expense.PaymentMethod ?? ExpenseAnalysisSummary.NoPaymentMethod, paymentMethod.Trim(), StringComparison.OrdinalIgnoreCase);
 
-    public async Task<string> GetBudgetsAsync()
-    {
-        var budgets = (await budgetRepository.GetByUserAsync())
-            .Select(b => new AnalystBudget(b.Category?.Name ?? b.SuperCategory!.Name, b.SuperCategoryId.HasValue, b.Amount))
-            .ToList();
+    public async Task<string> GetBudgetsAsync() => ExpenseAnalysisSummary.Budgets(await LoadBudgetsAsync());
 
-        return ExpenseAnalysisSummary.Budgets(budgets, await LoadExpensesAsync(MonthStart(1), today));
+    /// <summary>Los mismos números que "Te queda" y los avisos de la app.</summary>
+    private async Task<List<AnalystBudget>> LoadBudgetsAsync()
+    {
+        var snapshot = await budgetData.GetAsync(today);
+        var (_, categories) = await LoadUserDataAsync();
+        return snapshot.Budgets.Select(s => new AnalystBudget(
+            s.Name,
+            s.Budget.CategoryId.HasValue ? "categoría"
+                : s.Budget.SuperCategoryId.HasValue ? "super categoría"
+                : $"fondo compartido de {string.Join(", ", s.CategoryIds.Select(id => categories.GetValueOrDefault(id)?.Name).OfType<string>())}",
+            s.Budget.Kind,
+            s.Month.Amount,
+            s.Month.Spent,
+            s.Transferred,
+            s.Week?.Amount,
+            s.Week?.Spent ?? 0)).ToList();
     }
 
     public async Task<string> GetIncomesAsync(int months)
@@ -147,10 +159,6 @@ public class ExpenseAnalystData(
     {
         var expenses = await LoadExpensesAsync(MonthStart(SpendCheckMonths), today);
         var patternsFrom = today.AddDays(-(SpendCheckPatternDays - 1));
-        var budgets = (await budgetRepository.GetByUserAsync())
-            .Select(b => new AnalystBudget(b.Category?.Name ?? b.SuperCategory!.Name, b.SuperCategoryId.HasValue, b.Amount))
-            .ToList();
-
         var sb = new StringBuilder();
         sb.AppendLine("GASTOS DE HOY");
         sb.AppendLine(ExpenseAnalysisSummary.ExpenseList(expenses.Where(e => e.Date == today).ToList(), MaxListedExpenses));
@@ -160,7 +168,7 @@ public class ExpenseAnalystData(
         sb.AppendLine(ExpenseAnalysisSummary.SpendingPatterns(
             expenses.Where(e => e.Date >= patternsFrom).ToList(), patternsFrom, today, await GetLargeExpenseThresholdAsync()));
         sb.AppendLine("PRESUPUESTOS");
-        sb.AppendLine(ExpenseAnalysisSummary.Budgets(budgets, expenses.Where(e => e.Date >= MonthStart(1)).ToList()));
+        sb.AppendLine(ExpenseAnalysisSummary.Budgets(await LoadBudgetsAsync()));
         sb.AppendLine("INGRESOS");
         sb.AppendLine(await GetIncomesAsync(SpendCheckMonths));
         sb.AppendLine("AHORRO Y METAS");

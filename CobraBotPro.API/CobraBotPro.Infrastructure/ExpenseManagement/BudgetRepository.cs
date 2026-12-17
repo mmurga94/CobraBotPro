@@ -16,13 +16,17 @@ internal class BudgetRepository(CobraBotProDbContext dbContext) : IBudgetReposit
         return await dbContext.Budgets
             .Include(b => b.Category)
             .Include(b => b.SuperCategory)
-            .OrderBy(b => b.Category != null ? b.Category.Name : b.SuperCategory!.Name)
+            .Include(b => b.PoolCategories)
+            .OrderBy(b => b.Category != null ? b.Category.Name : b.SuperCategory != null ? b.SuperCategory.Name : b.Name)
+            .AsSplitQuery()
             .ToListAsync();
     }
 
     public async Task<Budget?> GetByIdAsync(int id)
     {
-        return await dbContext.Budgets.FirstOrDefaultAsync(b => b.Id == id);
+        return await dbContext.Budgets
+            .Include(b => b.PoolCategories)
+            .FirstOrDefaultAsync(b => b.Id == id);
     }
 
     public async Task<bool> ExistsForCategoryAsync(int categoryId)
@@ -37,6 +41,7 @@ internal class BudgetRepository(CobraBotProDbContext dbContext) : IBudgetReposit
 
     public async Task DeleteAsync(int id)
     {
+        // Sus movimientos, sus avisos y las categorías del fondo caen por cascade.
         await dbContext.Budgets
             .Where(b => b.Id == id)
             .ExecuteDeleteAsync();

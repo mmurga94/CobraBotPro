@@ -200,8 +200,9 @@ internal class ExpenseAnalystService(
            el ingreso habitual de los meses anteriores) menos lo ya gastado, menos lo que suele gastar en
            los días que faltan (proyecta con su gasto habitual), menos lo que necesita ahorrar este mes para
            sus metas. Si no hay ningún ingreso registrado, decide con su gasto habitual y sus presupuestos.
-        3. Si el gasto cae en una categoría o super categoría con presupuesto, lo que le queda de ese
-           presupuesto para el resto del mes manda: repártelo entre los días que faltan.
+        3. Si el gasto cae en una categoría, super categoría o fondo compartido con presupuesto, lo que le
+           queda de ese presupuesto para el resto del mes manda: repártelo entre los días que faltan. Si
+           además tiene tope semanal, lo que le queda de la semana (hasta el domingo) también manda.
         4. Mira lo que ya gastó hoy y la frecuencia: si ya comió afuera hoy o lo hace casi todos los días,
            tenlo en cuenta.
         5. Un gasto grande que no entra en el margen del mes puede salir de su ahorro total: dilo solo si le

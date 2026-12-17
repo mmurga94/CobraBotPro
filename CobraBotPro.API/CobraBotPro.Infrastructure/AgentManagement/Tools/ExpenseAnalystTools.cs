@@ -57,7 +57,7 @@ public class ExpenseAnalystTools(ExpenseAnalystData data)
         return data.GetSpendingPatternsAsync(fromDate, toDate, category);
     }
 
-    [Description("Presupuestos mensuales del usuario y cuánto lleva gastado de cada uno en el mes en curso.")]
+    [Description("Presupuestos del usuario: cuánto lleva gastado de cada uno en el mes en curso y, si tiene tope semanal, en la semana; si es fijo (lo paga sí o sí) o variable (se puede recortar), los fondos compartidos entre varias categorías y lo que se movió entre partidas este mes.")]
     public Task<string> GetBudgets() => data.GetBudgetsAsync();
 
     [Description("Ingresos registrados por el usuario (sueldo, pagos esporádicos): total por mes y detalle. Úsala para saber cuánto le queda después de sus gastos, su capacidad de ahorro o si una meta es alcanzable.")]
