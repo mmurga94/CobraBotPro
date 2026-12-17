@@ -129,19 +129,14 @@ public class BudgetEndpointsTests
         var foodItem = response.Budgets.Single(b => b.Id == 1);
         foodItem.ThisMonth.Available.Should().Be(160m);
         foodItem.ThisMonth.PerDay.Should().Be(80m, "quedan 2 días del mes contando hoy");
-        // La semana (lunes 28 a domingo 3) solo tiene 4 días en diciembre: le tocan los 200 que quedaban el lunes.
-        foodItem.ThisWeek.IsShare.Should().BeTrue();
-        foodItem.ThisWeek.End.Should().Be(new DateOnly(2026, 12, 31));
-        foodItem.ThisWeek.Amount.Should().Be(200m);
-        foodItem.ThisWeek.Available.Should().Be(160m);
+        foodItem.ThisWeek.Should().BeNull("sin tope semanal no va en la semana");
 
-        var taxiItem = response.Budgets.Single(b => b.Id == 2);
-        taxiItem.ThisWeek.IsShare.Should().BeFalse();
-        taxiItem.ThisWeek.End.Should().Be(new DateOnly(2027, 1, 3));
-        taxiItem.ThisWeek.Amount.Should().Be(100m);
-        taxiItem.ThisWeek.Available.Should().Be(30m, "a la semana le quedan 80 pero al mes solo 30");
-        taxiItem.ThisWeek.LimitedByMonth.Should().BeTrue();
-        taxiItem.ThisWeek.PerDay.Should().Be(6m, "quedan 5 días de la semana contando hoy");
+        var taxiWeek = response.Budgets.Single(b => b.Id == 2).ThisWeek!;
+        taxiWeek.Amount.Should().Be(100m);
+        taxiWeek.Spent.Should().Be(20m);
+        taxiWeek.Available.Should().Be(30m, "a la semana le quedan 80 pero al mes solo 30");
+        taxiWeek.LimitedByMonth.Should().BeTrue();
+        taxiWeek.PerDay.Should().Be(6m, "quedan 5 días de la semana (hasta el domingo 3) contando hoy");
     }
 
     [Fact]

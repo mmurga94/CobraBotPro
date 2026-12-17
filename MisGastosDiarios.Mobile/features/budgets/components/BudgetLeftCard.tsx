@@ -32,7 +32,7 @@ function ratio(v: BudgetPeriodView): number {
 /**
  * "Te queda": lo que le queda en sus presupuestos variables este mes o esta semana (se desliza de una a otra) y
  * cuánto es por día. Primero los que están más cerca del límite. Los fijos (alquiler, cuotas) no van: se pagan sí o
- * sí. La semana de un presupuesto sin tope semanal es la parte del mes que le toca; los números vienen del backend.
+ * sí. En la semana solo van los que tienen tope semanal; sin ninguno, queda solo el mes. Los números vienen del backend.
  */
 export function BudgetLeftCard({ status, symbol, onPress }: {
   status: BudgetStatus | null
@@ -75,12 +75,12 @@ export function BudgetLeftCard({ status, symbol, onPress }: {
   const variables = (status?.budgets ?? []).filter(b => b.kind === 'Variable')
   if (!status || variables.length === 0) return null
 
-  // Un backend anterior no manda la semana: queda solo el mes, sin deslizar.
+  // Sin ningún tope semanal (o con un backend que no manda la semana) queda solo el mes, sin deslizar.
   const hasWeek = variables.some(b => b.thisWeek)
   const shown = hasWeek ? period : 'Month'
 
   const page = (p: Period) => (
-    <PeriodPage key={p} period={p} budgets={variables} status={status} symbol={symbol} width={pageWidth} onPress={onPress} />
+    <PeriodPage key={p} period={p} budgets={variables} symbol={symbol} width={pageWidth} onPress={onPress} />
   )
 
   return (
@@ -131,10 +131,9 @@ export function BudgetLeftCard({ status, symbol, onPress }: {
   )
 }
 
-function PeriodPage({ period, budgets, status, symbol, width, onPress }: {
+function PeriodPage({ period, budgets, symbol, width, onPress }: {
   period: Period
   budgets: BudgetStatusItem[]
-  status: BudgetStatus
   symbol: string
   width: number
   onPress: () => void
@@ -147,18 +146,17 @@ function PeriodPage({ period, budgets, status, symbol, width, onPress }: {
     .sort((x, y) => ratio(y.v) - ratio(x.v))
   const visible = rows.slice(0, MAX_ROWS)
   const more = rows.length - visible.length
-  const hasShare = visible.some(r => r.v.isShare)
+  // En la semana faltan los que no tienen tope semanal: se dice, para que no parezca que se perdieron.
+  const withoutCap = rows.length < budgets.length
 
   return (
     <TouchableOpacity style={[styles.page, { width }]} onPress={onPress} activeOpacity={0.8}>
       {visible.map(({ b, v }) => (
-        <BudgetRow key={b.id} budget={b} view={v} period={period} status={status} symbol={symbol} />
+        <BudgetRow key={b.id} budget={b} view={v} period={period} symbol={symbol} />
       ))}
-      {(hasShare || more > 0) && (
+      {(withoutCap || more > 0) && (
         <View style={styles.footer}>
-          <Text style={styles.hint} numberOfLines={2}>
-            {hasShare ? 'Sin tope semanal: la parte del mes que le toca a esta semana.' : ''}
-          </Text>
+          <Text style={styles.hint} numberOfLines={1}>{withoutCap ? 'Solo los que tienen tope semanal.' : ''}</Text>
           {more > 0 && <Text style={styles.more}>Ver {more} más</Text>}
         </View>
       )}
@@ -166,16 +164,15 @@ function PeriodPage({ period, budgets, status, symbol, width, onPress }: {
   )
 }
 
-function BudgetRow({ budget: b, view: v, period, status, symbol }: {
+function BudgetRow({ budget: b, view: v, period, symbol }: {
   budget: BudgetStatusItem
   view: BudgetPeriodView
   period: Period
-  status: BudgetStatus
   symbol: string
 }) {
   const pct = v.amount > 0 ? (v.spent / v.amount) * 100 : v.spent > 0 ? 100 : 0
   const label = period === 'Week' ? 'esta semana' : 'este mes'
-  const until = period === 'Week' && v.end === status.weekEnd ? 'hasta el domingo' : 'hasta fin de mes'
+  const until = period === 'Week' ? 'hasta el domingo' : 'hasta fin de mes'
 
   let detail: string
   if (v.available > 0) detail = `${symbol}${fmt(v.perDay)} por día ${until}`
@@ -199,7 +196,7 @@ function BudgetRow({ budget: b, view: v, period, status, symbol }: {
           <Text style={styles.period}>{label}</Text>
         </View>
       </View>
-      {/* Pasado de la semana o del mes: rojo aunque la barra no llegue (p. ej. sin monto para la semana). */}
+      {/* Pasado de la semana o del mes: rojo aunque la barra de la semana no llegue. */}
       <ProgressBar pct={pct} color={v.available < 0 ? '#ef4444' : statusColor(pct)} />
     </View>
   )

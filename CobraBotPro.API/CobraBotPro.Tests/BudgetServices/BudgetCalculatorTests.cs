@@ -98,55 +98,6 @@ public class BudgetCalculatorTests
     }
 
     [Fact]
-    public void ThisWeek_WithAWeeklyCap_ShouldBeTheCap()
-    {
-        var food = ForCategory(1, FoodOut, 500m, weekly: 125m);
-
-        var status = BudgetCalculator.Calculate(food, Categories, [Spent(30, 11, FoodOut, 100m)], [], Periods);
-
-        status.ThisWeek.Should().Be(status.Week);
-    }
-
-    [Fact]
-    public void ThisWeek_WithoutACap_ShouldBeTheShareOfTheMonthForTheDaysOfTheWeekInTheMonth()
-    {
-        var food = ForCategory(1, FoodOut, 620m);
-
-        // Hoy es miércoles 2: la semana empezó el lunes 30 de noviembre, así que del mes le tocan 6 de sus 31 días.
-        var status = BudgetCalculator.Calculate(food, Categories,
-            [Spent(30, 11, FoodOut, 50m), Spent(2, 12, FoodOut, 30m)], [], Periods);
-
-        status.ThisWeek.Amount.Should().Be(120m);
-        status.ThisWeek.Spent.Should().Be(30m, "lo de noviembre es del presupuesto de noviembre");
-        status.ThisWeek.Remaining.Should().Be(90m);
-    }
-
-    [Fact]
-    public void ThisWeek_WithoutACap_ShouldShareWhatWasLeftWhenTheWeekStarted()
-    {
-        var food = ForCategory(1, FoodOut, 1000m);
-        var periods = new BudgetPeriods(new DateOnly(2026, 12, 16));
-
-        // Al lunes 14 le quedaban 720 para 18 días: 280 para los 7 de la semana, gaste lo que gaste en ella.
-        var status = BudgetCalculator.Calculate(food, Categories,
-            [Spent(5, 12, FoodOut, 280m), Spent(15, 12, FoodOut, 100m), Spent(16, 12, FoodOut, 50m)], [], periods);
-
-        status.ThisWeek.Amount.Should().Be(280m);
-        status.ThisWeek.Spent.Should().Be(150m);
-    }
-
-    [Fact]
-    public void ThisWeek_WithoutACap_ShouldBeZeroWhenTheMonthWasAlreadySpent()
-    {
-        var food = ForCategory(1, FoodOut, 300m);
-        var periods = new BudgetPeriods(new DateOnly(2026, 12, 16));
-
-        var status = BudgetCalculator.Calculate(food, Categories, [Spent(5, 12, FoodOut, 350m)], [], periods);
-
-        status.ThisWeek.Amount.Should().Be(0m);
-    }
-
-    [Fact]
     public void FixedBudget_ShouldNotKeepAWeeklyCap()
     {
         var rent = Budget.CreateForCategory(Rent.Id, 1200m, BudgetKind.Fixed, weeklyAmount: 300m);
