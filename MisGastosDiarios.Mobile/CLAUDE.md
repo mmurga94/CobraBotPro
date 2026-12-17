@@ -16,6 +16,7 @@ App mobile de gestión de gastos personales. Es la versión mobile de CobraBotPr
 | "¿Puedo gastar?": consulta rápida, responde sí / con tope / no y hasta cuánto | ✅ |
 | Ahorro total (ahorro inicial + ingresos − gastos de cada mes) y metas de ahorro; el analista los ve | ✅ |
 | "Me deben": deudores, sus deudas (cuentas por cobrar) y los pagos que te hacen (repartidos solos o a una deuda); un consumo del correo se anota como deuda con "Me lo deben" | ✅ |
+| Presupuestos: por categoría, super categoría o fondo compartido; fijos o variables, con tope semanal opcional, avisos al 80% y al 100%, "usar mi promedio", mover entre partidas en un mes y "Te queda" en Gastos | ✅ |
 | Plantillas de gastos frecuentes | ✅ |
 | Ingresos (sin categorías: se sugieren los que se repiten, como el sueldo) | ✅ |
 | Categorías de gastos | ✅ |
@@ -50,8 +51,9 @@ Sigue **Screaming Architecture** igual que la web, organizado por features de ne
 ```
 app/                        # Expo Router pages (file-based routing)
   (tabs)/
-    _layout.tsx             # Tab navigator (Gastos, Analizar, Agregar, Menú) + monta los modales de alta
-    index.tsx               # Tab "Gastos" - lista de gastos
+    _layout.tsx             # Tab navigator (Gastos, Presupuestos, Agregar, Analizar, Menú) + monta los modales de alta
+    index.tsx               # Tab "Gastos" - lista de gastos (con la tarjeta "Te queda" de los presupuestos)
+    budgets.tsx             # Tab "Presupuestos" (ver "Presupuestos")
     two.tsx                 # Tab "Analizar": Resumen · Tendencias · Hábitos (vistas en features/analysis)
     add.tsx                 # Stub <View/>: el tab "Agregar" no navega, abre el modal Importar
     menu.tsx                # Stub <View/>: el tab "Menú" no navega, abre el DrawerMenu
@@ -101,6 +103,10 @@ features/
                             #   categoría), types.ts (el JSON), vistas y gráficos; utils/ solo formatea
   incomes/                  # Ingresos: api, useIncomes, incomesStore, sugerencias desde el historial
   goals/                    # Metas de ahorro: api, useSavingsGoals, goalsStore, GoalCard, GoalFormModal
+  budgets/                  # Presupuestos: budgetsApi, hooks (useBudgets del mes, useBudgetStatus, useBudgetAverages,
+                            #   useBudgetTransfers), BudgetCards (también del onboarding), BudgetFormModal (categoría o
+                            #   fondo compartido), BudgetGroupModal (super categoría), TransferModal, BudgetLeftCard ("Te
+                            #   queda") y utils (buildBudgetGroups, budgetDisplay)
   debts/                    # "Me deben": debtsApi (deudores, cuentas por cobrar y pagos), useDebtsData, debtsStore,
                             #   cards (deudor, deuda, pago) y modales (deudor, deuda —con pasarla a otro deudor
                             #   (MoveDebtView) y eliminarla—, registrar pago, y
@@ -118,8 +124,8 @@ features/
     pushToken.ts            # Registro del Expo push token en el backend
     pendingActions.ts       # Botones de la push (Guardar/Descartar/Editar...) y su task de background
     usePushNotifications.ts # Tap en la push → /pending con el consumo (o /email-forwarding cuando Gmail pide
-                            #   confirmar el reenvío, /email-sync cuando hay que reconectar Outlook), y catch-up
-                            #   de Outlook al volver a foreground
+                            #   confirmar el reenvío, /email-sync cuando hay que reconectar Outlook, /budgets con el
+                            #   aviso de un presupuesto), y catch-up de Outlook al volver a foreground
 index.ts                    # Entry: expo-router + botones de las notificaciones y su tarea de background
 components/                 # Componentes compartidos
   DrawerMenu.tsx            # Menú lateral animado
@@ -143,7 +149,7 @@ constants/
   pago, y solo falta el monto. Se crean en el alta manual ("Guardar como plantilla") y se usan ahí o arriba de la
   pantalla del "+".
 
-- **Tabs** (sin animación de transición): Gastos, Analizar, Agregar, Menú
+- **Tabs** (sin animación de transición): Gastos, Presupuestos, Agregar, Analizar, Menú
 - **Stack** (con animación push/pop): categories, login
 - **DrawerMenu**: slide-out animado desde la derecha. Arriba y destacado en verde, "Sincronizar correo"; después
   Gastos, Ingresos, Ahorro y metas, Me deben, Analizar, Analista IA, ¿Puedo gastar?, Categorías, Medios de pago y
@@ -421,6 +427,42 @@ consumo lo pagó el usuario pero todo o parte se lo debe alguien. Sin cambios en
 - Los botones de la push no cambian (Android admite hasta 3 y elegir a la persona necesita la pantalla): "Me lo
   deben" está al abrir la push o desde el banner de Gastos.
 
+## Presupuestos
+
+Tab "Presupuestos" (`app/(tabs)/budgets.tsx`). Un presupuesto es de una categoría, de una super categoría (el total del
+grupo, que manda sobre las sub-metas de sus hijas) o un **fondo compartido**: varias categorías del mismo grupo (o todas
+sin grupo) que gastan de un solo monto, como "Comida y salidas". Una categoría está en un solo lado: o tiene su propio
+presupuesto o está en un fondo (el backend lo valida). Un fondo con todas sus categorías en una super se muestra dentro
+de ese grupo; si no, suelto.
+
+- **Fijo o variable** (`kind`): los fijos (alquiler, cuotas) se pagan sí o sí y se ven igual que siempre, con su barra y
+  una pill "Fijo"; no avisan. Los variables pueden tener **tope por semana** (lunes a domingo, `weeklyAmount`), que se
+  ve debajo de la barra en el mes en curso ("Semana: S/105.00 de S/125.00 · te quedan…").
+- **Avisos**: al guardar un gasto (a mano, desde la foto o confirmando un consumo del correo) el backend
+  (`BudgetAlertService`) manda una push cuando un variable llega al 80% o al 100% del mes o de su semana, una sola vez
+  por nivel y período (`BudgetAlerts`). La push trae `action: 'budget-alert'` y el tap abre Presupuestos.
+- **Usar mi promedio**: los formularios muestran lo que gasta en promedio por mes en los últimos meses completos (hasta
+  3, `GET /budgets/averages`) con "Usar". El de un fondo es la suma de sus categorías.
+- **Mover presupuesto** (`TransferModal`): de una partida a otra, solo en el mes que se está viendo (el mes siguiente
+  cada una vuelve a su monto). Desde el menú de cada presupuesto: "Mover a otra partida" o, si se pasó, "Cubrir el
+  exceso con otra partida". No se mueve más que el monto de ese mes de la partida que da. Abajo de la lista, "Movido en
+  {mes}" con "Deshacer".
+- **"Te queda"** (`BudgetLeftCard`, en Gastos debajo del banner de consumos): de los variables, lo que queda hoy (lo
+  menor entre lo que le queda a la semana y al mes) y cuánto es por día, primero los más cerca del límite. Viene hecho del
+  backend (`GET /budgets/status`) y se refresca al enfocar y con `notifyExpensesChanged()`.
+- Los montos que se muestran son los del mes (`monthAmount`, con lo movido); `amount` es el monto base que se edita.
+
+**Compatibilidad con las versiones publicadas** (no actualizan la app; no romperlas):
+
+- `amount` sigue siendo el monto de cada mes y los campos nuevos son opcionales. Un `PUT /budgets` sin `kind` (como el
+  de la app vieja, solo `{ id, amount }`) no toca el tipo ni el tope semanal: la app nueva siempre manda `kind`.
+- Los fondos vienen sin `categoryId` ni `superCategoryId`, y la app vieja los salta. Si elige una categoría que está en
+  un fondo, el backend responde 400 con el motivo y ella lo muestra.
+- Una push con un `action` que no conoce no abre nada en la app vieja (y la tarea de background solo atiende
+  `review-pending`).
+- `budgetsApi` normaliza la respuesta: con un backend sin estos cambios, todo es variable, sin semana ni fondos.
+  Igual: desplegar el backend antes de publicar la app.
+
 ## Comandos comunes
 
 ```bash
@@ -514,6 +556,16 @@ antepone `EXPO_PUBLIC_API_BASE_URL` (sin prefijo `/api`). Endpoints usados:
     proyección (mes en curso) o el promedio mensual (mes cerrado).
   - `GET /expense-analysis/category?key=cat:<id>|super:<id>|none`: el detalle de una categoría (404 si ya no
     existe).
+- Presupuestos (todo en moneda local; los gastos en otra moneda sin tipo de cambio no se cuentan):
+  - `GET /budgets?month=` (el mes es cualquier día; sin él, el mes en curso: `monthAmount` y `transferred` son los de
+    ese mes), `POST /budgets` (`categoryId`, `superCategoryId` o, para un fondo, `categoryIds` + `name`; `amount`, `kind`
+    `Variable|Fixed`, `weeklyAmount`), `PUT /budgets` (`id`, `amount` y, opcionales, `kind` + `weeklyAmount`, y del fondo
+    `name` y `categoryIds`), `DELETE /budgets/{id}`
+  - `GET /budgets/status`: hoy, la semana (lunes a domingo) y el mes de cada presupuesto, con `available`,
+    `availablePeriod` y `perDay`
+  - `GET /budgets/averages`: gasto promedio por mes de cada categoría y super categoría
+  - `GET /budgets/transfers?month=`, `POST /budgets/transfers` (`fromBudgetId`, `toBudgetId`, `amount`, `month`),
+    `DELETE /budgets/transfers/{id}`
 - Settings: `GET /usersettings` (con `aiConsentAt`), `PUT /usersettings/ai-consent` con `{ accepted }`
 - Reenvío de correos: `GET /email-forwarding` (crea la dirección la primera vez), `POST /email-forwarding/regenerate`,
   `POST /email-forwarding/confirmation-opened`

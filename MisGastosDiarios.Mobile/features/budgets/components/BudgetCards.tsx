@@ -125,7 +125,7 @@ export function BudgetSummaryCard({ spent, budgeted, hasUnknown, localCurrency, 
  *  col 1 = icono, col 2 = nombre + monto / barra / restante, col 3 = % + flecha (tocable). */
 export function BudgetCardRow({
   icon, color, name, spent, total, symbol,
-  expandable, expanded, onAction,
+  expandable, expanded, onAction, badge, footer,
 }: {
   icon: string
   color: string
@@ -138,6 +138,10 @@ export function BudgetCardRow({
   expanded?: boolean
   /** Tocar la columna derecha (% + flecha): grupo → expandir; standalone → menú editar/eliminar. */
   onAction?: () => void
+  /** Pill chica junto al nombre (p. ej. "Fijo"). */
+  badge?: string
+  /** Líneas debajo de "Te quedan…" (la semana, lo movido). */
+  footer?: React.ReactNode
 }) {
   const pct = total > 0 ? (spent.total / total) * 100 : 0
   const barColor = statusColor(pct)
@@ -152,7 +156,14 @@ export function BudgetCardRow({
         <CategoryIcon icon={icon} color={color} size={38} />
         <View style={styles.middleCol}>
           <View style={styles.nameAmountRow}>
-            <Text style={styles.budgetName} numberOfLines={1}>{name}</Text>
+            <View style={styles.nameWrap}>
+              <Text style={styles.budgetName} numberOfLines={1}>{name}</Text>
+              {badge && (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>{badge}</Text>
+                </View>
+              )}
+            </View>
             <Text style={styles.budgetAmounts} numberOfLines={1}>
               <Text style={{ color: barColor }}>{spent.hasUnknown ? '~' : ''}{symbol}{fmt(spent.total)}</Text>
               <Text style={styles.budgetLimit}> / {symbol}{fmt(total)}</Text>
@@ -162,6 +173,7 @@ export function BudgetCardRow({
           <Text style={[styles.remainingText, remaining < 0 && { color: '#ef4444' }]} numberOfLines={1}>
             {remainingLabel}
           </Text>
+          {footer}
         </View>
       </View>
       <TouchableOpacity style={styles.rightColAction} onPress={onAction} disabled={!onAction} activeOpacity={0.7}>
@@ -241,7 +253,17 @@ const styles = StyleSheet.create({
   cardBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   middleCol: { flex: 1, minWidth: 0 },
   nameAmountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 },
-  budgetName: { color: '#e5e7eb', fontSize: 12, fontWeight: '500', flex: 1 },
+  nameWrap: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  budgetName: { color: '#e5e7eb', fontSize: 12, fontWeight: '500', flexShrink: 1 },
+  badge: {
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 6,
+    backgroundColor: '#a78bfa1a',
+    borderWidth: 1,
+    borderColor: '#a78bfa66',
+  },
+  badgeText: { color: '#c4b5fd', fontSize: 9, fontWeight: '600' },
   budgetAmounts: { fontSize: 11, fontWeight: '600' },
   budgetLimit: { color: '#6b7280', fontSize: 10, fontWeight: '400' },
   budgetPct: { fontSize: 11, marginTop: 2 },

@@ -21,21 +21,22 @@ const OPEN_REVIEW_ACTIONS = [Notifications.DEFAULT_ACTION_IDENTIFIER, 'edit', 'a
 
 type TapData = { action?: string; pendingExpenseId?: number | null; expense?: unknown }
 
-// Pushes que abren una pantalla de la sincronización del correo en vez de la revisión de un consumo.
-const EMAIL_SCREENS = new Map<string, '/email-forwarding' | '/email-sync'>([
+// Pushes que abren una pantalla en vez de la revisión de un consumo.
+const ACTION_SCREENS = new Map<string, '/email-forwarding' | '/email-sync' | '/budgets'>([
   ['email-forwarding', '/email-forwarding'], // Gmail pide confirmar el reenvío: directo a esos pasos.
   ['reconnect-outlook', '/email-sync'], // Se perdió el acceso a Outlook: ahí está "Volver a conectar".
+  ['budget-alert', '/budgets'], // Un presupuesto variable llegó al 80% o a su límite (del mes o de la semana).
 ])
 
 /**
- * Toques que abren una pantalla: la revisión de un consumo, o la sincronización del correo cuando Gmail pide
- * confirmar el reenvío o hay que volver a conectar Outlook.
+ * Toques que abren una pantalla: la revisión de un consumo, la sincronización del correo cuando Gmail pide
+ * confirmar el reenvío o hay que volver a conectar Outlook, o Presupuestos con el aviso de un presupuesto.
  */
 function tapData(response: Notifications.NotificationResponse | null | undefined): TapData | undefined {
   if (!response) return undefined
   const data = response.notification.request.content.data as TapData | undefined
   if (data?.action === 'review-pending' && OPEN_REVIEW_ACTIONS.includes(response.actionIdentifier)) return data
-  if (data?.action && EMAIL_SCREENS.has(data.action)
+  if (data?.action && ACTION_SCREENS.has(data.action)
     && response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) return data
   return undefined
 }
@@ -88,9 +89,11 @@ export function usePushNotifications(enabled: boolean) {
     handledResponseId = lastResponse.notification.request.identifier
     suppressQuickAdd()
 
-    const emailScreen = data.action ? EMAIL_SCREENS.get(data.action) : undefined
-    if (emailScreen) {
-      router.push(emailScreen)
+    const screen = data.action ? ACTION_SCREENS.get(data.action) : undefined
+    if (screen) {
+      // navigate y no push: Presupuestos es un tab.
+      if (screen === '/budgets') router.navigate(screen)
+      else router.push(screen)
       return
     }
 
