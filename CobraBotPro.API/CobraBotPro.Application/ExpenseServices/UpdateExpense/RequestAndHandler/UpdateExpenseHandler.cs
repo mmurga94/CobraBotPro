@@ -1,3 +1,4 @@
+using CobraBotPro.Application.BudgetServices.Common;
 using CobraBotPro.Application.Common;
 using CobraBotPro.Application.Enums;
 using CobraBotPro.Application.Services;
@@ -13,7 +14,8 @@ internal class UpdateExpenseHandler(
     IExpenseTagRepository tagRepository,
     IUnitOfWork unitOfWork,
     IExchangeRateService exchangeRateService,
-    IUserSettingsRepository userSettingsRepository)
+    IUserSettingsRepository userSettingsRepository,
+    BudgetAlertService budgetAlerts)
     : IRequestHandler<UpdateExpenseRequest, CommandResponse<Unit>>
 {
     public async Task<CommandResponse<Unit>> Handle(UpdateExpenseRequest request, CancellationToken cancellationToken)
@@ -44,6 +46,7 @@ internal class UpdateExpenseHandler(
         foreach (var tag in tags) expense.Tags.Add(tag);
 
         await unitOfWork.SaveChangesAsync();
+        await budgetAlerts.CheckAsync([(expense.Date, expense.CategoryId)], cancellationToken);
         return CommandResponse.Success(Unit.Value);
     }
 }

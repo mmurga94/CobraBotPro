@@ -21,7 +21,18 @@ public record AnalystExpense(
     string? CategoryIcon = null,
     int? SuperCategoryId = null);
 
-public record AnalystBudget(string Name, bool IsSuperCategory, decimal Amount);
+/// <param name="Scope">"categoría", "super categoría" o "fondo compartido de X, Y".</param>
+/// <param name="MonthAmount">El monto de este mes, con lo que se movió (<paramref name="Transferred"/>).</param>
+/// <param name="WeeklyAmount">Null sin tope por semana.</param>
+public record AnalystBudget(
+    string Name,
+    string Scope,
+    BudgetKind Kind,
+    decimal MonthAmount,
+    decimal MonthSpent,
+    decimal Transferred = 0,
+    decimal? WeeklyAmount = null,
+    decimal WeekSpent = 0);
 
 /// <param name="Amount">Siempre en moneda local: los ingresos se registran así.</param>
 public record AnalystIncome(DateOnly Date, string Description, decimal Amount);
@@ -175,19 +186,26 @@ public static class ExpenseAnalysisSummary
         return sb.ToString();
     }
 
-    /// <summary>Cada presupuesto mensual contra lo gastado en el mes en curso.</summary>
-    public static string Budgets(IReadOnlyList<AnalystBudget> budgets, IReadOnlyList<AnalystExpense> currentMonthExpenses)
+    /// <summary>
+    /// Cada presupuesto contra lo gastado en el mes en curso y, si tiene tope semanal, en la semana (lunes a
+    /// domingo). Fijo: se paga sí o sí; variable: se puede recortar.
+    /// </summary>
+    public static string Budgets(IReadOnlyList<AnalystBudget> budgets)
     {
         if (budgets.Count == 0) return "El usuario no tiene presupuestos.";
 
-        var known = Known(currentMonthExpenses);
         var sb = new StringBuilder();
-        sb.AppendLine("Presupuesto mensual: gastado en el mes en curso / presupuesto");
+        sb.AppendLine("Presupuesto: gastado en el mes en curso / presupuesto del mes (fijo = lo paga sí o sí; variable = se puede pasar o no)");
         foreach (var budget in budgets)
         {
-            var spent = Total(known.Where(e => budget.IsSuperCategory ? e.SuperCategory == budget.Name : e.Category == budget.Name));
-            var kind = budget.IsSuperCategory ? "super categoría" : "categoría";
-            sb.AppendLine($"{budget.Name} ({kind}): {Money(spent)} / {Money(budget.Amount)}");
+            var line = $"{budget.Name} ({budget.Scope}; {(budget.Kind == BudgetKind.Fixed ? "fijo" : "variable")}): {Money(budget.MonthSpent)} / {Money(budget.MonthAmount)}";
+            if (budget.Transferred != 0)
+                line += budget.Transferred > 0
+                    ? $" (este mes recibió {Money(budget.Transferred)} de otras partidas)"
+                    : $" (este mes pasó {Money(-budget.Transferred)} a otras partidas)";
+            if (budget.WeeklyAmount is { } weekly)
+                line += $" · esta semana {Money(budget.WeekSpent)} / {Money(weekly)}";
+            sb.AppendLine(line);
         }
         return sb.ToString();
     }

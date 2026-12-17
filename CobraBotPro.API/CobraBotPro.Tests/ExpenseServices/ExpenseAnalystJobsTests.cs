@@ -1,3 +1,4 @@
+using CobraBotPro.Application.BudgetServices.Common;
 using CobraBotPro.Application.ExpenseServices.AskExpenseAnalyst;
 using CobraBotPro.Application.SavingsServices.Common;
 using CobraBotPro.Application.Services;
@@ -23,12 +24,12 @@ public class ExpenseAnalystJobsTests
         public AnalystDepth? Depth;
         public Func<Task<string>> Answer = () => Task.FromResult("Vas bien.");
 
-        public Task<string> AnswerAsync(
+        public async Task<AnalystAnswer> AnswerAsync(
             string context, IReadOnlyList<AnalystMessage> messages, AnalystDepth depth, CancellationToken cancellationToken)
         {
             Interlocked.Increment(ref Calls);
             Depth = depth;
-            return Answer();
+            return new AnalystAnswer(await Answer());
         }
 
         public Task<SpendCheck> CheckSpendAsync(string context, string data, string question, CancellationToken cancellationToken)
@@ -56,6 +57,8 @@ public class ExpenseAnalystJobsTests
         services.AddSingleton(categories.Object);
         services.AddSingleton(Mock.Of<IExpenseRepository>());
         services.AddSingleton(Mock.Of<IBudgetRepository>());
+        services.AddSingleton(Mock.Of<IBudgetTransferRepository>());
+        services.AddScoped<BudgetData>();
         services.AddSingleton(Mock.Of<IIncomeRepository>());
         services.AddSingleton(Mock.Of<IPaymentMethodRepository>());
         services.AddSingleton(Mock.Of<ISavingsGoalRepository>());

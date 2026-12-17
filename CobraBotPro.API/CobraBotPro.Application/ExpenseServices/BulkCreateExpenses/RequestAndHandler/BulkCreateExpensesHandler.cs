@@ -1,3 +1,4 @@
+using CobraBotPro.Application.BudgetServices.Common;
 using CobraBotPro.Application.Services;
 using CobraBotPro.Domain.Entities;
 using CobraBotPro.Domain.Enums;
@@ -11,7 +12,8 @@ public class BulkCreateExpensesHandler(
     IExpenseTagRepository tagRepository,
     IUnitOfWork unitOfWork,
     IExchangeRateService exchangeRateService,
-    IUserSettingsRepository userSettingsRepository)
+    IUserSettingsRepository userSettingsRepository,
+    BudgetAlertService budgetAlerts)
     : IRequestHandler<BulkCreateExpensesRequest, Unit>
 {
     public async Task<Unit> Handle(BulkCreateExpensesRequest request, CancellationToken cancellationToken)
@@ -25,6 +27,7 @@ public class BulkCreateExpensesHandler(
             : [];
 
         var rateCache = new Dictionary<(Currency, DateTime), decimal?>();
+        var created = new List<Expense>();
 
         foreach (var item in request.Expenses)
         {
@@ -46,12 +49,15 @@ public class BulkCreateExpensesHandler(
             }
 
             Expense expense = Expense.Create(item.Amount, item.Description, item.Date, item.CategoryId, currency, item.Detail, exchangeRate, localAmount, item.PaymentMethodId);
-            Expense created = await expenseRepository.CreateExpenseAsync(expense);
+            Expense saved = await expenseRepository.CreateExpenseAsync(expense);
             foreach (var id in item.TagIds ?? [])
-                if (tagsById.TryGetValue(id, out var tag)) created.Tags.Add(tag);
+                if (tagsById.TryGetValue(id, out var tag)) saved.Tags.Add(tag);
+            created.Add(saved);
         }
 
         await unitOfWork.SaveChangesAsync();
+        // Un solo aviso por la foto entera, no uno por gasto.
+        await budgetAlerts.CheckAsync(created.Select(e => (e.Date, e.CategoryId)), cancellationToken);
 
         return Unit.Value;
     }

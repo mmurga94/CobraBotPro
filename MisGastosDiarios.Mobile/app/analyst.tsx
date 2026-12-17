@@ -86,7 +86,7 @@ export default function AnalystScreen() {
           ref={listRef}
           data={messages}
           keyExtractor={(_, index) => String(index)}
-          renderItem={({ item }) => <ChatBubble message={item} />}
+          renderItem={({ item }) => <ChatBubble message={item} onOpenBudgets={() => router.navigate('/budgets')} />}
           contentContainerStyle={styles.messages}
           keyboardShouldPersistTaps="handled"
           onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}

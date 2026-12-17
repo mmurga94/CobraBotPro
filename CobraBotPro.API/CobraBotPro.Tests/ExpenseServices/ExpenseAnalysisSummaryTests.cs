@@ -235,20 +235,19 @@ public class ExpenseAnalysisSummaryTests
     }
 
     [Fact]
-    public void Budgets_ShouldCompareWithCurrentMonthSpending()
+    public void Budgets_ShouldShowKindWeeklyCapPoolsAndTransfers()
     {
         var summary = ExpenseAnalysisSummary.Budgets(
             [
-                new("Supermercado", IsSuperCategory: false, 600m),
-                new("Hogar", IsSuperCategory: true, 1000m),
-            ],
-            [
-                new(new DateOnly(2026, 10, 2), "Wong", "Supermercado", "Hogar", 120m),
-                new(new DateOnly(2026, 10, 3), "Luz", "Servicios", "Hogar", 80m),
+                new("Alquiler", "categoría", BudgetKind.Fixed, 1200m, 1200m),
+                new("Comida y salidas", "fondo compartido de Comida afuera, Salidas", BudgetKind.Variable, 550m, 320m,
+                    Transferred: 50m, WeeklyAmount: 125m, WeekSpent: 140m),
+                new("Regalos", "categoría", BudgetKind.Variable, 50m, 0m, Transferred: -50m),
             ]);
 
-        summary.Should().Contain("Supermercado (categoría): 120.00 / 600.00");
-        summary.Should().Contain("Hogar (super categoría): 200.00 / 1,000.00");
+        summary.Should().Contain("Alquiler (categoría; fijo): 1,200.00 / 1,200.00");
+        summary.Should().Contain("Comida y salidas (fondo compartido de Comida afuera, Salidas; variable): 320.00 / 550.00 (este mes recibió 50.00 de otras partidas) · esta semana 140.00 / 125.00");
+        summary.Should().Contain("Regalos (categoría; variable): 0.00 / 50.00 (este mes pasó 50.00 a otras partidas)");
     }
 
     [Fact]

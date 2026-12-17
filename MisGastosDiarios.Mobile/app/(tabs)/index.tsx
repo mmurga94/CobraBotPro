@@ -1,3 +1,5 @@
+import { BudgetLeftCard } from '@/features/budgets/components/BudgetLeftCard'
+import { useBudgetStatus } from '@/features/budgets/hooks/useBudgetStatus'
 import { CategoryIcon } from '@/features/expenses/components/CategoryIcon'
 import { ExpenseCard, CardPosition, formatDayLabel } from '@/features/expenses/components/ExpenseCard'
 import { ExpenseFormModal } from '@/features/expenses/components/ExpenseFormModal'
@@ -211,12 +213,14 @@ export default function ExpensesScreen() {
   }, [period, periodOffset, customStart, customEnd])
 
   const { data, isLoading, error, refetch } = useExpenses(startDate, endDate)
+  const { status: budgetStatus, refetch: refetchBudgetStatus } = useBudgetStatus()
 
   useFocusEffect(useCallback(() => {
     refetch()
     refetchCategories()
     refetchSuperCategories()
-  }, [refetch, refetchCategories, refetchSuperCategories]))
+    refetchBudgetStatus()
+  }, [refetch, refetchCategories, refetchSuperCategories, refetchBudgetStatus]))
 
   const orphanCategories = useMemo(() => {
     const idsInSuperCats = new Set(superCategories.flatMap(s => s.categories.map(c => c.id)))
@@ -572,6 +576,13 @@ export default function ExpensesScreen() {
                 <Ionicons name="chevron-forward" size={16} color="#a78bfa" />
               </TouchableOpacity>
             )}
+
+            {/* Lo que le queda hoy en sus presupuestos variables (la semana o el mes) */}
+            <BudgetLeftCard
+              status={budgetStatus}
+              symbol={currencySymbol(localCurrency)}
+              onPress={() => router.navigate('/budgets')}
+            />
 
             {/* Botones de sort */}
             <View style={styles.sortRow}>

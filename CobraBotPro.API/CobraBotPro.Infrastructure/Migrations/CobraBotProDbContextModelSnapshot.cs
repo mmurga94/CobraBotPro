@@ -22,6 +22,21 @@ namespace CobraBotPro.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("BudgetExpenseCategory", b =>
+                {
+                    b.Property<int>("BudgetId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PoolCategoriesId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("BudgetId", "PoolCategoriesId");
+
+                    b.HasIndex("PoolCategoriesId");
+
+                    b.ToTable("BudgetPoolCategories", (string)null);
+                });
+
             modelBuilder.Entity("CobraBotPro.Domain.DebtorAggregate.Debtor", b =>
                 {
                     b.Property<int>("Id")
@@ -103,11 +118,30 @@ namespace CobraBotPro.Infrastructure.Migrations
                     b.Property<int?>("CategoryId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("Color")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Icon")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
                     b.Property<int?>("SuperCategoryId")
                         .HasColumnType("integer");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
+
+                    b.Property<decimal?>("WeeklyAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.HasKey("Id");
 
@@ -126,6 +160,80 @@ namespace CobraBotPro.Infrastructure.Migrations
                         .HasFilter("\"SuperCategoryId\" IS NOT NULL");
 
                     b.ToTable("Budgets", (string)null);
+                });
+
+            modelBuilder.Entity("CobraBotPro.Domain.Entities.BudgetAlert", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BudgetId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Level")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Period")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("PeriodStart")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("SentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("BudgetId", "Period", "PeriodStart", "Level")
+                        .IsUnique();
+
+                    b.ToTable("BudgetAlerts", (string)null);
+                });
+
+            modelBuilder.Entity("CobraBotPro.Domain.Entities.BudgetTransfer", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("FromBudgetId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date");
+
+                    b.Property<int>("ToBudgetId")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FromBudgetId");
+
+                    b.HasIndex("ToBudgetId");
+
+                    b.HasIndex("UserId", "Month");
+
+                    b.ToTable("BudgetTransfers", (string)null);
                 });
 
             modelBuilder.Entity("CobraBotPro.Domain.Entities.DeviceToken", b =>
@@ -939,6 +1047,21 @@ namespace CobraBotPro.Infrastructure.Migrations
                     b.ToTable("ExpenseTagAssignments", (string)null);
                 });
 
+            modelBuilder.Entity("BudgetExpenseCategory", b =>
+                {
+                    b.HasOne("CobraBotPro.Domain.Entities.Budget", null)
+                        .WithMany()
+                        .HasForeignKey("BudgetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CobraBotPro.Domain.Entities.ExpenseCategory", null)
+                        .WithMany()
+                        .HasForeignKey("PoolCategoriesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CobraBotPro.Domain.Entities.AccountsReceivable", b =>
                 {
                     b.HasOne("CobraBotPro.Domain.DebtorAggregate.Debtor", "Debtor")
@@ -965,6 +1088,34 @@ namespace CobraBotPro.Infrastructure.Migrations
                     b.Navigation("Category");
 
                     b.Navigation("SuperCategory");
+                });
+
+            modelBuilder.Entity("CobraBotPro.Domain.Entities.BudgetAlert", b =>
+                {
+                    b.HasOne("CobraBotPro.Domain.Entities.Budget", null)
+                        .WithMany()
+                        .HasForeignKey("BudgetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CobraBotPro.Domain.Entities.BudgetTransfer", b =>
+                {
+                    b.HasOne("CobraBotPro.Domain.Entities.Budget", "FromBudget")
+                        .WithMany()
+                        .HasForeignKey("FromBudgetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CobraBotPro.Domain.Entities.Budget", "ToBudget")
+                        .WithMany()
+                        .HasForeignKey("ToBudgetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("FromBudget");
+
+                    b.Navigation("ToBudget");
                 });
 
             modelBuilder.Entity("CobraBotPro.Domain.Entities.Expense", b =>

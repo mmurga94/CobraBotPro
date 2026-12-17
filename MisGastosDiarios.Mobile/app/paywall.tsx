@@ -54,7 +54,7 @@ const FEATURES: Feature[] = [
   { icon: 'pie-chart', text: 'Análisis: contra el mes pasado, a dónde vas a llegar y tus hábitos', highlight: true },
   { icon: 'envelope', text: 'Conecta Outlook o Gmail en un par de minutos' },
   { icon: 'line-chart', text: 'Tendencias de 6 y 12 meses, también por categoría' },
-  { icon: 'calculator', text: 'Presupuesto por categoría' },
+  { icon: 'calculator', text: 'Presupuestos por mes y por semana, con aviso antes de pasarte' },
   { icon: 'money', text: 'Ingresos y cuánto te queda del mes' },
   { icon: 'trophy', text: 'Tu ahorro total y metas de ahorro' },
   { icon: 'handshake-o', text: 'Me deben: quién te debe, cuánto y lo que ya te pagó' },

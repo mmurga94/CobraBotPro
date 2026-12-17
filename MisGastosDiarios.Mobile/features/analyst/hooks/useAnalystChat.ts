@@ -77,7 +77,11 @@ async function waitForAnswer() {
       if (reply.status === 'done') {
         pendingQuestion = null
         update({
-          messages: [...question.history, { role: 'assistant', content: (reply.answer ?? '').trim() }],
+          messages: [...question.history, {
+            role: 'assistant',
+            content: (reply.answer ?? '').trim(),
+            ...(reply.budgetsChanged ? { budgetsChanged: true } : {}),
+          }],
           isThinking: false,
           remaining: reply.remaining ?? null,
         })

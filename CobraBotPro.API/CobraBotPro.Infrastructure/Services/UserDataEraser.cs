@@ -25,6 +25,9 @@ internal class UserDataEraser(CobraBotProDbContext dbContext) : IUserDataEraser
         await dbContext.ExpenseTags.ExecuteDeleteAsync(cancellationToken);
         await dbContext.ExpenseTemplates.ExecuteDeleteAsync(cancellationToken);
         await dbContext.PaymentMethods.ExecuteDeleteAsync(cancellationToken);
+        // Los fondos compartidos no cuelgan de una categoría: se borran aparte. Sus movimientos, avisos y
+        // categorías caen por cascade, igual que los presupuestos de las categorías al borrarlas.
+        await dbContext.Budgets.ExecuteDeleteAsync(cancellationToken);
         await dbContext.ExpenseCategories.ExecuteDeleteAsync(cancellationToken);
         await dbContext.ExpenseSuperCategories.ExecuteDeleteAsync(cancellationToken);
         await dbContext.Incomes.ExecuteDeleteAsync(cancellationToken);

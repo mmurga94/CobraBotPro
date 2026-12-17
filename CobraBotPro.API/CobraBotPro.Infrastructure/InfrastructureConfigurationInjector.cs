@@ -1,4 +1,5 @@
-﻿using CobraBotPro.Application.AgentServices;
+﻿using CobraBotPro.Application.BudgetServices.Common;
+using CobraBotPro.Application.AgentServices;
 using CobraBotPro.Application.ExpenseServices.AskExpenseAnalyst;
 using CobraBotPro.Application.OutlookServices.Common;
 using CobraBotPro.Application.PendingExpenseServices.Common;
@@ -63,6 +64,8 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<IExpenseSuperCategoryRepository, ExpenseSuperCategoryRepository>();
         services.AddScoped<IOnboardingExperimentRepository, OnboardingExperimentRepository>();
         services.AddScoped<IBudgetRepository, BudgetRepository>();
+        services.AddScoped<IBudgetTransferRepository, BudgetTransferRepository>();
+        services.AddScoped<IBudgetAlertRepository, BudgetAlertRepository>();
         services.AddScoped<IPendingExpenseRepository, PendingExpenseRepository>();
         services.AddScoped<IEmailForwardingAddressRepository, EmailForwardingAddressRepository>();
         services.AddScoped<IOutlookConnectionRepository, OutlookConnectionRepository>();
@@ -89,7 +92,10 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<ExpenseAnalystData>();
         services.AddScoped<AnalystQuota>();
         services.AddScoped<SavingsBalanceService>();
+        services.AddScoped<BudgetData>();
+        services.AddScoped<BudgetAlertService>();
         services.AddScoped<ExpenseAnalystTools>();
+        services.AddScoped<AnalystBudgetActions>();
         services.AddScoped<ICategoryAiAssignmentService, CategoryAiAssignmentService>();
         services.AddScoped<ITokenProtector, TokenProtector>();
         services.AddScoped<IOAuthStateService, OAuthStateService>();

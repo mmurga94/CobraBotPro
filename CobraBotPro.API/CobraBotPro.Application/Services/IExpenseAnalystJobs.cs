@@ -18,4 +18,5 @@ public interface IExpenseAnalystJobs
 public enum AnalystJobStatus { Pending, Done, Failed }
 
 /// <param name="Remaining">Preguntas que le quedan en el mes después de esta. Null mientras sigue pensando.</param>
-public record AnalystJobResult(AnalystJobStatus Status, string? Answer = null, int? Remaining = null);
+/// <param name="BudgetsChanged">Con la respuesta, el analista cambió algún presupuesto.</param>
+public record AnalystJobResult(AnalystJobStatus Status, string? Answer = null, int? Remaining = null, bool BudgetsChanged = false);
