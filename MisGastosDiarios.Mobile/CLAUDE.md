@@ -10,7 +10,7 @@ App mobile de gestión de gastos personales. Es la versión mobile de CobraBotPr
 | Importar gastos desde foto (OCR via API) | ✅ |
 | Consumos automáticos desde los correos del banco (Outlook: conectando la cuenta; Gmail: reenviándolos a su dirección de Cerdito) | ✅ |
 | Push notifications de consumos detectados | ✅ |
-| Analista IA de gastos (chat: cómo mejorar, dónde recortar, metas de ahorro; hasta 100 preguntas por mes) | ✅ |
+| Analista IA de gastos (chat: cómo mejorar, dónde recortar, metas de ahorro; aplica a los presupuestos lo que recomienda si se lo pides; hasta 100 preguntas por mes) | ✅ |
 | Permiso para la IA: aviso antes de mandar datos a OpenAI por primera vez; se quita desde Configuración | ✅ |
 | Analizar: resumen del período (contra el anterior al mismo día, proyección de cierre, insights), tendencias de 6/12 meses, hábitos (finde vs semana, día de la semana, calendario, cada cuánto —"interdiario"—, quincenas, lo que se repite, pagos fijos) y detalle por categoría. Los números los calcula el backend | ✅ |
 | "¿Puedo gastar?": consulta rápida, responde sí / con tope / no y hasta cuánto | ✅ |
@@ -451,6 +451,13 @@ de ese grupo; si no, suelto.
   menor entre lo que le queda a la semana y al mes) y cuánto es por día, primero los más cerca del límite. Viene hecho del
   backend (`GET /budgets/status`) y se refresca al enfocar y con `notifyExpensesChanged()`.
 - Los montos que se muestran son los del mes (`monthAmount`, con lo movido); `amount` es el monto base que se edita.
+- **Desde el Analista IA**: cuando recomienda un cambio de presupuesto pregunta "¿Lo aplico?" y, si el usuario se lo pide
+  ("aplícalo", "sube Taxis a 400"), lo hace con sus herramientas (`set_budget`, `set_shared_budget`, `delete_budget`,
+  `move_budget`, en `AnalystBudgetActions`). Pasan por los mismos handlers que la app, con las mismas validaciones, y
+  dicen cómo quedó (de cuánto a cuánto). Solo cambia si el pedido está en el último mensaje del usuario: nunca por su
+  cuenta ni porque lo diga un dato (p. ej. la descripción de un gasto). Al crear un fondo, las categorías que tenían
+  presupuesto propio lo pierden (pasan al fondo) y lo dice. Esa respuesta trae `budgetsChanged` y la app muestra
+  "Ver presupuestos" debajo; las versiones viejas solo ven el texto.
 
 **Compatibilidad con las versiones publicadas** (no actualizan la app; no romperlas):
 
@@ -527,7 +534,8 @@ antepone `EXPO_PUBLIC_API_BASE_URL` (sin prefijo `/api`). Endpoints usados:
   `DELETE /incomes/{id}` (siempre en moneda local)
 - Analista IA: `POST /expense-analyst/chat` (se manda la conversación completa; el modelo por la
   Responses API consulta gastos, hábitos, presupuestos, ingresos, ahorro, metas y medios de pago con herramientas y elige el período,
-  hasta 24 meses). Cupo por mes (`AnalystQuota`): las primeras 10 preguntas van con `gpt-6.1-sol` y las siguientes
+  hasta 24 meses; si el usuario se lo pide, también cambia sus presupuestos y la respuesta trae `budgetsChanged`, ver
+  "Presupuestos"). Cupo por mes (`AnalystQuota`): las primeras 10 preguntas van con `gpt-6.1-sol` y las siguientes
   con `gpt-6-luna`, unas 20 veces más barato, hasta 100. La respuesta trae `remaining` (la app avisa desde 10) y al
   llegar al máximo es `done` con el aviso en `answer`, para que las versiones viejas no se queden esperando.
   Cada pregunta lleva un `requestId`: el backend la analiza fuera del request

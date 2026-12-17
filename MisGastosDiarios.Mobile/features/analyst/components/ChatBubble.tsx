@@ -1,4 +1,5 @@
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
 import { GradientIcon } from '@/components/GradientIcon'
 import { AnalystMessage } from '../api/analystApi'
 
@@ -10,7 +11,8 @@ function AnalystAvatar() {
   )
 }
 
-export function ChatBubble({ message }: { message: AnalystMessage }) {
+/** `onOpenBudgets`: si el analista cambió presupuestos en esta respuesta, debajo va "Ver presupuestos". */
+export function ChatBubble({ message, onOpenBudgets }: { message: AnalystMessage; onOpenBudgets?: () => void }) {
   if (message.role === 'user') {
     return (
       <View style={[styles.bubble, styles.userBubble]}>
@@ -20,11 +22,19 @@ export function ChatBubble({ message }: { message: AnalystMessage }) {
   }
 
   return (
-    <View style={styles.analystRow}>
-      <AnalystAvatar />
-      <View style={[styles.bubble, styles.analystBubble]}>
-        <Text style={styles.analystText} selectable>{message.content}</Text>
+    <View style={styles.analystMessage}>
+      <View style={styles.analystRow}>
+        <AnalystAvatar />
+        <View style={[styles.bubble, styles.analystBubble]}>
+          <Text style={styles.analystText} selectable>{message.content}</Text>
+        </View>
       </View>
+      {message.budgetsChanged && onOpenBudgets && (
+        <TouchableOpacity onPress={onOpenBudgets} style={styles.budgetsPill} activeOpacity={0.7}>
+          <Ionicons name="wallet-outline" size={14} color="#c4b5fd" />
+          <Text style={styles.budgetsPillText}>Ver presupuestos</Text>
+        </TouchableOpacity>
+      )}
     </View>
   )
 }
@@ -72,6 +82,21 @@ const styles = StyleSheet.create({
   },
   userText: { color: '#ffffff', fontSize: 14, lineHeight: 20 },
   analystRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  analystMessage: { gap: 8 },
+  budgetsPill: {
+    alignSelf: 'flex-start',
+    marginLeft: 36, // debajo de la burbuja: el avatar (28) + el espacio (8)
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#a78bfa66',
+    backgroundColor: '#a78bfa1a',
+  },
+  budgetsPillText: { color: '#c4b5fd', fontSize: 13, fontWeight: '600' },
   avatar: {
     width: 28,
     height: 28,
