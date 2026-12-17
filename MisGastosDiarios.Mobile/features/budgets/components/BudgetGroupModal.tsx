@@ -50,6 +50,8 @@ export function BudgetGroupModal({ visible, onClose, onSaved, currencySymbol, su
   const [childAmounts, setChildAmounts] = useState<Record<number, string>>({})
   /** Solo las que el usuario tocó; las demás quedan como están (o, si son nuevas, como la super). */
   const [childKinds, setChildKinds] = useState<Record<number, BudgetKind>>({})
+  /** Tope por semana de cada categoría (solo las variables lo usan); vacío, sin tope. */
+  const [childWeekly, setChildWeekly] = useState<Record<number, string>>({})
   const [superKind, setSuperKind] = useState<BudgetKind>('Variable')
   const [superWeeklyText, setSuperWeeklyText] = useState('')
   const [isSaving, setIsSaving] = useState(false)
@@ -91,12 +93,15 @@ export function BudgetGroupModal({ visible, onClose, onSaved, currencySymbol, su
     setSuperKind(existingSuperBudget?.kind ?? 'Variable')
     setSuperWeeklyText(existingSuperBudget?.weeklyAmount != null ? amountText(existingSuperBudget.weeklyAmount) : '')
     const initial: Record<number, string> = {}
+    const initialWeekly: Record<number, string> = {}
     for (const c of children) {
       const b = existingChildBudgets.get(c.id)
       if (b) initial[c.id] = amountText(b.amount)
+      if (b?.weeklyAmount != null) initialWeekly[c.id] = amountText(b.weeklyAmount)
     }
     setChildAmounts(initial)
     setChildKinds({})
+    setChildWeekly(initialWeekly)
   }, [visible, superCategory, existingSuperBudget, existingChildBudgets, children])
 
   const kindOf = (c: ExpenseCategory): BudgetKind => childKinds[c.id] ?? existingChildBudgets.get(c.id)?.kind ?? superKind
@@ -125,11 +130,14 @@ export function BudgetGroupModal({ visible, onClose, onSaved, currencySymbol, su
         const desired = parseAmount(childAmounts[c.id] ?? '')
         const existing = existingChildBudgets.get(c.id)
         const kind = kindOf(c)
-        // El tope semanal de la hija se edita desde su fila: acá se mantiene el que tenía.
-        const weeklyAmount = kind === 'Variable' ? existing?.weeklyAmount ?? null : null
+        const weekly = parseAmount(childWeekly[c.id] ?? '')
+        const weeklyAmount = kind === 'Variable' && weekly > 0 ? weekly : null
         if (desired > 0 && !existing)
-          childOps.push(budgetsApi.createBudget({ categoryId: c.id, amount: desired, kind, weeklyAmount: null }))
-        else if (desired > 0 && existing && (existing.amount !== desired || existing.kind !== kind))
+          childOps.push(budgetsApi.createBudget({ categoryId: c.id, amount: desired, kind, weeklyAmount }))
+        else if (desired > 0 && existing && (
+          existing.amount !== desired ||
+          existing.kind !== kind ||
+          (existing.weeklyAmount ?? null) !== weeklyAmount))
           childOps.push(budgetsApi.updateBudget({ id: existing.id, amount: desired, kind, weeklyAmount }))
         else if (desired === 0 && existing)
           childOps.push(budgetsApi.deleteBudget(existing.id))
@@ -262,7 +270,8 @@ export function BudgetGroupModal({ visible, onClose, onSaved, currencySymbol, su
                   const hasAmount = parseAmount(childAmounts[c.id] ?? '') > 0
                   const childKind = kindOf(c)
                   return (
-                  <View key={c.id} style={styles.childRow}>
+                  <View key={c.id} style={styles.childBlock}>
+                  <View style={styles.childRow}>
                     <CategoryIcon icon={c.icon} color={c.color} size={22} style={{ marginRight: 8 }} />
                     <View style={styles.childNameCol}>
                       <Text style={styles.childName} numberOfLines={1}>{c.name}</Text>
@@ -270,23 +279,6 @@ export function BudgetGroupModal({ visible, onClose, onSaved, currencySymbol, su
                         <TouchableOpacity onPress={() => setChildAmounts(prev => ({ ...prev, [c.id]: amountText(avg) }))} hitSlop={{ top: 6, bottom: 6 }}>
                           <Text style={styles.childAverage}>Promedio {currencySymbol}{fmt(avg)} · <Text style={styles.childAverageAction}>Usar</Text></Text>
                         </TouchableOpacity>
-                      )}
-                      {hasAmount && (
-                        <View style={styles.childKindRow}>
-                          {(['Variable', 'Fixed'] as const).map(k => (
-                            <TouchableOpacity
-                              key={k}
-                              style={[styles.childKindBtn, childKind === k && styles.segmentBtnActive]}
-                              onPress={() => setChildKinds(prev => ({ ...prev, [c.id]: k }))}
-                              hitSlop={{ top: 4, bottom: 4 }}
-                              activeOpacity={0.7}
-                            >
-                              <Text style={[styles.childKindText, childKind === k && styles.segmentTextActive]}>
-                                {k === 'Variable' ? 'Variable' : 'Fijo'}
-                              </Text>
-                            </TouchableOpacity>
-                          ))}
-                        </View>
                       )}
                     </View>
                     <View style={styles.childAmountRow}>
@@ -300,6 +292,36 @@ export function BudgetGroupModal({ visible, onClose, onSaved, currencySymbol, su
                         placeholderTextColor="#6b7280"
                       />
                     </View>
+                  </View>
+                  {hasAmount && (
+                    <View style={styles.childKindRow}>
+                      {(['Variable', 'Fixed'] as const).map(k => (
+                        <TouchableOpacity
+                          key={k}
+                          style={[styles.childKindBtn, childKind === k && styles.segmentBtnActive]}
+                          onPress={() => setChildKinds(prev => ({ ...prev, [c.id]: k }))}
+                          activeOpacity={0.7}
+                        >
+                          <Text style={[styles.childKindText, childKind === k && styles.segmentTextActive]}>
+                            {k === 'Variable' ? 'Variable' : 'Fijo'}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                      {childKind === 'Variable' && (
+                        <View style={styles.childWeeklyBox}>
+                          <Text style={styles.currencyPrefixSmall}>{currencySymbol}</Text>
+                          <TextInput
+                            style={styles.childWeeklyInput}
+                            value={childWeekly[c.id] ?? ''}
+                            onChangeText={t => setChildWeekly(prev => ({ ...prev, [c.id]: t }))}
+                            keyboardType="decimal-pad"
+                            placeholder="Tope por semana"
+                            placeholderTextColor="#6b7280"
+                          />
+                        </View>
+                      )}
+                    </View>
+                  )}
                   </View>
                   )
                 })}
@@ -340,7 +362,7 @@ const styles = StyleSheet.create({
   amountInput: { flex: 1, color: '#e5e7eb', fontSize: 16, paddingVertical: 12 },
   warningRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
   warningText: { color: '#fbbf24', fontSize: 12, flex: 1 },
-  childList: { maxHeight: 260 },
+  childList: { maxHeight: 340 },
   childRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6 },
   childNameCol: { flex: 1, paddingRight: 8 },
   childName: { color: '#e5e7eb', fontSize: 14, fontWeight: '500' },
@@ -383,15 +405,27 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 10,
   },
-  childKindRow: { flexDirection: 'row', gap: 6, marginTop: 4 },
+  childBlock: { paddingVertical: 2 },
+  childKindRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 30, marginBottom: 6 },
   childKindBtn: {
-    paddingVertical: 3,
-    paddingHorizontal: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: '#374151',
   },
-  childKindText: { color: '#9ca3af', fontSize: 11, fontWeight: '600' },
+  childKindText: { color: '#9ca3af', fontSize: 12, fontWeight: '600' },
+  childWeeklyBox: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#111827',
+    borderWidth: 1,
+    borderColor: '#374151',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+  },
+  childWeeklyInput: { flex: 1, color: '#e5e7eb', fontSize: 13, paddingVertical: 6, textAlign: 'right' },
   hint: { color: '#6b7280', fontSize: 12, lineHeight: 16, marginTop: 6 },
   childAmountRow: {
     flexDirection: 'row',
