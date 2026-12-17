@@ -76,6 +76,25 @@ export type BudgetStatusItem = {
   availablePeriod: BudgetPeriod
   /** `available` repartido en los días que le quedan a ese período (0 si ya no queda). */
   perDay: number
+  /** "Te queda" del mes y de la semana. `thisWeek` es null con un backend que todavía no lo manda. */
+  thisMonth: BudgetPeriodView
+  thisWeek: BudgetPeriodView | null
+}
+
+/** Cómo va un presupuesto en el mes o en la semana (tarjeta "Te queda"). Lo calcula el backend. */
+export type BudgetPeriodView = {
+  amount: number
+  spent: number
+  /** Lo que queda (nunca más que lo que le queda al mes); negativo si se pasó. */
+  available: number
+  /** `available` repartido en los días hasta `end`, contando hoy (0 si ya no queda). */
+  perDay: number
+  /** yyyy-mm-dd: el domingo, o el fin de mes si la semana de un presupuesto sin tope lo cruza. */
+  end: string
+  /** Sin tope semanal: `amount` es la parte del mes que le toca a esta semana. */
+  isShare: boolean
+  /** Al mes le queda menos que a la semana y eso es lo que manda. */
+  limitedByMonth: boolean
 }
 
 export type BudgetStatus = {
@@ -145,6 +164,30 @@ function normalizeBudget(b: BudgetJson): Budget {
   }
 }
 
+type BudgetStatusJson = Omit<BudgetStatus, 'budgets'> & {
+  budgets: (Omit<BudgetStatusItem, 'thisMonth' | 'thisWeek'> & Partial<Pick<BudgetStatusItem, 'thisMonth' | 'thisWeek'>>)[]
+}
+
+/** Un backend anterior no manda `thisMonth` ni `thisWeek`: el mes se arma con lo que sí manda y no hay semana. */
+function normalizeStatus(status: BudgetStatusJson): BudgetStatus {
+  return {
+    ...status,
+    budgets: status.budgets.map(b => ({
+      ...b,
+      thisMonth: b.thisMonth ?? {
+        amount: b.monthAmount,
+        spent: b.monthSpent,
+        available: b.monthRemaining,
+        perDay: b.monthRemaining > 0 ? Math.round((b.monthRemaining / status.daysLeftInMonth) * 100) / 100 : 0,
+        end: status.monthEnd,
+        isShare: false,
+        limitedByMonth: false,
+      },
+      thisWeek: b.thisWeek ?? null,
+    })),
+  }
+}
+
 export const budgetsApi = {
   /** `month`: cualquier día del mes cuyo monto (con lo movido) se quiere; sin él, el mes en curso. */
   getBudgets: async (month?: string): Promise<Budget[]> => {
@@ -157,8 +200,8 @@ export const budgetsApi = {
     apiClient.put('/budgets', data),
   deleteBudget: (id: number): Promise<void> =>
     apiClient.delete(`/budgets/${id}`),
-  getStatus: (): Promise<BudgetStatus> =>
-    apiClient.get('/budgets/status'),
+  getStatus: async (): Promise<BudgetStatus> =>
+    normalizeStatus(await apiClient.get<BudgetStatusJson>('/budgets/status')),
   getAverages: (): Promise<BudgetAverages> =>
     apiClient.get('/budgets/averages'),
   getTransfers: (month: string): Promise<BudgetTransfer[]> =>

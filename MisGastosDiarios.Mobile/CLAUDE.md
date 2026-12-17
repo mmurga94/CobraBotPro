@@ -447,9 +447,13 @@ de ese grupo; si no, suelto.
   cada una vuelve a su monto). Desde el menú de cada presupuesto: "Mover a otra partida" o, si se pasó, "Cubrir el
   exceso con otra partida". No se mueve más que el monto de ese mes de la partida que da. Abajo de la lista, "Movido en
   {mes}" con "Deshacer".
-- **"Te queda"** (`BudgetLeftCard`, en Gastos debajo del banner de consumos): de los variables, lo que queda hoy (lo
-  menor entre lo que le queda a la semana y al mes) y cuánto es por día, primero los más cerca del límite. Viene hecho del
-  backend (`GET /budgets/status`) y se refresca al enfocar y con `notifyExpensesChanged()`.
+- **"Te queda"** (`BudgetLeftCard`, en Gastos debajo del banner de consumos): de los variables, lo que queda y cuánto es
+  por día, primero los más cerca del límite, **este mes o esta semana**: se desliza de una página a la otra o se toca
+  "Mes" / "Semana" arriba, y la elección queda en el teléfono. En la semana, el que tiene tope semanal usa su tope; el que
+  no, la parte del mes que le toca a la semana (lo que le quedaba al mes el lunes, repartido por día, por los días de la
+  semana que caen en el mes; no cambia con lo que gasta en la semana), con una nota abajo. Lo que queda nunca es más de
+  lo que le queda al mes. Viene hecho del backend (`thisMonth` / `thisWeek` de `GET /budgets/status`) y se refresca al
+  enfocar y con `notifyExpensesChanged()`. Con un backend sin esos campos queda solo el mes, sin deslizar.
 - Los montos que se muestran son los del mes (`monthAmount`, con lo movido); `amount` es el monto base que se edita.
 - **Desde el Analista IA**: cuando recomienda un cambio de presupuesto pregunta "¿Lo aplico?" y, si el usuario se lo pide
   ("aplícalo", "sube Taxis a 400"), lo hace con sus herramientas (`set_budget`, `set_shared_budget`, `delete_budget`,
@@ -570,7 +574,8 @@ antepone `EXPO_PUBLIC_API_BASE_URL` (sin prefijo `/api`). Endpoints usados:
     `Variable|Fixed`, `weeklyAmount`), `PUT /budgets` (`id`, `amount` y, opcionales, `kind` + `weeklyAmount`, y del fondo
     `name` y `categoryIds`), `DELETE /budgets/{id}`
   - `GET /budgets/status`: hoy, la semana (lunes a domingo) y el mes de cada presupuesto, con `available`,
-    `availablePeriod` y `perDay`
+    `availablePeriod` y `perDay`, y las dos páginas de "Te queda": `thisMonth` y `thisWeek` (`amount`, `spent`,
+    `available`, `perDay`, `end`, `isShare`, `limitedByMonth`)
   - `GET /budgets/averages`: gasto promedio por mes de cada categoría y super categoría
   - `GET /budgets/transfers?month=`, `POST /budgets/transfers` (`fromBudgetId`, `toBudgetId`, `amount`, `month`),
     `DELETE /budgets/transfers/{id}`

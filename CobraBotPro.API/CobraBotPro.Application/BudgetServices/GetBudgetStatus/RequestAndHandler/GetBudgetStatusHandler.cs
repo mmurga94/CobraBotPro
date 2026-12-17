@@ -48,8 +48,25 @@ public class GetBudgetStatusHandler(BudgetData budgetData) : IRequestHandler<Get
                     Available = available,
                     AvailablePeriod = period,
                     PerDay = available > 0 ? Math.Round(available / daysLeft, 2) : 0,
+                    ThisMonth = View(s, s.Month, periods.MonthEnd, periods.Today, isShare: false),
+                    ThisWeek = View(s, s.ThisWeek, s.Week is null ? periods.MonthWeekEnd : periods.WeekEnd, periods.Today, isShare: s.Week is null),
                 };
             }).ToList(),
+        };
+    }
+
+    private static BudgetPeriodView View(BudgetStatus status, BudgetUsage usage, DateOnly end, DateOnly today, bool isShare)
+    {
+        var available = Math.Min(usage.Remaining, status.Month.Remaining);
+        return new BudgetPeriodView
+        {
+            Amount = usage.Amount,
+            Spent = usage.Spent,
+            Available = available,
+            PerDay = available > 0 ? Math.Round(available / (end.DayNumber - today.DayNumber + 1), 2) : 0,
+            End = end,
+            IsShare = isShare,
+            LimitedByMonth = status.Month.Remaining < usage.Remaining,
         };
     }
 }
