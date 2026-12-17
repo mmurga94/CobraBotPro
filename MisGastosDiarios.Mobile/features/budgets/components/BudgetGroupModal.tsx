@@ -40,9 +40,16 @@ function amountText(n: number): string {
   return String(Math.round(n * 100) / 100)
 }
 
+/** "Taxis", "Taxis y Salidas", "Taxis, Salidas y Café". */
+function joinNames(names: string[]): string {
+  return names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`
+}
+
 export function BudgetGroupModal({ visible, onClose, onSaved, currencySymbol, superCategory, categories, budgets }: Props) {
   const [superAmountText, setSuperAmountText] = useState('')
   const [childAmounts, setChildAmounts] = useState<Record<number, string>>({})
+  /** Solo las que el usuario tocó; las demás quedan como están (o, si son nuevas, como la super). */
+  const [childKinds, setChildKinds] = useState<Record<number, BudgetKind>>({})
   const [superKind, setSuperKind] = useState<BudgetKind>('Variable')
   const [superWeeklyText, setSuperWeeklyText] = useState('')
   const [isSaving, setIsSaving] = useState(false)
@@ -89,47 +96,59 @@ export function BudgetGroupModal({ visible, onClose, onSaved, currencySymbol, su
       if (b) initial[c.id] = amountText(b.amount)
     }
     setChildAmounts(initial)
+    setChildKinds({})
   }, [visible, superCategory, existingSuperBudget, existingChildBudgets, children])
+
+  const kindOf = (c: ExpenseCategory): BudgetKind => childKinds[c.id] ?? existingChildBudgets.get(c.id)?.kind ?? superKind
+
+  // La super es fija solo si todo lo de adentro con monto (categorías y fondos) es fijo: si algo es variable, ella también.
+  const variableInside = [
+    ...children.filter(c => parseAmount(childAmounts[c.id] ?? '') > 0 && kindOf(c) === 'Variable').map(c => c.name),
+    ...pools.filter(p => p.kind === 'Variable').map(p => budgetName(p)),
+  ]
+  const effectiveSuperKind: BudgetKind = variableInside.length > 0 ? 'Variable' : superKind
 
   const superAmount = parseAmount(superAmountText)
   const childSum = children.reduce((sum, c) => sum + parseAmount(childAmounts[c.id] ?? ''), 0)
     + pools.reduce((sum, p) => sum + p.amount, 0)
   const overWarning = superAmount > 0 && childSum > superAmount
-  const superWeekly = superKind === 'Variable' && superWeeklyText.trim() ? parseAmount(superWeeklyText) : null
+  const superWeekly = effectiveSuperKind === 'Variable' && superWeeklyText.trim() ? parseAmount(superWeeklyText) : null
   const superAverage = superCategory ? superAverageOf(averages, superCategory.id) : null
 
   async function handleSave() {
     if (!superCategory || isSaving) return
     setIsSaving(true)
     try {
-      const ops: Promise<unknown>[] = []
+      // Primero las hijas: el backend decide si la super puede ser fija mirando cómo quedaron.
+      const childOps: Promise<unknown>[] = []
+      for (const c of children) {
+        const desired = parseAmount(childAmounts[c.id] ?? '')
+        const existing = existingChildBudgets.get(c.id)
+        const kind = kindOf(c)
+        // El tope semanal de la hija se edita desde su fila: acá se mantiene el que tenía.
+        const weeklyAmount = kind === 'Variable' ? existing?.weeklyAmount ?? null : null
+        if (desired > 0 && !existing)
+          childOps.push(budgetsApi.createBudget({ categoryId: c.id, amount: desired, kind, weeklyAmount: null }))
+        else if (desired > 0 && existing && (existing.amount !== desired || existing.kind !== kind))
+          childOps.push(budgetsApi.updateBudget({ id: existing.id, amount: desired, kind, weeklyAmount }))
+        else if (desired === 0 && existing)
+          childOps.push(budgetsApi.deleteBudget(existing.id))
+      }
+      await Promise.all(childOps)
 
       // Total de la super
       const desiredSuper = superAmount > 0 ? superAmount : null
       const superChanged = existingSuperBudget != null && (
         existingSuperBudget.amount !== desiredSuper ||
-        existingSuperBudget.kind !== superKind ||
+        existingSuperBudget.kind !== effectiveSuperKind ||
         (existingSuperBudget.weeklyAmount ?? null) !== superWeekly)
       if (desiredSuper != null && !existingSuperBudget)
-        ops.push(budgetsApi.createBudget({ superCategoryId: superCategory.id, amount: desiredSuper, kind: superKind, weeklyAmount: superWeekly }))
+        await budgetsApi.createBudget({ superCategoryId: superCategory.id, amount: desiredSuper, kind: effectiveSuperKind, weeklyAmount: superWeekly })
       else if (desiredSuper != null && existingSuperBudget && superChanged)
-        ops.push(budgetsApi.updateBudget({ id: existingSuperBudget.id, amount: desiredSuper, kind: superKind, weeklyAmount: superWeekly }))
+        await budgetsApi.updateBudget({ id: existingSuperBudget.id, amount: desiredSuper, kind: effectiveSuperKind, weeklyAmount: superWeekly })
       else if (desiredSuper == null && existingSuperBudget)
-        ops.push(budgetsApi.deleteBudget(existingSuperBudget.id))
+        await budgetsApi.deleteBudget(existingSuperBudget.id)
 
-      // Sub-metas de las hijas
-      for (const c of children) {
-        const desired = parseAmount(childAmounts[c.id] ?? '')
-        const existing = existingChildBudgets.get(c.id)
-        if (desired > 0 && !existing)
-          ops.push(budgetsApi.createBudget({ categoryId: c.id, amount: desired }))
-        else if (desired > 0 && existing && existing.amount !== desired)
-          ops.push(budgetsApi.updateBudget({ id: existing.id, amount: desired }))
-        else if (desired === 0 && existing)
-          ops.push(budgetsApi.deleteBudget(existing.id))
-      }
-
-      await Promise.all(ops)
       onSaved()
       onClose()
     } catch (e) {
@@ -172,19 +191,23 @@ export function BudgetGroupModal({ visible, onClose, onSaved, currencySymbol, su
 
           {superAmount > 0 && (
             <View style={styles.kindRow}>
-              {(['Variable', 'Fixed'] as const).map(k => (
-                <TouchableOpacity
-                  key={k}
-                  style={[styles.segmentBtn, superKind === k && styles.segmentBtnActive]}
-                  onPress={() => setSuperKind(k)}
-                  activeOpacity={0.7}
-                >
-                  <Text style={[styles.segmentText, superKind === k && styles.segmentTextActive]}>
-                    {k === 'Variable' ? 'Variable' : 'Fijo'}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-              {superKind === 'Variable' && (
+              {(['Variable', 'Fixed'] as const).map(k => {
+                const locked = k === 'Fixed' && variableInside.length > 0
+                return (
+                  <TouchableOpacity
+                    key={k}
+                    style={[styles.segmentBtn, effectiveSuperKind === k && styles.segmentBtnActive, locked && styles.segmentBtnDisabled]}
+                    onPress={() => setSuperKind(k)}
+                    disabled={locked}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={[styles.segmentText, effectiveSuperKind === k && styles.segmentTextActive]}>
+                      {k === 'Variable' ? 'Variable' : 'Fijo'}
+                    </Text>
+                  </TouchableOpacity>
+                )
+              })}
+              {effectiveSuperKind === 'Variable' && (
                 <View style={styles.weeklyBox}>
                   <Text style={styles.currencyPrefixSmall}>{currencySymbol}</Text>
                   <TextInput
@@ -201,9 +224,11 @@ export function BudgetGroupModal({ visible, onClose, onSaved, currencySymbol, su
           )}
           {superAmount > 0 && (
             <Text style={styles.hint}>
-              {superKind === 'Variable'
+              {effectiveSuperKind === 'Variable'
                 ? `Variable: te avisamos al 80% y al llegar al límite. Tope por semana opcional (tu mes repartido: ${currencySymbol}${fmt(suggestedWeekly(superAmount))}).`
                 : 'Fijo: se paga sí o sí, sin avisos.'}
+              {variableInside.length > 0 &&
+                ` Es variable porque ${joinNames(variableInside)} ${variableInside.length === 1 ? 'es variable' : 'son variables'}: para que sea fijo, todas sus categorías tienen que ser fijas.`}
             </Text>
           )}
 
@@ -225,13 +250,17 @@ export function BudgetGroupModal({ visible, onClose, onSaved, currencySymbol, su
                     <CategoryIcon icon={budgetIcon(p)} color={budgetColor(p)} size={22} style={{ marginRight: 8 }} />
                     <View style={styles.childNameCol}>
                       <Text style={styles.childName} numberOfLines={1}>{budgetName(p)}</Text>
-                      <Text style={styles.childAverage}>Fondo compartido · se edita desde su fila</Text>
+                      <Text style={styles.childAverage}>
+                        Fondo compartido {p.kind === 'Fixed' ? 'fijo' : 'variable'} · se edita desde su fila
+                      </Text>
                     </View>
                     <Text style={styles.poolAmount}>{currencySymbol}{fmt(p.amount)}</Text>
                   </View>
                 ))}
                 {children.map(c => {
                   const avg = averageOf(averages, [c.id])
+                  const hasAmount = parseAmount(childAmounts[c.id] ?? '') > 0
+                  const childKind = kindOf(c)
                   return (
                   <View key={c.id} style={styles.childRow}>
                     <CategoryIcon icon={c.icon} color={c.color} size={22} style={{ marginRight: 8 }} />
@@ -241,6 +270,23 @@ export function BudgetGroupModal({ visible, onClose, onSaved, currencySymbol, su
                         <TouchableOpacity onPress={() => setChildAmounts(prev => ({ ...prev, [c.id]: amountText(avg) }))} hitSlop={{ top: 6, bottom: 6 }}>
                           <Text style={styles.childAverage}>Promedio {currencySymbol}{fmt(avg)} · <Text style={styles.childAverageAction}>Usar</Text></Text>
                         </TouchableOpacity>
+                      )}
+                      {hasAmount && (
+                        <View style={styles.childKindRow}>
+                          {(['Variable', 'Fixed'] as const).map(k => (
+                            <TouchableOpacity
+                              key={k}
+                              style={[styles.childKindBtn, childKind === k && styles.segmentBtnActive]}
+                              onPress={() => setChildKinds(prev => ({ ...prev, [c.id]: k }))}
+                              hitSlop={{ top: 4, bottom: 4 }}
+                              activeOpacity={0.7}
+                            >
+                              <Text style={[styles.childKindText, childKind === k && styles.segmentTextActive]}>
+                                {k === 'Variable' ? 'Variable' : 'Fijo'}
+                              </Text>
+                            </TouchableOpacity>
+                          ))}
+                        </View>
                       )}
                     </View>
                     <View style={styles.childAmountRow}>
@@ -324,6 +370,7 @@ const styles = StyleSheet.create({
     borderColor: '#374151',
   },
   segmentBtnActive: { backgroundColor: '#a78bfa1a', borderColor: '#a78bfa66' },
+  segmentBtnDisabled: { opacity: 0.35 },
   segmentText: { color: '#9ca3af', fontSize: 13, fontWeight: '600' },
   segmentTextActive: { color: '#c4b5fd' },
   weeklyBox: {
@@ -336,6 +383,15 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 10,
   },
+  childKindRow: { flexDirection: 'row', gap: 6, marginTop: 4 },
+  childKindBtn: {
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#374151',
+  },
+  childKindText: { color: '#9ca3af', fontSize: 11, fontWeight: '600' },
   hint: { color: '#6b7280', fontSize: 12, lineHeight: 16, marginTop: 6 },
   childAmountRow: {
     flexDirection: 'row',

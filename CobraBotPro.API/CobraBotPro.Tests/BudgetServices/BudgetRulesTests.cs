@@ -1,4 +1,5 @@
 using CobraBotPro.Application.BudgetServices.Common;
+using CobraBotPro.Domain.Enums;
 using FluentAssertions;
 using static CobraBotPro.Application.Tests.BudgetServices.BudgetTestData;
 
@@ -52,5 +53,40 @@ public class BudgetRulesTests
         BudgetRules.ValidateWeeklyAmount(null).Should().BeNull();
         BudgetRules.ValidateWeeklyAmount(0).Should().NotBeNull();
         BudgetRules.ValidateWeeklyAmount(125m).Should().BeNull();
+    }
+
+    [Fact]
+    public void SuperKind_WhenACategoryInsideIsVariable_ShouldMakeTheFixedSuperVariable()
+    {
+        var personal = ForSuper(1, PersonalId, "Personales", 900m, BudgetKind.Fixed);
+        var taxi = ForCategory(2, Taxi, 200m, BudgetKind.Variable);
+
+        BudgetRules.MakeSuperVariableIfAnyInsideIs(taxi, [personal, taxi], Categories).Should().BeSameAs(personal);
+
+        personal.Kind.Should().Be(BudgetKind.Variable);
+        personal.WeeklyAmount.Should().BeNull();
+    }
+
+    [Fact]
+    public void SuperKind_WhenEverythingInsideIsFixed_ShouldKeepTheSuperFixed()
+    {
+        var personal = ForSuper(1, PersonalId, "Personales", 900m, BudgetKind.Fixed);
+        var taxi = ForCategory(2, Taxi, 200m, BudgetKind.Fixed);
+        var rent = ForCategory(3, Rent, 1200m, BudgetKind.Variable);
+
+        BudgetRules.MakeSuperVariableIfAnyInsideIs(personal, [personal, taxi, rent], Categories).Should().BeNull();
+
+        personal.Kind.Should().Be(BudgetKind.Fixed);
+    }
+
+    [Fact]
+    public void SuperKind_WhenTheSuperIsSetFixedWithAVariablePoolInside_ShouldStayVariable()
+    {
+        var personal = ForSuper(1, PersonalId, "Personales", 900m, BudgetKind.Fixed);
+        var pool = Pool(2, "Comida y salidas", 500m, null, FoodOut, GoingOut);
+
+        BudgetRules.MakeSuperVariableIfAnyInsideIs(personal, [pool], Categories).Should().BeSameAs(personal);
+
+        personal.Kind.Should().Be(BudgetKind.Variable);
     }
 }

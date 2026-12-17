@@ -1,4 +1,5 @@
 using CobraBotPro.Domain.Entities;
+using CobraBotPro.Domain.Enums;
 
 namespace CobraBotPro.Application.BudgetServices.Common;
 
@@ -43,6 +44,37 @@ public static class BudgetRules
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Una super categoría es fija solo si todo lo que tiene adentro con presupuesto (sus categorías y fondos) es fijo:
+    /// si alguno es variable, ella también pasa a variable. Se aplica al grupo de <paramref name="changed"/>, el
+    /// presupuesto que se acaba de crear o cambiar (puede ser el de la super misma).
+    /// </summary>
+    /// <returns>El presupuesto de la super si pasó a variable; null si no cambió.</returns>
+    public static Budget? MakeSuperVariableIfAnyInsideIs(
+        Budget changed,
+        IEnumerable<Budget> budgets,
+        IReadOnlyCollection<ExpenseCategory> userCategories)
+    {
+        var all = budgets.Append(changed).Distinct().ToList();
+        var superOf = userCategories.ToDictionary(c => c.Id, c => c.SuperCategoryId);
+
+        int? SuperOf(Budget budget) =>
+            budget.SuperCategoryId
+            ?? (budget.CategoryId is { } categoryId ? superOf.GetValueOrDefault(categoryId) : null)
+            ?? budget.PoolCategories.FirstOrDefault()?.SuperCategoryId;
+
+        if (SuperOf(changed) is not { } superId) return null;
+
+        var superBudget = all.FirstOrDefault(b => b.SuperCategoryId == superId);
+        if (superBudget is not { Kind: BudgetKind.Fixed }) return null;
+
+        var anyVariableInside = all.Any(b => b != superBudget && b.Kind == BudgetKind.Variable && SuperOf(b) == superId);
+        if (!anyVariableInside) return null;
+
+        superBudget.SetKind(BudgetKind.Variable, null);
+        return superBudget;
     }
 
     /// <summary>Una categoría de un fondo compartido no puede tener además su propio presupuesto.</summary>

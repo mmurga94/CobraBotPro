@@ -459,7 +459,7 @@ export default function BudgetsScreen() {
                         expandable
                         expanded={isExpanded}
                         onAction={() => toggleSuper(group.superCategory.id)}
-                        badge={own?.kind === 'Fixed' ? 'Fijo' : undefined}
+                        badge={group.kind === 'Fixed' ? 'Fijo' : undefined}
                         footer={own ? <BudgetFooter budget={own} week={weekById.get(own.id)} symbol={symbol} /> : undefined}
                       />
                       {group.overWarning && (
@@ -626,6 +626,7 @@ export default function BudgetsScreen() {
           budget={editingBudget}
           presetCategory={presetCategory}
           pool={poolFormOpen}
+          budgets={budgets}
         />
 
         <TransferModal

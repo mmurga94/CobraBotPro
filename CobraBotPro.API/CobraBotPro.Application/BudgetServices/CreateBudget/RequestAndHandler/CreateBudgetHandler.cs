@@ -80,6 +80,11 @@ public class CreateBudgetHandler(
             budget = Budget.CreateForSuperCategory(request.SuperCategoryId.Value, request.Amount, kind, request.WeeklyAmount);
         }
 
+        BudgetRules.MakeSuperVariableIfAnyInsideIs(
+            budget,
+            await budgetRepository.GetByUserAsync(),
+            (await categoryRepository.GetByUserAsync()).ToList());
+
         Budget created = await budgetRepository.CreateAsync(budget);
         await unitOfWork.SaveChangesAsync();
 

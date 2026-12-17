@@ -35,6 +35,8 @@ type Props = {
   presetCategory?: ExpenseCategory | null
   /** Crear un fondo compartido: varias categorías con un solo monto. */
   pool?: boolean
+  /** Todos los presupuestos: para avisar si la super categoría fija pasa a variable. */
+  budgets?: Budget[]
 }
 
 function parseAmount(text: string): number {
@@ -47,7 +49,7 @@ function amountText(n: number): string {
   return String(Math.round(n * 100) / 100)
 }
 
-export function BudgetFormModal({ visible, onClose, onSuccess, currencySymbol, categories, existingCategoryIds, budget, presetCategory, pool }: Props) {
+export function BudgetFormModal({ visible, onClose, onSuccess, currencySymbol, categories, existingCategoryIds, budget, presetCategory, pool, budgets }: Props) {
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null)
   const [poolCategoryIds, setPoolCategoryIds] = useState<number[]>([])
   const [poolName, setPoolName] = useState('')
@@ -100,6 +102,14 @@ export function BudgetFormModal({ visible, onClose, onSuccess, currencySymbol, c
         ? [presetCategory.id]
         : selectedCategoryId != null ? [selectedCategoryId] : []
   const average = averageOf(averages, averageCategoryIds)
+
+  // Una super categoría es fija solo si todo lo de adentro lo es: si esta pasa a variable, su super también.
+  const targetSuperId = averageCategoryIds.length > 0
+    ? categories.find(c => c.id === averageCategoryIds[0])?.superCategoryId ?? null
+    : null
+  const fixedSuper = targetSuperId != null
+    ? budgets?.find(b => b.superCategoryId === targetSuperId && b.kind === 'Fixed') ?? null
+    : null
   const suggestion = amount > 0 ? suggestedWeekly(amount) : null
 
   function togglePoolCategory(id: number) {
@@ -261,6 +271,11 @@ export function BudgetFormModal({ visible, onClose, onSuccess, currencySymbol, c
                 ? 'Te puedes pasar (comida afuera, salidas): te avisamos al 80% y cuando llegues al límite.'
                 : 'Se paga sí o sí (alquiler, cuotas): lo ves con su barra, sin avisos.'}
             </Text>
+            {kind === 'Variable' && fixedSuper && (
+              <Text style={styles.hint}>
+                {budgetName(fixedSuper)} también pasa a variable: una super categoría es fija solo si todas sus categorías lo son.
+              </Text>
+            )}
 
             {kind === 'Variable' && (
               <>

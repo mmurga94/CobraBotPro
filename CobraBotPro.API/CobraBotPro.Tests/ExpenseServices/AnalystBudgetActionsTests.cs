@@ -150,6 +150,28 @@ public class AnalystBudgetActionsTests
     }
 
     [Fact]
+    public async Task SetBudget_CategoryAsVariable_ShouldSayItsFixedSuperCategoryBecameVariable()
+    {
+        var setup = Create(budgets: [ForSuper(1, PersonalId, "Personales", 900m, BudgetKind.Fixed), ForCategory(2, Taxi, 200m, BudgetKind.Fixed)]);
+
+        var result = await setup.Actions.SetBudgetAsync("Taxis", null, "variable", null, null);
+
+        result.Should().Contain("Personales pasó de fijo a variable");
+        setup.Budgets.Budgets.Single(b => b.Id == 1).Kind.Should().Be(BudgetKind.Variable);
+    }
+
+    [Fact]
+    public async Task SetBudget_SuperCategoryAsFixed_WithAVariableCategoryInside_ShouldSayItStayedVariable()
+    {
+        var setup = Create(budgets: [ForSuper(1, PersonalId, "Personales", 900m), ForCategory(2, Taxi, 200m)]);
+
+        var result = await setup.Actions.SetBudgetAsync("Personales", null, "fijo", null, null);
+
+        result.Should().Contain("Quedó variable y no fijo");
+        setup.Budgets.Budgets.Single(b => b.Id == 1).Kind.Should().Be(BudgetKind.Variable);
+    }
+
+    [Fact]
     public async Task SetBudget_WithWeeklyZero_ShouldRemoveTheCap()
     {
         var setup = Create(budgets: ForCategory(1, FoodOut, 500m, BudgetKind.Variable, weekly: 125m));

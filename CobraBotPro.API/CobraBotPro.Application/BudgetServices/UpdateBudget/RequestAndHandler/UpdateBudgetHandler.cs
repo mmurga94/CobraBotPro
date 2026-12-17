@@ -50,6 +50,10 @@ public class UpdateBudgetHandler(
         }
 
         budget.Update(request.Amount);
+        BudgetRules.MakeSuperVariableIfAnyInsideIs(
+            budget,
+            await budgetRepository.GetByUserAsync(),
+            (await categoryRepository.GetByUserAsync()).ToList());
         await unitOfWork.SaveChangesAsync();
 
         return CommandResponse.Success(Unit.Value);
