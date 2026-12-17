@@ -1,15 +1,15 @@
 using System.Diagnostics;
 using System.Text.Json;
 using CobraBotPro.Application.Services;
+using CobraBotPro.Infrastructure.AgentManagement;
 using Microsoft.Extensions.Logging;
-using Microsoft.SemanticKernel;
-using Microsoft.SemanticKernel.ChatCompletion;
-using Microsoft.SemanticKernel.Connectors.OpenAI;
+using OpenAI;
+using OpenAI.Chat;
 
 namespace CobraBotPro.Infrastructure.Services;
 
 internal class CategoryAiAssignmentService(
-    Kernel kernel,
+    OpenAIClient client,
     ILogger<CategoryAiAssignmentService> logger) : ICategoryAiAssignmentService
 {
     private static readonly string[] PreferredPalette =
@@ -20,7 +20,10 @@ internal class CategoryAiAssignmentService(
         "#34d399", "#a3e635",
     ];
 
-    private const string FallbackIcon = "pricetag";
+    private static readonly string[] VariantSuffixes = ["-outline", "-sharp"];
+    private static readonly string[] LegacyPrefixes = ["ionicons-", "ion-", "ios-", "md-"];
+
+    internal const string FallbackIcon = "pricetag";
 
     public async Task<CategoryAssignment> AssignAsync(
         string categoryName,
@@ -38,34 +41,38 @@ internal class CategoryAiAssignmentService(
 
         try
         {
-            var prompt = BuildPrompt(categoryName, availableIcons, existingColors, existingIcons);
-            var chat = kernel.GetRequiredService<IChatCompletionService>();
+            var candidateIcons = CandidateIcons(availableIcons);
+            ChatClient chatClient = client.GetChatClient(LLMModels.Gpt4_1Mini);
 
-            var settings = new OpenAIPromptExecutionSettings
+            var messages = new List<ChatMessage>
             {
-                ResponseFormat = "json_object"
+                ChatMessage.CreateSystemMessage("Sos un asistente que asigna icono y color a categorías de gastos personales. Respondés ÚNICAMENTE con JSON válido."),
+                ChatMessage.CreateUserMessage(BuildPrompt(categoryName, candidateIcons, existingColors, existingIcons)),
             };
 
-            var history = new ChatHistory();
-            history.AddSystemMessage("Sos un asistente que asigna icono y color a categorías de gastos personales. Respondés ÚNICAMENTE con JSON válido.");
-            history.AddUserMessage(prompt);
+            var options = new ChatCompletionOptions
+            {
+                ResponseFormat = ChatResponseFormat.CreateJsonObjectFormat(),
+            };
 
             var sw = Stopwatch.StartNew();
-            var response = await chat.GetChatMessageContentAsync(history, settings, kernel: kernel, cancellationToken: cancellationToken);
+            ChatCompletion response = await chatClient.CompleteChatAsync(messages, options, cancellationToken);
             sw.Stop();
             logger.LogInformation("AI category assignment LLM call took {ElapsedMs}ms for category {Category}", sw.ElapsedMilliseconds, categoryName);
 
-            var raw = response.Content ?? string.Empty;
+            var raw = response.Content.Count > 0 ? response.Content[0].Text : string.Empty;
 
-            if (TryParseAssignment(raw, availableIcons, out var assignment))
+            var icon = PickIcon(raw, availableIcons);
+            var color = PickColor(raw, existingColors) ?? fallbackColor;
+
+            if (icon is null)
             {
-                logger.LogInformation("AI assigned icon={Icon} color={Color} for category {Category}",
-                    assignment.Icon, assignment.Color, categoryName);
-                return assignment;
+                logger.LogWarning("AI returned no valid icon for {Category}. Raw: {Raw}", categoryName, raw);
+                icon = FallbackIcon;
             }
 
-            logger.LogWarning("AI returned invalid assignment for {Category}. Raw: {Raw}", categoryName, raw);
-            return new CategoryAssignment(FallbackIcon, fallbackColor);
+            logger.LogInformation("AI assigned icon={Icon} color={Color} for category {Category}", icon, color, categoryName);
+            return new CategoryAssignment(icon, color);
         }
         catch (Exception ex)
         {
@@ -76,11 +83,11 @@ internal class CategoryAiAssignmentService(
 
     private static string BuildPrompt(
         string categoryName,
-        IReadOnlyList<string> availableIcons,
+        IReadOnlyList<string> candidateIcons,
         IReadOnlyList<string> existingColors,
         IReadOnlyList<string> existingIcons)
     {
-        var iconList = JsonSerializer.Serialize(availableIcons);
+        var iconList = JsonSerializer.Serialize(candidateIcons);
         var paletteList = JsonSerializer.Serialize(PreferredPalette);
         var usedColorList = JsonSerializer.Serialize(existingColors);
         var usedIconList = JsonSerializer.Serialize(existingIcons);
@@ -88,7 +95,10 @@ internal class CategoryAiAssignmentService(
         return $$"""
 Categoría: "{{categoryName}}"
 
-Iconos disponibles (lista de Ionicons válidos — DEBES elegir uno que exista LITERALMENTE en esta lista):
+Primero pensá qué representa el nombre (puede ser un rubro, un lugar, una persona o un familiar, una mascota, una marca, un apodo).
+Después elegí el icono que mejor lo dibuje.
+
+Iconos disponibles (nombres de Ionicons; elegí SOLO nombres que existan literalmente en esta lista):
 {{iconList}}
 
 Paleta preferida (hex):
@@ -97,47 +107,118 @@ Paleta preferida (hex):
 Colores ya usados (NO uses ninguno de estos):
 {{usedColorList}}
 
-Iconos ya usados (evitalos si es posible — si encontrás otro relevante, preferí ese):
+Iconos ya usados (evitalos si hay otro igual de representativo):
 {{usedIconList}}
 
 Devolvé JSON con este formato exacto:
-{"icon": "<nombre>", "color": "<#hex>"}
+{"icons": ["<mejor>", "<segunda opción>", "<tercera opción>"], "color": "<#hex>"}
 
 Reglas:
-- "icon" debe ser un string presente literalmente en la lista de iconos disponibles. Si dudás, elegí "pricetag".
-- Preferí variantes sin sufijo (sin "-outline", "-sharp") salvo que sean claramente más representativas del concepto.
-- Evitá repetir iconos ya usados. Si la categoría es muy específica y un icono usado es el ÚNICO realmente representativo, está bien repetir.
+- "icons" son 3 nombres DISTINTOS de la lista, ordenados del más al menos representativo.
+- NUNCA uses "pricetag" ni "pricetags": es el icono genérico que se muestra cuando no se asignó nada. Siempre hay algo mejor.
+- Personas y familiares: "Mamá", "Abuela", "Novia", "Tía" → "woman", "female", "heart", "people"; "Papá", "Abuelo", "Novio" → "man", "male", "person", "people"; "Hijos", "Familia" → "people", "happy", "heart".
+- Mascotas → "paw"; nombres de marcas con logo en la lista → el "logo-..." correspondiente.
+- Evitá repetir iconos ya usados. Si un icono usado es el ÚNICO realmente representativo, está bien repetirlo.
 - "color" debe ser un hex de la paleta preferida que NO esté en los colores ya usados.
-- Si todos los 14 colores de la paleta ya están usados, generá un nuevo hex armonioso variando matiz/luminancia.
+- Si todos los colores de la paleta ya están usados, generá un nuevo hex armonioso variando matiz/luminancia.
 """;
     }
 
-    private static bool TryParseAssignment(string raw, IReadOnlyList<string> availableIcons, out CategoryAssignment assignment)
+    // The app sends every Ionicon (~1300) and most come in three variants (x, x-outline, x-sharp).
+    // Offering only one variant per glyph keeps the prompt short enough for the model to actually read it.
+    internal static IReadOnlyList<string> CandidateIcons(IReadOnlyList<string> availableIcons)
     {
-        assignment = default!;
+        var available = new HashSet<string>(availableIcons);
+        return availableIcons
+            .Where(icon => !VariantSuffixes.Any(suffix =>
+                icon.EndsWith(suffix, StringComparison.Ordinal) && available.Contains(icon[..^suffix.Length])))
+            .Distinct()
+            .ToList();
+    }
 
+    internal static string? PickIcon(string raw, IReadOnlyList<string> availableIcons)
+    {
+        var proposals = ReadIconProposals(raw);
+        var resolved = proposals
+            .Select(p => ResolveIcon(p, availableIcons))
+            .OfType<string>()
+            .ToList();
+
+        return resolved.FirstOrDefault(i => !IsGeneric(i)) ?? resolved.FirstOrDefault();
+    }
+
+    internal static string? ResolveIcon(string proposal, IReadOnlyList<string> availableIcons)
+    {
+        var name = proposal.Trim().ToLowerInvariant().Replace('_', '-').Replace(' ', '-');
+        foreach (var prefix in LegacyPrefixes)
+        {
+            if (name.StartsWith(prefix, StringComparison.Ordinal)) name = name[prefix.Length..];
+        }
+
+        if (name.Length == 0) return null;
+        if (availableIcons.Contains(name)) return name;
+
+        foreach (var suffix in VariantSuffixes)
+        {
+            if (name.EndsWith(suffix, StringComparison.Ordinal) && availableIcons.Contains(name[..^suffix.Length]))
+                return name[..^suffix.Length];
+            if (availableIcons.Contains(name + suffix))
+                return name + suffix;
+        }
+
+        return null;
+    }
+
+    private static List<string> ReadIconProposals(string raw)
+    {
+        var proposals = new List<string>();
         try
         {
             using var doc = JsonDocument.Parse(raw);
             var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object) return proposals;
 
-            if (!root.TryGetProperty("icon", out var iconEl) || iconEl.ValueKind != JsonValueKind.String) return false;
-            if (!root.TryGetProperty("color", out var colorEl) || colorEl.ValueKind != JsonValueKind.String) return false;
+            if (root.TryGetProperty("icons", out var iconsEl) && iconsEl.ValueKind == JsonValueKind.Array)
+            {
+                proposals.AddRange(iconsEl.EnumerateArray()
+                    .Where(e => e.ValueKind == JsonValueKind.String)
+                    .Select(e => e.GetString()!));
+            }
 
-            var icon = iconEl.GetString() ?? string.Empty;
-            var color = colorEl.GetString() ?? string.Empty;
-
-            if (string.IsNullOrWhiteSpace(icon) || !availableIcons.Contains(icon)) return false;
-            if (!IsValidHex(color)) return false;
-
-            assignment = new CategoryAssignment(icon, color);
-            return true;
+            if (root.TryGetProperty("icon", out var iconEl) && iconEl.ValueKind == JsonValueKind.String)
+            {
+                proposals.Add(iconEl.GetString()!);
+            }
         }
         catch (JsonException)
         {
-            return false;
         }
+
+        return proposals;
     }
+
+    private static string? PickColor(string raw, IReadOnlyList<string> existingColors)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(raw);
+            if (doc.RootElement.ValueKind == JsonValueKind.Object
+                && doc.RootElement.TryGetProperty("color", out var colorEl)
+                && colorEl.ValueKind == JsonValueKind.String)
+            {
+                var color = colorEl.GetString()!.Trim();
+                if (IsValidHex(color) && !existingColors.Contains(color, StringComparer.OrdinalIgnoreCase))
+                    return color;
+            }
+        }
+        catch (JsonException)
+        {
+        }
+
+        return null;
+    }
+
+    private static bool IsGeneric(string icon) => icon.StartsWith("pricetag", StringComparison.Ordinal);
 
     private static bool IsValidHex(string color)
     {
