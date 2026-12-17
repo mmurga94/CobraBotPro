@@ -40,6 +40,39 @@ public class BudgetEndpointsTests
     }
 
     [Fact]
+    public async Task Update_CategoryToVariable_ShouldMakeItsFixedSuperCategoryVariable()
+    {
+        var personal = ForSuper(1, PersonalId, "Personales", 900m, BudgetKind.Fixed);
+        var taxi = ForCategory(2, Taxi, 200m, BudgetKind.Fixed);
+        var categories = new Mock<IExpenseCategoryRepository>();
+        categories.Setup(r => r.GetByUserAsync()).ReturnsAsync(Categories);
+        var handler = new UpdateBudgetHandler(Repository(personal, taxi).Object, categories.Object, Mock.Of<IUnitOfWork>());
+
+        await handler.Handle(new UpdateBudgetRequest { Id = 2, Amount = 200m, Kind = BudgetKind.Variable }, default);
+
+        taxi.Kind.Should().Be(BudgetKind.Variable);
+        personal.Kind.Should().Be(BudgetKind.Variable);
+    }
+
+    [Fact]
+    public async Task Create_FixedSuperCategory_WithAVariableCategoryInside_ShouldBeVariable()
+    {
+        Budget? created = null;
+        var budgets = Repository(ForCategory(1, Taxi, 200m, BudgetKind.Variable));
+        budgets.Setup(r => r.CreateAsync(It.IsAny<Budget>())).Callback<Budget>(b => created = b).ReturnsAsync((Budget b) => b);
+        var categories = new Mock<IExpenseCategoryRepository>();
+        categories.Setup(r => r.GetByUserAsync()).ReturnsAsync(Categories);
+        var supers = new Mock<IExpenseSuperCategoryRepository>();
+        supers.Setup(r => r.GetByIdAsync(PersonalId)).ReturnsAsync(ExpenseSuperCategory.Create("Personales", "#fff", "pricetag"));
+        var handler = new CreateBudgetHandler(budgets.Object, categories.Object, supers.Object, Mock.Of<IUnitOfWork>());
+
+        var result = await handler.Handle(new CreateBudgetRequest { SuperCategoryId = PersonalId, Amount = 900m, Kind = BudgetKind.Fixed }, default);
+
+        result.IsSuccess.Should().BeTrue();
+        created!.Kind.Should().Be(BudgetKind.Variable);
+    }
+
+    [Fact]
     public async Task Create_Pool_ShouldKeepItsCategoriesAndName()
     {
         Budget? created = null;

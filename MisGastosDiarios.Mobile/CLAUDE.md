@@ -438,6 +438,12 @@ de ese grupo; si no, suelto.
 - **Fijo o variable** (`kind`): los fijos (alquiler, cuotas) se pagan sí o sí y se ven igual que siempre, con su barra y
   una pill "Fijo"; no avisan. Los variables pueden tener **tope por semana** (lunes a domingo, `weeklyAmount`), que se
   ve debajo de la barra en el mes en curso ("Semana: S/105.00 de S/125.00 · te quedan…").
+- **Fijo o variable dentro de una super categoría**: en `BudgetGroupModal` cada categoría con monto tiene su "Variable / Fijo"
+  (las nuevas arrancan como la super) y, si es variable, su tope por semana opcional, igual que la super. Una super es fija solo si todo lo de adentro con monto (categorías y fondos) es
+  fijo: si alguna es variable, la super pasa a variable, y "Fijo" queda deshabilitado con el motivo. El backend lo aplica
+  igual en cada alta o cambio (`BudgetRules.MakeSuperVariableIfAnyInsideIs`, también desde el Analista IA, que lo dice),
+  por eso el modal guarda primero las categorías y después la super. Sin total propio, la fila de la super muestra "Fijo"
+  si todo lo de adentro es fijo. `BudgetFormModal` avisa cuando poner variable una categoría o fondo pasa su super a variable.
 - **Avisos**: al guardar un gasto (a mano, desde la foto o confirmando un consumo del correo) el backend
   (`BudgetAlertService`) manda una push cuando un variable llega al 80% o al 100% del mes o de su semana, una sola vez
   por nivel y período (`BudgetAlerts`). La push trae `action: 'budget-alert'` y el tap abre Presupuestos.

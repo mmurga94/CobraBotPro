@@ -45,6 +45,7 @@ public class AnalystBudgetActions(
         var budgets = (await budgetRepository.GetByUserAsync()).ToList();
         var found = await FindAsync(target, scope, budgets);
         if (found.Error is { } error) return error;
+        var fixedSupers = FixedSupers(budgets);
 
         if (found.Budget is not { } budget)
         {
@@ -64,7 +65,9 @@ public class AnalystBudgetActions(
             if (created.IsFailure) return NotDone(created.ErrorMessage);
 
             Changed = true;
-            return $"Listo: creé el presupuesto de {found.Name}: {await DescribeAsync(amount, kindToCreate, weekly)}.";
+            var saved = await budgetRepository.GetByIdAsync(created.Data!.BudgetId);
+            return $"Listo: creé el presupuesto de {found.Name}: {await DescribeAsync(saved!.Amount, saved.Kind, saved.WeeklyAmount)}." +
+                   SuperKindNote(kindToCreate, saved, fixedSupers);
         }
 
         var (finalKind, finalWeekly) = Merge(budget, newKind, weeklyAmount);
@@ -83,7 +86,9 @@ public class AnalystBudgetActions(
         if (updated.IsFailure) return NotDone(updated.ErrorMessage);
 
         Changed = true;
-        return $"Listo: {found.Name} pasó de {before} a {after}.";
+        var result = await budgetRepository.GetByIdAsync(budget.Id);
+        return $"Listo: {found.Name} pasó de {before} a {await DescribeAsync(result!.Amount, result.Kind, result.WeeklyAmount)}." +
+               SuperKindNote(finalKind, result, fixedSupers);
     }
 
     /// <summary>
@@ -102,6 +107,7 @@ public class AnalystBudgetActions(
         var budgets = (await budgetRepository.GetByUserAsync()).ToList();
         var categories = (await categoryRepository.GetByUserAsync()).ToList();
         var pool = budgets.FirstOrDefault(b => b.IsPool && Same(b.Name, name));
+        var fixedSupers = FixedSupers(budgets);
 
         List<ExpenseCategory>? chosen = null;
         if (categoryNames is { Count: > 0 })
@@ -169,6 +175,7 @@ public class AnalystBudgetActions(
                 removed.Add($"{own.Category?.Name} ({await MoneyAsync(own.Amount)})");
             sb.Append($" Quité el presupuesto propio de {string.Join(" y ", removed)}: ahora gastan del fondo.");
         }
+        sb.Append(SuperKindNote(finalKind, null, fixedSupers));
 
         return sb.ToString();
     }
@@ -297,6 +304,25 @@ public class AnalystBudgetActions(
     {
         currency ??= ((await userSettingsRepository.GetByUserIdAsync()) ?? UserSettings.CreateDefault()).LocalCurrency.ToString();
         return AnalysisMoney.Format(amount, currency);
+    }
+
+    /// <summary>Las super categorías fijas: si después del cambio alguna es variable, fue por lo que tiene adentro.</summary>
+    private static List<Budget> FixedSupers(IEnumerable<Budget> budgets)
+        => budgets.Where(b => b.SuperCategoryId is not null && b.Kind == BudgetKind.Fixed).ToList();
+
+    /// <summary>
+    /// Una super categoría es fija solo si todo lo que tiene adentro es fijo (<see cref="BudgetRules.MakeSuperVariableIfAnyInsideIs"/>):
+    /// dice si la que se pidió fija quedó variable, o si una que era fija pasó a variable por este cambio.
+    /// </summary>
+    private static string SuperKindNote(BudgetKind requested, Budget? result, IEnumerable<Budget> fixedSupersBefore)
+    {
+        if (result is { SuperCategoryId: not null, Kind: BudgetKind.Variable } && requested == BudgetKind.Fixed)
+            return " Quedó variable y no fijo: alguna de sus categorías o fondos es variable, y una super categoría es fija solo si todo lo de adentro lo es.";
+
+        var madeVariable = fixedSupersBefore.Where(b => b != result && b.Kind == BudgetKind.Variable).Select(BudgetCalculator.Name).ToList();
+        return madeVariable.Count == 0
+            ? string.Empty
+            : $" {string.Join(" y ", madeVariable)} pasó de fijo a variable: si una categoría de la super categoría es variable, la super categoría también.";
     }
 
     private static string NotDone(string? reason) => $"No se pudo: {reason} No cambié nada más.";

@@ -1,4 +1,4 @@
-import { Budget } from '@/features/budgets/api/budgetsApi'
+import { Budget, BudgetKind } from '@/features/budgets/api/budgetsApi'
 import { ExpenseCategory } from '@/features/expenses/api/expenseCategoriesApi'
 import { ExpenseSuperCategory } from '@/features/expenses/api/expenseSuperCategoriesApi'
 
@@ -48,6 +48,11 @@ export type SuperGroup = {
   childBudgetSum: number
   /** Las sub-metas suman más que el total propio de la super. */
   overWarning: boolean
+  /**
+   * Fija solo si todo lo de adentro con monto (hijas y fondos) es fijo: si algo es variable, la super también. Sin total
+   * propio ni nada adentro, null.
+   */
+  kind: BudgetKind | null
 }
 
 /** Categoría suelta (sin super) con presupuesto propio, o fondo compartido fuera de una super. */
@@ -141,6 +146,14 @@ export function buildBudgetGroups(
     const spent = emptySpent()
     for (const category of childCategories) addSpent(spent, spentByCategory.get(category.id))
 
+    const insideKinds = [
+      ...children.flatMap(c => (c.budget ? [c.budget.kind] : [])),
+      ...pools.map(p => p.budget.kind),
+    ]
+    const kind: BudgetKind | null = insideKinds.includes('Variable')
+      ? 'Variable'
+      : ownBudget?.kind ?? (insideKinds.length > 0 ? 'Fixed' : null)
+
     groups.push({
       superCategory,
       ownBudgetId: ownBudget?.id ?? null,
@@ -152,6 +165,7 @@ export function buildBudgetGroups(
       pools,
       childBudgetSum,
       overWarning: ownBudget != null && childBudgetSum > ownBudget.monthAmount,
+      kind,
     })
   }
 
