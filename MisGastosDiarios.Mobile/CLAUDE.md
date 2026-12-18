@@ -431,9 +431,10 @@ consumo lo pagó el usuario pero todo o parte se lo debe alguien. Sin cambios en
 
 Para identificar más rápido de qué es un consumo, o dejarlo para después:
 
-- **Saltar** (en `/pending`, entre Descartar y Me lo deben; el mazo lo muestra solo si recibe `onSkip`): pasa a la
-  card siguiente sin guardar ni descartar. El consumo sigue pendiente (badge y banner de Gastos) y no vuelve a
-  aparecer en esa revisión; la próxima vez que se abra `/pending`, está.
+- **Saltar** (en `/pending`, entre Descartar y Me lo deben; el mazo lo muestra solo si recibe `onSkip`): la card
+  pasa al final de la cola, sin guardar ni descartar, y vuelve a aparecer en esa misma revisión después de las
+  demás. Si era la última que quedaba, la revisión termina y el consumo sigue pendiente (badge y banner de Gastos).
+  El consumo de la notificación, si se salta, va después del resto de la cola.
 - **Hora**: al lado de la fecha de la card ("15 ago 2026 · 14:32"), solo si el correo la dice (las plantillas la
   leen junto a la fecha, en "Hora:" o en "a las 14:22"; el LLM la devuelve en `time`). No se usa la de llegada del
   correo. Es solo para mostrar: el gasto se sigue guardando por día.

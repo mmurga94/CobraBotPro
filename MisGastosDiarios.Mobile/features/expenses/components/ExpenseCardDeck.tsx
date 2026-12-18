@@ -41,8 +41,8 @@ type Props = {
    */
   onMarkAsDebt?: (row: EditableExpenseRow, advance: () => void) => void
   /**
-   * Si se pasa, muestra "Saltar" (en la revisión de los consumos del correo): pasa a la card siguiente sin guardar
-   * ni descartar, y el consumo queda pendiente para después.
+   * Si se pasa, muestra "Saltar" (en la revisión de los consumos del correo): la card pasa al final de la cola sin
+   * guardar ni descartar. Si era la última que quedaba, termina el mazo y el consumo queda pendiente.
    */
   onSkip?: (row: EditableExpenseRow) => void
   /** Si se pasa, las cards con `hasEmail` muestran "Ver correo" arriba, al lado de la fecha. */
@@ -82,6 +82,8 @@ export function ExpenseCardDeck({
   const [confirmPosibleDuplicateVisible, setConfirmPosibleDuplicateVisible] = useState(false)
   const [posibleDuplicateExpense, setPosibleDuplicateExpense] = useState<EditableExpenseRow | null>(null)
 
+  // Mientras la card cambia (reordenar o saltar) no se acepta otro toque: movería la card equivocada.
+  const isSwapping = useRef(false)
   const cardOpacity = useRef(new Animated.Value(1)).current
   const cardTranslateY = useRef(new Animated.Value(0)).current
   const keyboardOffset = useRef(new Animated.Value(0)).current
@@ -204,32 +206,46 @@ export function ExpenseCardDeck({
   }
 
   function handleSkip() {
-    if (isProcessing || !onSkip) return
+    if (isProcessing || isSwapping.current || !onSkip) return
     const row = rows[currentIndex]
     if (!row) return
     Keyboard.dismiss()
     setError(null)
     onSkip(row)
-    setCurrentIndex(i => i + 1)
+
+    if (rows.length - currentIndex <= 1) {
+      setCurrentIndex(i => i + 1)
+      return
+    }
+
+    const index = currentIndex
+    animateCardSwap(() => setRows(prev => [...prev.slice(0, index), ...prev.slice(index + 1), prev[index]]))
   }
 
-  function handleReverseOrder() {
-    if (isProcessing) return
+  /** La card actual se va y entra otra en su lugar (al reordenar o saltar). */
+  function animateCardSwap(change: () => void) {
+    isSwapping.current = true
     Animated.parallel([
       Animated.timing(cardOpacity, { toValue: 0, duration: 150, useNativeDriver: true }),
       Animated.timing(cardTranslateY, { toValue: 20, duration: 150, useNativeDriver: true }),
     ]).start(() => {
-      setRows(prev => {
-        const processed = prev.slice(0, currentIndex)
-        const remaining = prev.slice(currentIndex).reverse()
-        return [...processed, ...remaining]
-      })
+      change()
       cardTranslateY.setValue(-20)
       Animated.parallel([
         Animated.timing(cardOpacity, { toValue: 1, duration: 200, useNativeDriver: true }),
         Animated.timing(cardTranslateY, { toValue: 0, duration: 200, useNativeDriver: true }),
       ]).start()
+      isSwapping.current = false
     })
+  }
+
+  function handleReverseOrder() {
+    if (isProcessing || isSwapping.current) return
+    animateCardSwap(() => setRows(prev => {
+      const processed = prev.slice(0, currentIndex)
+      const remaining = prev.slice(currentIndex).reverse()
+      return [...processed, ...remaining]
+    }))
   }
 
   function handleSaveCurrent() {
