@@ -29,6 +29,12 @@ public class PendingExpense : IHasUserId
 
     public DateTime Date { get; private set; }
 
+    /// <summary>La hora de la operación (hora de Lima), si el correo la dice.</summary>
+    public TimeOnly? Time { get; private set; }
+
+    /// <summary>El correo original, solo para crearlo: no se carga con el pendiente (se pide aparte).</summary>
+    public PendingExpenseEmail? Email { get; private set; }
+
     public Currency Currency { get; private set; } = Currency.PEN;
 
     public int? SuggestedCategoryId { get; private set; }
@@ -61,13 +67,17 @@ public class PendingExpense : IHasUserId
         int? suggestedCategoryId = null,
         string? detail = null,
         PendingExpenseSource source = PendingExpenseSource.Email,
-        PaymentMethod? paymentMethod = null)
+        PaymentMethod? paymentMethod = null,
+        TimeOnly? time = null,
+        PendingExpenseEmail? email = null)
         => new()
         {
             ExternalId = externalId,
             Description = description,
             Amount = amount,
             Date = date,
+            Time = time,
+            Email = email,
             Currency = currency,
             SuggestedCategoryId = suggestedCategoryId,
             // Por navegación y no por id: puede ser un medio de pago recién creado en esta misma

@@ -2,6 +2,8 @@ using CobraBotPro.API.Common;
 using CobraBotPro.API.PendingExpenseController.Dtos;
 using CobraBotPro.Application.PendingExpenseServices.ConfirmPendingExpense.RequestAndHandler;
 using CobraBotPro.Application.PendingExpenseServices.DiscardPendingExpense.RequestAndHandler;
+using CobraBotPro.Application.PendingExpenseServices.GetPendingExpenseEmail.Models;
+using CobraBotPro.Application.PendingExpenseServices.GetPendingExpenseEmail.RequestAndHandler;
 using CobraBotPro.Application.PendingExpenseServices.GetPendingExpenses.Models;
 using CobraBotPro.Application.PendingExpenseServices.GetPendingExpenses.RequestAndHandler;
 using MediatR;
@@ -18,6 +20,18 @@ public class PendingExpenseController(IMediator mediator) : ControllerBase
     [HttpGet]
     public async Task<IEnumerable<GetPendingExpensesResponse>> GetPending()
         => await mediator.Send(new GetPendingExpensesRequest());
+
+    [HttpGet("{id}/email")]
+    [ProducesResponseType<GetPendingExpenseEmailResponse>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetEmail(int id)
+    {
+        var result = await mediator.Send(new GetPendingExpenseEmailRequest { PendingExpenseId = id });
+
+        if (result.IsFailure)
+            return result.GetErrorResponse();
+
+        return Ok(result.Data);
+    }
 
     [HttpPost("{id}/confirm")]
     public async Task<IActionResult> Confirm(int id, [FromBody] ConfirmPendingExpenseDto dto)

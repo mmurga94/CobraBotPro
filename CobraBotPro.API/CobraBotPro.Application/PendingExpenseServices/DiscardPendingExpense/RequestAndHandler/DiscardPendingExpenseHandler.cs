@@ -17,6 +17,8 @@ public class DiscardPendingExpenseHandler(
             return CommandResponse.Failure<Unit>("El gasto pendiente no existe.", ErrorType.NotFound);
 
         pending.Discard();
+        // El correo solo servía para revisarlo.
+        await pendingExpenseRepository.RemoveEmailAsync(pending.Id);
         await unitOfWork.SaveChangesAsync();
 
         return CommandResponse.Success(Unit.Value);

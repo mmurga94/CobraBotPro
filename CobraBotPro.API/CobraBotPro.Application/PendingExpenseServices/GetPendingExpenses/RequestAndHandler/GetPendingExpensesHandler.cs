@@ -22,7 +22,10 @@ public class GetPendingExpensesHandler(
             pending.Min(p => p.Date.Date).AddDays(-ExpenseDuplicateFinder.WindowDays),
             pending.Max(p => p.Date.Date).AddDays(ExpenseDuplicateFinder.WindowDays))).ToList();
 
+        var withEmail = await pendingExpenseRepository.GetIdsWithEmailAsync(pending.Select(p => p.Id));
+
         return pending.Select(p => p.ToResponse(
-            ExpenseDuplicateFinder.Find(existingExpenses, p.Description, p.Amount, p.Date, p.Currency.ToString()).IsDuplicate));
+            ExpenseDuplicateFinder.Find(existingExpenses, p.Description, p.Amount, p.Date, p.Currency.ToString()).IsDuplicate,
+            withEmail.Contains(p.Id)));
     }
 }

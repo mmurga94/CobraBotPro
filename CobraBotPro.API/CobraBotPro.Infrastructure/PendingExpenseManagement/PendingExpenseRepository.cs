@@ -28,4 +28,22 @@ internal class PendingExpenseRepository(CobraBotProDbContext dbContext) : IPendi
 
     public async Task CreateAsync(PendingExpense pendingExpense)
         => await dbContext.PendingExpenses.AddAsync(pendingExpense);
+
+    public async Task<IReadOnlySet<int>> GetIdsWithEmailAsync(IEnumerable<int> pendingExpenseIds)
+    {
+        var ids = pendingExpenseIds.ToList();
+        return (await dbContext.PendingExpenseEmails
+            .Where(e => ids.Contains(e.PendingExpenseId))
+            .Select(e => e.PendingExpenseId)
+            .ToListAsync()).ToHashSet();
+    }
+
+    public async Task<PendingExpenseEmail?> GetEmailAsync(int pendingExpenseId)
+        => await dbContext.PendingExpenseEmails.AsNoTracking().FirstOrDefaultAsync(e => e.PendingExpenseId == pendingExpenseId);
+
+    public async Task RemoveEmailAsync(int pendingExpenseId)
+    {
+        var email = await dbContext.PendingExpenseEmails.FirstOrDefaultAsync(e => e.PendingExpenseId == pendingExpenseId);
+        if (email is not null) dbContext.PendingExpenseEmails.Remove(email);
+    }
 }

@@ -17,12 +17,13 @@ import { pendingExpensesApi } from '../api/pendingExpensesApi'
 import { usePendingExpenses } from '../hooks/usePendingExpenses'
 import { notifyPendingChanged } from '../pendingStore'
 import { ConfirmPendingExpenseDto, PendingExpense } from '../types'
+import { PendingEmailModal } from './PendingEmailModal'
 
 /** El consumo tal como lo trae la notificación (lo arma BankEmailIngestor en el backend). */
 export type PendingExpenseSeed = Pick<
   PendingExpense,
   | 'id' | 'description' | 'amount' | 'date' | 'currency' | 'detail' | 'isDuplicate'
-  | 'suggestedCategoryId' | 'paymentMethodId'
+  | 'suggestedCategoryId' | 'paymentMethodId' | 'time' | 'hasEmail'
 >
 
 type Props = {
@@ -43,6 +44,9 @@ function toRow(p: PendingExpenseSeed): EditableExpenseRow {
     description: p.description,
     amount: String(p.amount),
     date: p.date.slice(0, 10),
+    // "14:32:00" → "14:32"
+    time: p.time ? p.time.slice(0, 5) : undefined,
+    hasEmail: !!p.hasEmail,
     currency: p.currency,
     categoryId: p.suggestedCategoryId ? String(p.suggestedCategoryId) : '',
     selected: true,
@@ -89,6 +93,9 @@ export function PendingReview({ focusId, seed, onFinish, onBack, title }: Props)
   const [deckRows, setDeckRows] = useState<EditableExpenseRow[] | null>(() => (seed ? [toRow(seed)] : null))
   const [showingSeed, setShowingSeed] = useState(!!seed)
   const resolvedIds = useRef(new Set<string>())
+  // Los que se saltaron: siguen pendientes y en esta revisión van al final.
+  const skippedIds = useRef(new Set<string>())
+  const [emailOf, setEmailOf] = useState<number | null>(null)
   // "Me lo deben": el consumo que se está anotando como deuda y cómo pasar a la card siguiente.
   const [debtTarget, setDebtTarget] = useState<{ row: EditableExpenseRow; advance: () => void } | null>(null)
   const [debtOpen, setDebtOpen] = useState(false)
@@ -119,6 +126,10 @@ export function PendingReview({ focusId, seed, onFinish, onBack, title }: Props)
     await pendingExpensesApi.discard(Number(row.id))
     resolvedIds.current.add(row.id)
     void dismissPendingNotifications(Number(row.id))
+  }
+
+  function handleSkip(row: EditableExpenseRow) {
+    skippedIds.current.add(row.id)
   }
 
   function handleMarkAsDebt(row: EditableExpenseRow, advance: () => void) {
@@ -163,10 +174,12 @@ export function PendingReview({ focusId, seed, onFinish, onBack, title }: Props)
 
   function handleFinish() {
     if (showingSeed) {
-      const rest = rows.filter(r => !resolvedIds.current.has(r.id))
-      if (rest.length > 0) {
+      const unresolved = rows.filter(r => !resolvedIds.current.has(r.id))
+      const notSkipped = unresolved.filter(r => !skippedIds.current.has(r.id))
+      // Si solo quedan los saltados (p. ej. el de la notificación), se termina: siguen pendientes.
+      if (notSkipped.length > 0) {
         setShowingSeed(false)
-        setDeckRows(rest)
+        setDeckRows([...notSkipped, ...unresolved.filter(r => skippedIds.current.has(r.id))])
         return
       }
     }
@@ -186,7 +199,10 @@ export function PendingReview({ focusId, seed, onFinish, onBack, title }: Props)
           onBack={onBack}
           title={title}
           onMarkAsDebt={handleMarkAsDebt}
+          onSkip={handleSkip}
+          onViewEmail={row => setEmailOf(Number(row.id))}
         />
+        <PendingEmailModal pendingExpenseId={emailOf} onClose={() => setEmailOf(null)} />
         {/* Se monta al primer "Me lo deben": recién ahí pide la lista de deudores. */}
         {debtTarget && (
           <ConsumptionDebtModal

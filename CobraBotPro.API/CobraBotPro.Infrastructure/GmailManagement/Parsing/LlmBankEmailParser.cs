@@ -29,7 +29,7 @@ internal class LlmBankEmailParser(OpenAIClient client, ILogger<LlmBankEmailParse
             ChatMessage.CreateSystemMessage($$"""
                 Eres un extractor de movimientos bancarios desde correos de notificación.
                 Devuelve ÚNICAMENTE un objeto JSON con este formato:
-                {"isExpense":true,"description":"nombre del comercio o destinatario","amount":99.99,"date":"YYYY-MM-DD","currency":"{{localCurrency}}"}
+                {"isExpense":true,"description":"nombre del comercio o destinatario","amount":99.99,"date":"YYYY-MM-DD","time":"HH:mm","currency":"{{localCurrency}}"}
 
                 "isExpense" debe ser false (y el resto de campos vacíos o en cero) cuando el correo NO
                 representa una salida de dinero: extornos, anulaciones, reversas, devoluciones, abonos,
@@ -54,6 +54,7 @@ internal class LlmBankEmailParser(OpenAIClient client, ILogger<LlmBankEmailParse
                 Si no puedes determinar la moneda, usa "{{localCurrency}}".
                 El correo se recibió el {{receivedAt:yyyy-MM-dd}}. Si el correo no indica una fecha
                 de operación, usa esa. Si solo aparece día y mes, usa el año de esa fecha.
+                "time" es la hora de la operación en formato de 24 horas, solo si el correo la dice; si no, null.
                 """),
             ChatMessage.CreateUserMessage($"De: {from}\nAsunto: {subject}\n\n{Truncate(body)}"),
         };
@@ -76,13 +77,17 @@ internal class LlmBankEmailParser(OpenAIClient client, ILogger<LlmBankEmailParse
         }
 
         var date = DateTime.TryParse(raw.Date, out var parsedDate) ? parsedDate : receivedAt;
+        TimeOnly? time = TimeOnly.TryParseExact(raw.Time, ["HH:mm", "H:mm", "HH:mm:ss"], out var parsedTime)
+            ? new TimeOnly(parsedTime.Hour, parsedTime.Minute)
+            : null;
 
-        return new ParsedBankTransaction(true, raw.Description.Trim(), Math.Abs(raw.Amount), date, raw.Currency ?? localCurrency, null);
+        return new ParsedBankTransaction(
+            true, raw.Description.Trim(), Math.Abs(raw.Amount), date, raw.Currency ?? localCurrency, null, Time: time);
     }
 
     // Los correos de banco son cortos; el recorte solo acota el costo ante uno con mucho HTML residual.
     private static string Truncate(string body)
         => body.Length <= 4000 ? body : body[..4000];
 
-    private record ParsedRaw(bool IsExpense, string? Description, decimal Amount, string? Date, string? Currency);
+    private record ParsedRaw(bool IsExpense, string? Description, decimal Amount, string? Date, string? Currency, string? Time);
 }

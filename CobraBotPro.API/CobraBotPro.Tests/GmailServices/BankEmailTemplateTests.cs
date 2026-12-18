@@ -58,6 +58,8 @@ public class BankEmailTemplateTests
 
         result.Should().NotBeNull();
         result!.IsExpense.Should().BeTrue();
+        // La hora que dice el correo: ayuda a recordar de qué fue el consumo.
+        result.Time.Should().Be(new TimeOnly(12, 10));
         result.Amount.Should().Be(6.50m);
         result.Currency.Should().Be("PEN");
         result.Description.Should().Be("IKF 000 CIUDAD 00");
@@ -86,6 +88,8 @@ public class BankEmailTemplateTests
 
         result.Should().NotBeNull();
         result!.IsExpense.Should().BeTrue();
+        // La hora que dice el correo: ayuda a recordar de qué fue el consumo.
+        result.Time.Should().Be(new TimeOnly(8, 18));
         result.Amount.Should().Be(1500.00m);
         result.Description.Should().Be("Perez Gomez Ana L");
         result.Date.Should().Be(new DateTime(2026, 8, 15));
@@ -170,6 +174,8 @@ public class BankEmailTemplateTests
 
         result.Should().NotBeNull();
         result!.IsExpense.Should().BeTrue();
+        // La hora que dice el correo: ayuda a recordar de qué fue el consumo.
+        result.Time.Should().Be(new TimeOnly(14, 4));
         result.Amount.Should().Be(65.80m);
         result.Currency.Should().Be("PEN");
         // El asterisco es parte del nombre del comercio y no debe perderse.
@@ -228,6 +234,8 @@ public class BankEmailTemplateTests
 
         result.Should().NotBeNull();
         result!.IsExpense.Should().BeTrue();
+        // La hora que dice el correo: ayuda a recordar de qué fue el consumo.
+        result.Time.Should().Be(new TimeOnly(19, 54));
         result.Amount.Should().Be(249.00m);
         result.Currency.Should().Be("PEN");
         result.Description.Should().Be("SUPERMERCADO SUR");
@@ -295,6 +303,8 @@ public class BankEmailTemplateTests
 
         result.Should().NotBeNull();
         result!.IsExpense.Should().BeTrue();
+        // La hora que dice el correo: ayuda a recordar de qué fue el consumo.
+        result.Time.Should().Be(new TimeOnly(8, 58));
         result.Amount.Should().Be(31.90m);
         result.Description.Should().Be("CLARO");
         result.Date.Should().Be(new DateTime(2026, 7, 31));
@@ -328,6 +338,8 @@ public class BankEmailTemplateTests
 
         result.Should().NotBeNull();
         result!.IsExpense.Should().BeTrue();
+        // La hora que dice el correo: ayuda a recordar de qué fue el consumo.
+        result.Time.Should().Be(new TimeOnly(1, 27));
         result.Amount.Should().Be(10.00m);
         result.Description.Should().Be("Juan Perez Lopez");
         result.Date.Should().Be(new DateTime(2026, 8, 10));
@@ -383,6 +395,8 @@ public class BankEmailTemplateTests
 
         result.Should().NotBeNull();
         result!.IsExpense.Should().BeTrue();
+        // La hora que dice el correo: ayuda a recordar de qué fue el consumo.
+        result.Time.Should().Be(new TimeOnly(23, 42));
         result.Amount.Should().Be(28.00m);
         result.Description.Should().Be("Ana Tor");
         result.Date.Should().Be(new DateTime(2026, 8, 16));
@@ -454,6 +468,8 @@ public class BankEmailTemplateTests
 
         result.Should().NotBeNull();
         result!.IsExpense.Should().BeTrue();
+        // La hora que dice el correo: ayuda a recordar de qué fue el consumo.
+        result.Time.Should().Be(new TimeOnly(14, 22));
         result.Amount.Should().Be(21.00m);
         result.Currency.Should().Be("PEN");
         result.Description.Should().Be("CHIFA FU WA");
@@ -542,6 +558,8 @@ public class BankEmailTemplateTests
 
         result.Should().NotBeNull();
         result!.IsExpense.Should().BeTrue();
+        // La hora que dice el correo: ayuda a recordar de qué fue el consumo.
+        result.Time.Should().Be(new TimeOnly(5, 33));
         result.Description.Should().Be("Smart Fit Peru");
         result.Amount.Should().Be(9.90m);
         result.Currency.Should().Be("PEN");
@@ -625,12 +643,34 @@ public class BankEmailTemplateTests
 
         result.Should().NotBeNull();
         result!.IsExpense.Should().BeTrue();
+        // La hora que dice el correo: ayuda a recordar de qué fue el consumo.
+        result.Time.Should().Be(new TimeOnly(14, 40));
         result.Description.Should().Be("IKF 18 TRUJILLO 2");
         result.Amount.Should().Be(44.70m);
         result.Currency.Should().Be("PEN");
         result.Date.Should().Be(new DateTime(2026, 10, 9));
         result.Bank.Should().Be("Sip");
         result.PaymentSource.Should().Be(new PaymentSource("sip|5678", "Sip Crédito ••5678", PaymentMethodType.CreditCard));
+    }
+
+    [Fact]
+    public void EmailWithoutTime_LeavesTheTimeEmptyInsteadOfUsingWhenItArrived()
+    {
+        var result = new BbvaTemplate().TryParse(
+            "Has realizado un consumo",
+            """
+            Comercio:
+            SUPERMERCADO SUR
+            Monto:
+            S/. 249.00
+            Fecha:
+            17/08/2026
+            """,
+            "PEN", Received);
+
+        result.Should().NotBeNull();
+        result!.IsExpense.Should().BeTrue();
+        result.Time.Should().BeNull();
     }
 
     [Fact]

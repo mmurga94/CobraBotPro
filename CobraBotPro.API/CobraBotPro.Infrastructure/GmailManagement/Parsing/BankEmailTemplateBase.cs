@@ -153,7 +153,8 @@ internal abstract partial class BankEmailTemplateBase : IBankEmailTemplate
         var currency = amount.Value.Currency ?? FindCurrency(text, search) ?? localCurrency;
         var date = FindDate(text, search) ?? receivedAt;
 
-        return new ParsedBankTransaction(true, counterparty, amount.Value.Amount, date, currency, Bank, FindPaymentSource(text, search));
+        return new ParsedBankTransaction(
+            true, counterparty, amount.Value.Amount, date, currency, Bank, FindPaymentSource(text, search), FindTime(search));
     }
 
     /// <summary>
@@ -396,6 +397,45 @@ internal abstract partial class BankEmailTemplateBase : IBankEmailTemplate
         return ParseDate(search);
     }
 
+    /// <summary>
+    /// La hora de la operación, si el correo la dice: junto a la fecha ("Fecha y hora 15 de agosto de 2026 - 12:10 PM",
+    /// "31 Jul 2026" y en la línea siguiente "08:58 AM"), en su propio campo ("Hora: 14:04:49") o en la frase ("el
+    /// 05/10/2026 a las 14:22:21 horas"). Sin ella no se usa la de llegada del correo: el usuario la tomaría por la del
+    /// consumo.
+    /// </summary>
+    private static TimeOnly? FindTime(string search)
+    {
+        foreach (var label in DateLabels.Append("hora"))
+        {
+            foreach (var start in Occurrences(search, label))
+            {
+                var from = start + label.Length;
+                var time = ParseTime(search[from..Math.Min(search.Length, from + 60)]);
+                if (time is not null) return time;
+            }
+        }
+
+        var atMatch = AtTimeRegex().Match(search);
+        return atMatch.Success ? ParseTime(atMatch.Value) : null;
+    }
+
+    private static TimeOnly? ParseTime(string window)
+    {
+        var match = TimeRegex().Match(window);
+        if (!match.Success) return null;
+
+        var hour = int.Parse(match.Groups["hour"].Value, CultureInfo.InvariantCulture);
+        var minute = int.Parse(match.Groups["minute"].Value, CultureInfo.InvariantCulture);
+
+        switch (match.Groups["meridiem"].Value)
+        {
+            case "a" when hour == 12: hour = 0; break;
+            case "p" when hour < 12: hour += 12; break;
+        }
+
+        return hour < 24 && minute < 60 ? new TimeOnly(hour, minute) : null;
+    }
+
     private static DateTime? ParseDate(string window)
     {
         var numeric = NumericDateRegex().Match(window);
@@ -455,6 +495,14 @@ internal abstract partial class BankEmailTemplateBase : IBankEmailTemplate
     // ("XXXXXXXXXXXX1234"). Pegado a una letra no cuenta: "PAYU*1234" es parte del nombre de un comercio.
     [GeneratedRegex(@"(?<![A-Za-z*])(?:\*+|[Xx]{4,})\s?(?<last4>\d{4})(?!\d)")]
     private static partial Regex MaskedCardRegex();
+
+    // Sobre el texto en minúsculas: "14:04:49", "12:10 pm", "07:54 PM", "11:42 p. m.". El a.m./p.m. va en la misma
+    // línea: el salto puede traer otra etiqueta que empieza con "a" o "p".
+    [GeneratedRegex(@"(?<![\d:])(?<hour>\d{1,2}):(?<minute>\d{2})(?::\d{2})?(?!\d)(?:[ \t]*(?<meridiem>[ap])\.?[ \t]?m\b\.?)?")]
+    private static partial Regex TimeRegex();
+
+    [GeneratedRegex(@"\ba las \d{1,2}:\d{2}(?::\d{2})?(?:[ \t]*[ap]\.?[ \t]?m\b\.?)?")]
+    private static partial Regex AtTimeRegex();
 
     [GeneratedRegex(@"\b\d{1,2}[/-]\d{1,2}[/-]\d{4}\b")]
     private static partial Regex NumericDateRegex();

@@ -38,6 +38,10 @@ public class BankEmailIngestor(
     // reintenta el mismo correo sin fin (Outlook lo vuelve a listar; el reenvío lo vuelve a entregar).
     private const int MaxDescriptionLength = 500;
 
+    // El correo se guarda para verlo tal cual al revisar. Un HTML más grande que esto trae imágenes incrustadas:
+    // se muestra el texto.
+    private const int MaxEmailHtmlLength = 512 * 1024;
+
     /// <summary>
     /// Parsea los correos y agrega al unit of work un pendiente por cada consumo. No guarda: la fuente
     /// persiste lo suyo en la misma transacción (p. ej. hasta cuándo sincronizó Outlook) y después llama a
@@ -89,7 +93,14 @@ public class BankEmailIngestor(
                 date: DateTime.SpecifyKind(parsed.Date, DateTimeKind.Utc),
                 currency: currency,
                 suggestedCategoryId: suggested?.CategoryId,
-                paymentMethod: paymentMethod);
+                paymentMethod: paymentMethod,
+                time: parsed.Time,
+                email: PendingExpenseEmail.Create(
+                    Truncate(message.From, 500),
+                    Truncate(message.Subject, 1000),
+                    message.ReceivedAt,
+                    message.Html is { Length: > 0 and <= MaxEmailHtmlLength } ? message.Html : null,
+                    message.Body));
 
             await pendingExpenseRepository.CreateAsync(pending);
             created.Add(pending);
@@ -154,6 +165,8 @@ public class BankEmailIngestor(
                         description = pending.Description,
                         amount = pending.Amount,
                         date = pending.Date,
+                        time = pending.Time,
+                        hasEmail = pending.Email is not null,
                         currency = pending.Currency.ToString(),
                         detail = pending.Detail,
                         suggestedCategoryId = pending.SuggestedCategoryId,

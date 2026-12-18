@@ -24,7 +24,8 @@ internal static class InboundEmailReader
         // La fecha del correo original: si la entrega se reintentó, la de llegada sería otra.
         var receivedAt = message.Date == DateTimeOffset.MinValue ? DateTime.UtcNow : message.Date.UtcDateTime;
 
-        return new EmailMessage(ExternalId(message.MessageId, from, subject, body, receivedAt), from, subject, body, receivedAt);
+        return new EmailMessage(
+            ExternalId(message.MessageId, from, subject, body, receivedAt), from, subject, body, receivedAt, message.HtmlBody);
     }
 
     /// <summary>

@@ -427,6 +427,24 @@ consumo lo pagó el usuario pero todo o parte se lo debe alguien. Sin cambios en
 - Los botones de la push no cambian (Android admite hasta 3 y elegir a la persona necesita la pantalla): "Me lo
   deben" está al abrir la push o desde el banner de Gastos.
 
+### Saltar, hora y "Ver correo" en los consumos del correo
+
+Para identificar más rápido de qué es un consumo, o dejarlo para después:
+
+- **Saltar** (en `/pending`, entre Descartar y Me lo deben; el mazo lo muestra solo si recibe `onSkip`): la card
+  pasa al final de la cola, sin guardar ni descartar, y vuelve a aparecer en esa misma revisión después de las
+  demás. Si era la última que quedaba, la revisión termina y el consumo sigue pendiente (badge y banner de Gastos).
+  El consumo de la notificación, si se salta, va después del resto de la cola.
+- **Hora**: al lado de la fecha de la card ("15 ago 2026 · 14:32"), solo si el correo la dice (las plantillas la
+  leen junto a la fecha, en "Hora:" o en "a las 14:22"; el LLM la devuelve en `time`). No se usa la de llegada del
+  correo. Es solo para mostrar: el gasto se sigue guardando por día.
+- **"Ver correo"** (pill arriba de la card, si `hasEmail`): abre `PendingEmailModal`, que pide
+  `GET /pending-expenses/{id}/email` y muestra el HTML original en un `react-native-webview` (sin JavaScript y sin
+  abrir enlaces), o el texto si el correo no traía HTML. El backend guarda el correo (`PendingExpenseEmails`) al
+  ingerirlo y lo borra al confirmar o descartar el consumo. Los consumos de antes de este cambio no lo tienen.
+- `react-native-webview` es nativo: necesita un build nuevo. Con un backend sin este cambio no hay hora ni "Ver
+  correo" (los campos no vienen): desplegar el backend antes de publicar la app.
+
 ## Presupuestos
 
 Tab "Presupuestos" (`app/(tabs)/budgets.tsx`). Un presupuesto es de una categoría, de una super categoría (el total del
@@ -590,8 +608,8 @@ antepone `EXPO_PUBLIC_API_BASE_URL` (sin prefijo `/api`). Endpoints usados:
   `POST /email-forwarding/confirmation-opened`
 - Outlook: `GET /outlook/status`, `POST /outlook/connect/start` (devuelve `consentUrl`), `DELETE /outlook/connect`,
   `POST /outlook/sync`
-- Pendientes: `GET /pending-expenses`, `POST /pending-expenses/{id}/confirm`,
-  `POST /pending-expenses/{id}/discard`
+- Pendientes: `GET /pending-expenses` (con `time` y `hasEmail`), `GET /pending-expenses/{id}/email`,
+  `POST /pending-expenses/{id}/confirm`, `POST /pending-expenses/{id}/discard`
 - Dispositivos: `POST /devices` (Expo push token)
 - Me deben (JSON de deudores y deudas en snake_case, el de pagos en camelCase; fechas `YYYY-MM-DD`):
   - Deudores: `GET /debtors`, `POST /debtors` (`name`, `phone` opcional), `PUT /debtors` (con `id`),

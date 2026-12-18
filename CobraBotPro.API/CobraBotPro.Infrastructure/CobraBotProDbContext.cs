@@ -47,6 +47,8 @@ public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options
 
     public DbSet<PendingExpense> PendingExpenses { get; set; }
 
+    public DbSet<PendingExpenseEmail> PendingExpenseEmails { get; set; }
+
     public DbSet<DeviceToken> DeviceTokens { get; set; }
 
     public DbSet<PaymentMethod> PaymentMethods { get; set; }
@@ -79,6 +81,7 @@ public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options
         modelBuilder.Entity<BudgetTransfer>().HasQueryFilter(t => t.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<BudgetAlert>().HasQueryFilter(a => a.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<PendingExpense>().HasQueryFilter(p => p.UserId == currentUserService.GetCurrentUserId());
+        modelBuilder.Entity<PendingExpenseEmail>().HasQueryFilter(e => e.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<DeviceToken>().HasQueryFilter(d => d.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<PaymentMethod>().HasQueryFilter(m => m.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<EmailForwardingAddress>().HasQueryFilter(a => a.UserId == currentUserService.GetCurrentUserId());

@@ -4,13 +4,15 @@ namespace CobraBotPro.Application.PendingExpenseServices.GetPendingExpenses.Mode
 
 internal static class Mapper
 {
-    internal static GetPendingExpensesResponse ToResponse(this PendingExpense pending, bool isDuplicate)
+    internal static GetPendingExpensesResponse ToResponse(this PendingExpense pending, bool isDuplicate, bool hasEmail)
         => new()
         {
             Id = pending.Id,
             Description = pending.Description,
             Amount = pending.Amount,
             Date = pending.Date,
+            Time = pending.Time,
+            HasEmail = hasEmail,
             Currency = pending.Currency.ToString(),
             Detail = pending.Detail,
             IsDuplicate = isDuplicate,
