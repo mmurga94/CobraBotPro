@@ -44,6 +44,8 @@ public class ConfirmPendingExpenseHandler(
             return CommandResponse.Failure<Unit>(result.ErrorMessage!, result.ErrorType ?? ErrorType.BadRequest);
 
         pending.Confirm(result.Data!.ExpenseId);
+        // El correo solo servía para revisarlo.
+        await pendingExpenseRepository.RemoveEmailAsync(pending.Id);
         await unitOfWork.SaveChangesAsync();
 
         return CommandResponse.Success(Unit.Value);

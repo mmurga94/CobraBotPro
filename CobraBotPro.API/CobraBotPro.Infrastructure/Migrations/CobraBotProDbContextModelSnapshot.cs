@@ -814,6 +814,9 @@ namespace CobraBotPro.Infrastructure.Migrations
                     b.Property<int?>("SuggestedCategoryId")
                         .HasColumnType("integer");
 
+                    b.Property<TimeOnly?>("Time")
+                        .HasColumnType("time without time zone");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
@@ -829,6 +832,39 @@ namespace CobraBotPro.Infrastructure.Migrations
                     b.HasIndex("UserId", "Status");
 
                     b.ToTable("PendingExpenses", (string)null);
+                });
+
+            modelBuilder.Entity("CobraBotPro.Domain.Entities.PendingExpenseEmail", b =>
+                {
+                    b.Property<int>("PendingExpenseId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("From")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Html")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("PendingExpenseId");
+
+                    b.ToTable("PendingExpenseEmails", (string)null);
                 });
 
             modelBuilder.Entity("CobraBotPro.Domain.Entities.RevenueCatSubscription", b =>
@@ -1209,6 +1245,15 @@ namespace CobraBotPro.Infrastructure.Migrations
                     b.Navigation("SuggestedCategory");
                 });
 
+            modelBuilder.Entity("CobraBotPro.Domain.Entities.PendingExpenseEmail", b =>
+                {
+                    b.HasOne("CobraBotPro.Domain.Entities.PendingExpense", null)
+                        .WithOne("Email")
+                        .HasForeignKey("CobraBotPro.Domain.Entities.PendingExpenseEmail", "PendingExpenseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ExpenseExpenseTag", b =>
                 {
                     b.HasOne("CobraBotPro.Domain.Entities.Expense", null)
@@ -1247,6 +1292,11 @@ namespace CobraBotPro.Infrastructure.Migrations
             modelBuilder.Entity("CobraBotPro.Domain.Entities.Payment", b =>
                 {
                     b.Navigation("Applications");
+                });
+
+            modelBuilder.Entity("CobraBotPro.Domain.Entities.PendingExpense", b =>
+                {
+                    b.Navigation("Email");
                 });
 #pragma warning restore 612, 618
         }

@@ -47,11 +47,37 @@ public class BankEmailIngestorTests
         created.Single().Description.Should().Be(new string('a', 499));
     }
 
-    private void ParseAs(string description)
-        => parser.Setup(p => p.ParseAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ParsedBankTransaction(true, description, 10m, DateTime.UtcNow.Date, "PEN", "BCP"));
+    [Fact]
+    public async Task TimeAndEmail_AreKeptSoTheUserCanRecallTheConsumption()
+    {
+        ParseAs("Starbucks", new TimeOnly(14, 32));
 
-    private async Task StageEmailWithSubject(string subject)
+        await StageEmailWithSubject("Realizaste un consumo con tu Tarjeta", html: "<p>Consumo en Starbucks</p>");
+
+        var pending = created.Single();
+        pending.Time.Should().Be(new TimeOnly(14, 32));
+        pending.Email.Should().NotBeNull();
+        pending.Email!.Subject.Should().Be("Realizaste un consumo con tu Tarjeta");
+        pending.Email.Html.Should().Be("<p>Consumo en Starbucks</p>");
+        pending.Email.Text.Should().Be("cuerpo");
+    }
+
+    [Fact]
+    public async Task HugeHtml_IsNotKept_TheTextIsShownInstead()
+    {
+        ParseAs("Starbucks");
+
+        await StageEmailWithSubject("Consumo", html: new string('a', 600 * 1024));
+
+        created.Single().Email!.Html.Should().BeNull();
+        created.Single().Email!.Text.Should().Be("cuerpo");
+    }
+
+    private void ParseAs(string description, TimeOnly? time = null)
+        => parser.Setup(p => p.ParseAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ParsedBankTransaction(true, description, 10m, DateTime.UtcNow.Date, "PEN", "BCP", Time: time));
+
+    private async Task StageEmailWithSubject(string subject, string? html = null)
     {
         var pendingRepository = new Mock<IPendingExpenseRepository>();
         pendingRepository.Setup(r => r.CreateAsync(It.IsAny<PendingExpense>()))
@@ -70,7 +96,7 @@ public class BankEmailIngestorTests
             Mock.Of<IPushNotificationService>());
 
         await ingestor.StageAsync(
-            [new EmailMessage("<id@bcp>", "BCP <notificaciones@notificacionesbcp.com.pe>", subject, "cuerpo", DateTime.UtcNow)],
+            [new EmailMessage("<id@bcp>", "BCP <notificaciones@notificacionesbcp.com.pe>", subject, "cuerpo", DateTime.UtcNow, html)],
             CancellationToken.None);
     }
 }

@@ -76,4 +76,8 @@ export type EditableExpenseRow = {
   isDuplicate?: boolean
   isAutoCategory?: boolean
   posibleDuplicateExpense?: PosibleDuplicateExpense
+  /** 'HH:mm' de la operación, solo para mostrar (los consumos del correo que la dicen). */
+  time?: string
+  /** El consumo del correo tiene guardado su correo: la card muestra "Ver correo". */
+  hasEmail?: boolean
 }

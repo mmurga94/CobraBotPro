@@ -75,6 +75,8 @@ export interface ExpenseCardValue {
   amount: string
   currency: string
   date: string // 'yyyy-mm-dd'
+  /** 'HH:mm', solo para mostrar al lado de la fecha (no se edita: el gasto se guarda por día). */
+  time?: string
   categoryId: string // '' si ninguna
   detail: string
   paymentMethodId?: string // '' o sin definir si ninguno
@@ -125,7 +127,9 @@ export function ExpenseCardFields({
       <View style={cardStyles.cardHeader}>
         <TouchableOpacity onPress={() => setPickerVisible(true)} style={cardStyles.dateChip}>
           <Ionicons name="calendar-outline" size={11} color="#6E727D" />
-          <Text style={cardStyles.dateChipText}>{formatLongDate(value.date)}</Text>
+          <Text style={cardStyles.dateChipText}>
+            {formatLongDate(value.date)}{value.time ? ` · ${value.time}` : ''}
+          </Text>
           <Ionicons name="chevron-down" size={10} color="#6E727D" />
         </TouchableOpacity>
         {headerRight}

@@ -40,6 +40,13 @@ type Props = {
    * el gasto es de otra persona, o parte. `advance` pasa a la card siguiente cuando quedó resuelto.
    */
   onMarkAsDebt?: (row: EditableExpenseRow, advance: () => void) => void
+  /**
+   * Si se pasa, muestra "Saltar" (en la revisión de los consumos del correo): pasa a la card siguiente sin guardar
+   * ni descartar, y el consumo queda pendiente para después.
+   */
+  onSkip?: (row: EditableExpenseRow) => void
+  /** Si se pasa, las cards con `hasEmail` muestran "Ver correo" arriba, al lado de la fecha. */
+  onViewEmail?: (row: EditableExpenseRow) => void
 }
 
 /**
@@ -55,6 +62,8 @@ export function ExpenseCardDeck({
   onBack,
   title,
   onMarkAsDebt,
+  onSkip,
+  onViewEmail,
 }: Props) {
   const { categories } = useExpenseCategories()
   const paymentMethods = usePaymentMethods()
@@ -192,6 +201,16 @@ export function ExpenseCardDeck({
     const index = currentIndex
     // Avanza solo si sigue en esa card: un segundo aviso no se salta la siguiente.
     onMarkAsDebt(row, () => setCurrentIndex(i => (i === index ? i + 1 : i)))
+  }
+
+  function handleSkip() {
+    if (isProcessing || !onSkip) return
+    const row = rows[currentIndex]
+    if (!row) return
+    Keyboard.dismiss()
+    setError(null)
+    onSkip(row)
+    setCurrentIndex(i => i + 1)
   }
 
   function handleReverseOrder() {
@@ -403,6 +422,7 @@ export function ExpenseCardDeck({
                 amount: currentRow.amount,
                 currency: currentRow.currency,
                 date: currentRow.date,
+                time: currentRow.time,
                 categoryId: currentRow.categoryId,
                 detail: currentRow.detail,
                 paymentMethodId: currentRow.paymentMethodId,
@@ -415,7 +435,17 @@ export function ExpenseCardDeck({
               localCurrency={localCurrency}
               catScrollRef={catScrollRef}
               headerRight={
-                <>
+                <View style={styles.headerTags}>
+                  {onViewEmail && currentRow.hasEmail && (
+                    <TouchableOpacity
+                      style={styles.viewEmailTag}
+                      onPress={() => onViewEmail(currentRow)}
+                      activeOpacity={0.7}
+                    >
+                      <Ionicons name="mail-outline" size={12} color="#c4b5fd" />
+                      <Text style={styles.viewEmailTagText}>Ver correo</Text>
+                    </TouchableOpacity>
+                  )}
                   {currentRow.isDuplicate && (
                     <TouchableOpacity
                       style={styles.duplicateTag}
@@ -439,7 +469,7 @@ export function ExpenseCardDeck({
                       <Ionicons name="information-circle-outline" size={13} color="#fbbf24" />
                     </TouchableOpacity>
                   )}
-                </>
+                </View>
               }
               categoryHint={
                 currentRow.isAutoCategory && currentRow.categoryId ? (
@@ -467,6 +497,20 @@ export function ExpenseCardDeck({
           </TouchableOpacity>
           <Text style={styles.actionLabel}>Descartar</Text>
         </View>
+        {onSkip && (
+          <View style={styles.actionItem}>
+            <TouchableOpacity
+              style={[styles.actionBtn, styles.skipBtn, isProcessing && { opacity: 0.5 }]}
+              onPress={handleSkip}
+              disabled={isProcessing}
+              activeOpacity={0.7}
+              accessibilityLabel="Saltar: dejarlo pendiente"
+            >
+              <Ionicons name="play-skip-forward-outline" size={22} color="#cbd5e1" />
+            </TouchableOpacity>
+            <Text style={styles.actionLabel}>Saltar</Text>
+          </View>
+        )}
         {onMarkAsDebt && (
           <View style={styles.actionItem}>
             <TouchableOpacity
@@ -713,6 +757,19 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 6,
   },
+  headerTags: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
+  viewEmailTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#a78bfa1a',
+    borderWidth: 1,
+    borderColor: '#a78bfa66',
+    borderRadius: 9,
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+  },
+  viewEmailTagText: { color: '#c4b5fd', fontSize: 11, fontWeight: '600' },
   duplicateTag: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -774,6 +831,7 @@ const styles = StyleSheet.create({
   discardBtn: { backgroundColor: '#ef444422', borderColor: '#ef4444' },
   saveBtnTinder: { backgroundColor: '#10b98122', borderColor: '#10b981' },
   debtBtn: { backgroundColor: '#a78bfa1f', borderColor: '#a78bfa' },
+  skipBtn: { backgroundColor: '#94a3b81a', borderColor: '#64748b' },
   actionLabel: { color: '#94a3b8', fontSize: 11, fontWeight: '600' },
   compareWrap: {
     width: '100%',

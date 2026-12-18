@@ -5,6 +5,8 @@ namespace CobraBotPro.Application.Services;
 /// <summary>
 /// Movimiento extraído de un correo del banco. <paramref name="IsExpense"/> en false marca los
 /// correos que NO deben registrarse: extornos, anulaciones, abonos, OTP, estados de cuenta.
+/// <paramref name="Time"/> es la hora de la operación (hora de Lima) solo si el correo la dice: ayuda a
+/// recordar de qué fue el consumo.
 /// </summary>
 public record ParsedBankTransaction(
     bool IsExpense,
@@ -13,7 +15,8 @@ public record ParsedBankTransaction(
     DateTime Date,
     string Currency,
     string? Bank,
-    PaymentSource? PaymentSource = null);
+    PaymentSource? PaymentSource = null,
+    TimeOnly? Time = null);
 
 /// <summary>
 /// Con qué se pagó, según el correo. <paramref name="Key"/> es la huella que identifica a ese

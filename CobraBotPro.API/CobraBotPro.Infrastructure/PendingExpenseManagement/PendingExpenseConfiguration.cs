@@ -37,6 +37,14 @@ internal class PendingExpenseConfiguration : IEntityTypeConfiguration<PendingExp
         builder.Property(p => p.Date)
             .IsRequired();
 
+        builder.Property(p => p.Time)
+            .IsRequired(false);
+
+        builder.HasOne(p => p.Email)
+            .WithOne()
+            .HasForeignKey<PendingExpenseEmail>(e => e.PendingExpenseId)
+            .OnDelete(DeleteBehavior.Cascade);
+
         builder.Property(p => p.Currency)
             .HasConversion<string>()
             .HasMaxLength(3)
@@ -68,5 +76,34 @@ internal class PendingExpenseConfiguration : IEntityTypeConfiguration<PendingExp
         // vuelve a listar.
         builder.HasIndex(p => new { p.UserId, p.ExternalId }).IsUnique();
         builder.HasIndex(p => new { p.UserId, p.Status });
+    }
+}
+
+internal class PendingExpenseEmailConfiguration : IEntityTypeConfiguration<PendingExpenseEmail>
+{
+    public void Configure(EntityTypeBuilder<PendingExpenseEmail> builder)
+    {
+        builder.ToTable("PendingExpenseEmails");
+        builder.HasKey(e => e.PendingExpenseId);
+
+        builder.Property(e => e.UserId)
+            .IsRequired();
+
+        builder.Property(e => e.From)
+            .IsRequired()
+            .HasMaxLength(500);
+
+        builder.Property(e => e.Subject)
+            .IsRequired()
+            .HasMaxLength(1000);
+
+        builder.Property(e => e.ReceivedAt)
+            .IsRequired();
+
+        builder.Property(e => e.Html)
+            .IsRequired(false);
+
+        builder.Property(e => e.Text)
+            .IsRequired();
     }
 }
