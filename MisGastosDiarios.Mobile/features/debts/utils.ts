@@ -1,6 +1,6 @@
 import { formatLongDate } from '@/features/expenses/components/ExpenseCardFields'
 import { toLocalIsoDate } from '@/features/expenses/utils/periodRange'
-import { Debt } from './types'
+import { Debt, SplitTemplate } from './types'
 
 /** "12,5" → 12.5; NaN si no es un número. */
 export function parseAmount(value: string): number {
@@ -159,4 +159,48 @@ const GENERIC_ERRORS = new Set([
 export function errorMessage(e: unknown, fallback: string): string {
   const message = e instanceof Error ? e.message : ''
   return !message || message.startsWith('HTTP ') || GENERIC_ERRORS.has(message) ? fallback : message
+}
+
+/** "Juan", "Juan y Pedro", "Juan, Pedro y Ana". */
+export function joinNames(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? ''
+  return `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`
+}
+
+/**
+ * Reparte `totalCents` como la plantilla: con el mismo monto, tal cual; con otro, en la misma proporción (cada
+ * persona redondeada a centavos y lo que sobra o falta, en tu parte). Sin `totalCents` (consumo en otra moneda),
+ * los montos de la plantilla. En centavos.
+ */
+export function applySplitTemplate(
+  template: Pick<SplitTemplate, 'myAmount' | 'parts'>,
+  totalCents: number | null,
+): { mineCents: number; parts: { debtorId: number; cents: number }[]; scaled: boolean } {
+  const mine = toCents(template.myAmount)
+  const parts = template.parts.map(p => ({ debtorId: p.debtorId, cents: toCents(p.amount) }))
+  const templateTotal = mine + parts.reduce((sum, p) => sum + p.cents, 0)
+  if (totalCents == null || templateTotal <= 0 || templateTotal === totalCents) {
+    return { mineCents: mine, parts, scaled: false }
+  }
+  const scaledParts = parts.map(p => ({ debtorId: p.debtorId, cents: Math.round((p.cents * totalCents) / templateTotal) }))
+  let mineCents = totalCents - scaledParts.reduce((sum, p) => sum + p.cents, 0)
+  // Sin parte tuya, el redondeo puede dejar ±1 centavo: va a la última persona.
+  if (mine === 0 && mineCents !== 0 && scaledParts.length > 0) {
+    scaledParts[scaledParts.length - 1].cents += mineCents
+    mineCents = 0
+  }
+  return { mineCents, parts: scaledParts, scaled: true }
+}
+
+/** `amount` en partes iguales entre `count` (en centavos); los centavos que sobran van a las primeras. */
+export function splitEvenly(amountCents: number, count: number): number[] {
+  if (count <= 0) return []
+  const base = Math.floor(amountCents / count)
+  const extra = amountCents - base * count
+  return Array.from({ length: count }, (_, i) => base + (i < extra ? 1 : 0))
+}
+
+/** El mismo texto con otras mayúsculas o espacios: para reconocer el consumo de una plantilla. */
+export function sameText(a: string | null | undefined, b: string | null | undefined): boolean {
+  return !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase()
 }

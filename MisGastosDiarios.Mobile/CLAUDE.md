@@ -16,7 +16,7 @@ App mobile de gestión de gastos personales. Es la versión mobile de CobraBotPr
 | Analizar: resumen del período (contra el anterior al mismo día, proyección de cierre, insights), tendencias de 6/12 meses, hábitos (finde vs semana, día de la semana, calendario, cada cuánto —"interdiario"—, quincenas, lo que se repite, pagos fijos) y detalle por categoría. Los números los calcula el backend | ✅ |
 | "¿Puedo gastar?": consulta rápida, responde sí / con tope / no y hasta cuánto | ✅ |
 | Ahorro total (ahorro inicial + ingresos − gastos de cada mes) y metas de ahorro; el analista los ve | ✅ |
-| "Me deben": deudores, sus deudas (cuentas por cobrar) y los pagos que te hacen (repartidos solos o a una deuda); un consumo del correo se anota como deuda con "Me lo deben" | ✅ |
+| "Me deben": deudores, sus deudas (cuentas por cobrar) y los pagos que te hacen (repartidos solos o a una deuda); un consumo del correo se anota como deuda con "Me lo deben", repartido entre tu parte y varias personas, con plantillas de reparto | ✅ |
 | Presupuestos: por categoría, super categoría o fondo compartido; fijos o variables, con tope semanal opcional, avisos al 80% y al 100%, "usar mi promedio", mover entre partidas en un mes y "Te queda" en Gastos | ✅ |
 | Plantillas de gastos frecuentes | ✅ |
 | Ingresos (sin categorías: se sugieren los que se repiten, como el sueldo) | ✅ |
@@ -112,7 +112,8 @@ features/
   debts/                    # "Me deben": debtsApi (deudores, cuentas por cobrar y pagos), useDebtsData, debtsStore,
                             #   cards (deudor, deuda, pago) y modales (deudor, deuda —con pasarla a otro deudor
                             #   (MoveDebtView) y eliminarla—, registrar pago, y
-                            #   ConsumptionDebtModal: "Me lo deben" de un consumo del correo), DueDateFilter
+                            #   ConsumptionDebtModal: "Me lo deben" de un consumo del correo, repartido entre varios y
+                            #   con plantillas de reparto), DueDateFilter
                             #   ("Vence hasta"); utils: vencimientos
   savings/                  # Ahorro total: api, useSavings (se recalcula al cambiar gastos/ingresos),
                             #   SavingsCard, InitialSavingsModal
@@ -476,19 +477,33 @@ cuenta por cobrar. Todo en moneda local.
 
 En la revisión de consumos (`/pending`), entre Descartar y Guardar, "Me lo deben" (`ConsumptionDebtModal`, lo monta
 `PendingReview`; el mazo lo muestra solo si recibe `onMarkAsDebt`, así que la importación por foto no lo tiene): el
-consumo lo pagó el usuario pero todo o parte se lo debe alguien. Sin cambios en el backend:
+consumo lo pagó el usuario pero todo o parte se lo deben una o varias personas (p. ej. el seguro de la mamá, que paga
+con sus hermanos). El consumo se **reparte**:
 
-- Se elige un deudor de la lista o se escribe uno nuevo, cuánto debe (todo, la mitad u otro monto), por qué
-  (la descripción del consumo) y, si quiere, cuándo paga.
-- Primero se anota la deuda (`POST /accounts-receivable`, y antes `POST /debtors` si es nuevo). Después el consumo:
-  si debe todo, se descarta (`POST /pending-expenses/{id}/discard`): no es un gasto del usuario, y cuando le pague
-  se registra en "Me deben". Si debe una parte, el resto se guarda como su gasto
-  (`POST /pending-expenses/{id}/confirm` con `amount`, la categoría y el medio de pago de la card y, si el detalle
-  está vacío, "S/43.20 te lo debe María", para que se entienda por qué es menos que el consumo del banco).
-- Si falla lo segundo, la deuda ya está: el modal muestra "La deuda ya quedó anotada" con "Reintentar", que solo
-  saca el consumo de la lista (`PendingReview` recuerda qué consumos ya tienen su deuda, para no duplicarla).
-- Las deudas van en moneda local: un consumo en otra moneda (p. ej. en dólares) no se reparte; se anota cuánto
-  debe en soles y el consumo se descarta. La moneda que cuenta es la del correo (la que usa el backend al
+- **Tu parte** (queda como su gasto; vacía es 0) y **¿Quiénes te deben?**: deudores de la lista (un toque los agrega o
+  los quita) o nuevos ("Nuevo", con su nombre), cada uno con lo suyo. Al agregar a alguien arranca con lo que queda
+  por repartir.
+- Debajo de "Tu parte", una barra con lo repartido: "Quedan S/400.00 por repartir" (ámbar), "✓ Todo repartido" (verde)
+  o "Te pasaste por …" (rojo). Solo se puede anotar con todo repartido. Ayudas: "Partes iguales (n)" (el consumo entre
+  el usuario y las personas) y "Repartir los S/X que quedan entre ellos" / "Darle los S/X que quedan a Juan".
+- Una sola descripción ("¿Por qué te deben?") y fecha de pago opcional para todas las deudas.
+- Primero se crean los deudores nuevos (`POST /debtors`), después la plantilla si la pidió, después una deuda por
+  persona (`POST /accounts-receivable`) y al final el consumo: sin parte del usuario se descarta
+  (`POST /pending-expenses/{id}/discard`); con parte, se guarda solo esa como su gasto (`POST
+  /pending-expenses/{id}/confirm` con `amount`, la categoría y el medio de pago de la card y, si el detalle está vacío,
+  "S/400.00 te lo deben Juan y Pedro", para que se entienda por qué es menos que el consumo del banco).
+- El reparto se va guardando (`DebtSplitPlan`, cuáles deudas ya se anotaron; `PendingReview` lo recuerda por consumo):
+  si algo falla, el modal muestra "Falta terminar el reparto" con lo anotado y lo que falta, y "Reintentar" sigue desde
+  ahí sin duplicar deudas, también si se cierra y se vuelve a abrir.
+- **Plantillas de reparto** (`GET/POST /split-templates`, `PUT/DELETE /split-templates/{id}`, en el backend
+  `SplitTemplates` + `SplitTemplateParts`): "Guardar este reparto como plantilla" (con nombre, que también es el "por
+  qué te deben") guarda tu parte, cada persona con lo suyo y la descripción del consumo. Arriba del modal, las
+  plantillas en pills: un toque reparte así; mantener presionada la elimina. Si llega un consumo con la misma
+  descripción, la plantilla se aplica sola al abrir ("Usamos «Seguro de mamá»…"). Con otro monto se reparte en la misma
+  proporción (`applySplitTemplate`: cada persona redondeada a centavos y la diferencia en tu parte). Con una plantilla
+  aplicada, el interruptor dice "Actualizar la plantilla «…»". Si se elimina un deudor, sale de las plantillas (cascade).
+- Las deudas van en moneda local: un consumo en otra moneda (p. ej. en dólares) no se reparte ni tiene "Tu parte"; se
+  anota cuánto debe cada uno en soles y el consumo se descarta (las plantillas se pueden usar, no guardar). La moneda que cuenta es la del correo (la que usa el backend al
   confirmar), aunque en la card se haya tocado la otra.
 - Los botones de la push no cambian (Android admite hasta 3 y elegir a la persona necesita la pantalla): "Me lo
   deben" está al abrir la push o desde el banner de Gastos.
@@ -692,6 +707,10 @@ antepone `EXPO_PUBLIC_API_BASE_URL` (sin prefijo `/api`). Endpoints usados:
   - Pagos: `GET /payments/debtor/{id}` (con cómo se aplicó cada uno), `POST /payments/cascade`
     (`debtorId`, `totalAmount`, `description`), `POST /payments/direct` (`debtorId`, `accountsReceivableId`, `amount`,
     `description`)
+  - Plantillas de reparto (camelCase): `GET /split-templates` (`id`, `name`, `consumptionDescription`, `myAmount`,
+    `parts`: `debtorId`, `debtorName`, `amount`), `POST /split-templates` (devuelve `{ id }`),
+    `PUT /split-templates/{id}` (reemplaza todo) y `DELETE /split-templates/{id}`. Migración `AddSplitTemplates`:
+    desplegar el backend antes de publicar la app (sin él, la lista de plantillas no carga y guardarla falla).
 
 ## Tema visual
 

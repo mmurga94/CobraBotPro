@@ -15,6 +15,8 @@ internal class UserDataEraser(CobraBotProDbContext dbContext) : IUserDataEraser
         await dbContext.PaymentApplications.ExecuteDeleteAsync(cancellationToken);
         await dbContext.Payments.ExecuteDeleteAsync(cancellationToken);
         await dbContext.AccountsReceivables.ExecuteDeleteAsync(cancellationToken);
+        // Las plantillas de reparto (sus partes caen por cascade), antes que los deudores a los que apuntan.
+        await dbContext.SplitTemplates.ExecuteDeleteAsync(cancellationToken);
         await dbContext.Debtors.ExecuteDeleteAsync(cancellationToken);
 
         // Gastos: al borrar Expenses/ExpenseTags el join ExpenseTagAssignments cae por cascade.

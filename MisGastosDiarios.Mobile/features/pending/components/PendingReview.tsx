@@ -5,9 +5,9 @@ import { money } from '@/features/analysis/utils/format'
 import {
   ConsumptionDebtModal,
   DebtConsumption,
-  SavedConsumptionDebt,
+  DebtSplitPlan,
 } from '@/features/debts/components/ConsumptionDebtModal'
-import { parseAmount } from '@/features/debts/utils'
+import { joinNames, parseAmount, toCents } from '@/features/debts/utils'
 import { ExpenseCardDeck } from '@/features/expenses/components/ExpenseCardDeck'
 import { notifyExpensesChanged } from '@/features/expenses/expensesStore'
 import { EditableExpenseRow } from '@/features/expenses/types'
@@ -99,8 +99,9 @@ export function PendingReview({ focusId, seed, onFinish, onBack, title }: Props)
   // "Me lo deben": el consumo que se está anotando como deuda y cómo pasar a la card siguiente.
   const [debtTarget, setDebtTarget] = useState<{ row: EditableExpenseRow; advance: () => void } | null>(null)
   const [debtOpen, setDebtOpen] = useState(false)
-  // Deudas ya anotadas de consumos que no se pudieron sacar de la lista: al reintentar no se duplican.
-  const savedDebts = useRef(new Map<string, SavedConsumptionDebt>())
+  // Repartos a medias (deudas ya anotadas de consumos que todavía no salieron de la lista): al reintentar no se
+  // duplican.
+  const splitPlans = useRef(new Map<string, DebtSplitPlan>())
 
   useEffect(() => {
     if (deckRows === null && !isLoading && !error) setDeckRows(rows)
@@ -148,16 +149,19 @@ export function PendingReview({ focusId, seed, onFinish, onBack, title }: Props)
     }
   }
 
-  // La deuda ya quedó anotada: si queda un resto, es el gasto del usuario; si no, el consumo se descarta.
-  async function resolveAsDebt(row: EditableExpenseRow, debt: SavedConsumptionDebt) {
-    if (debt.remainder > 0) {
+  // Las deudas ya quedaron anotadas: la parte del usuario es su gasto; sin parte, el consumo se descarta.
+  async function resolveAsDebt(row: EditableExpenseRow, plan: DebtSplitPlan) {
+    if (plan.mine > 0) {
       const dto = toConfirmDto(row)
+      const owed = plan.parts.reduce((sum, p) => sum + toCents(p.amount), 0) / 100
+      const verb = plan.parts.length === 1 ? 'debe' : 'deben'
       try {
         await pendingExpensesApi.confirm(Number(row.id), {
           ...dto,
-          amount: debt.remainder,
-          // Para que se entienda por qué el gasto es menos que el consumo del banco.
-          detail: dto.detail ?? `${money(debt.amount, localCurrency)} te lo debe ${debt.debtorName}`,
+          amount: plan.mine,
+          // Para que se entienda por qué el gasto es menos que el consumo del banco (el detalle admite 200).
+          detail: dto.detail
+            ?? `${money(owed, localCurrency)} te lo ${verb} ${joinNames(plan.parts.map(p => p.debtorName))}`.slice(0, 200),
         })
       } catch (e) {
         // Un reintento después de que se perdió la respuesta: el gasto ya se guardó la primera vez.
@@ -168,7 +172,7 @@ export function PendingReview({ focusId, seed, onFinish, onBack, title }: Props)
       await pendingExpensesApi.discard(Number(row.id))
     }
     resolvedIds.current.add(row.id)
-    savedDebts.current.delete(row.id)
+    splitPlans.current.delete(row.id)
     void dismissPendingNotifications(Number(row.id))
   }
 
@@ -210,9 +214,9 @@ export function PendingReview({ focusId, seed, onFinish, onBack, title }: Props)
             onClose={() => setDebtOpen(false)}
             consumption={toDebtConsumption(debtTarget.row)}
             localCurrency={localCurrency}
-            saved={savedDebts.current.get(debtTarget.row.id)}
-            onDebtSaved={debt => savedDebts.current.set(debtTarget.row.id, debt)}
-            onResolve={debt => resolveAsDebt(debtTarget.row, debt)}
+            plan={splitPlans.current.get(debtTarget.row.id)}
+            onProgress={plan => splitPlans.current.set(debtTarget.row.id, plan)}
+            onResolve={plan => resolveAsDebt(debtTarget.row, plan)}
             onDone={() => {
               setDebtOpen(false)
               // La card siguiente, cuando el modal ya bajó: en iOS no conviven las dos animaciones.

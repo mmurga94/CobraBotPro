@@ -59,6 +59,7 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<IExpenseCategoryRepository, ExpenseCategoryRepository>();
         services.AddScoped<IExpenseTagRepository, ExpenseTagRepository>();
         services.AddScoped<IExpenseTemplateRepository, ExpenseTemplateRepository>();
+        services.AddScoped<ISplitTemplateRepository, SplitTemplateRepository>();
         services.AddScoped<IPaymentMethodRepository, PaymentMethodRepository>();
         services.AddScoped<IIncomeRepository, IncomeRepository>();
         services.AddScoped<ISavingsGoalRepository, SavingsGoalRepository>();
