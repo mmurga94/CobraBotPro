@@ -10,6 +10,7 @@ App mobile de gestión de gastos personales. Es la versión mobile de CobraBotPr
 | Importar gastos desde foto (OCR via API) | ✅ |
 | Consumos automáticos desde los correos del banco (Outlook: conectando la cuenta; Gmail: reenviándolos a su dirección de Cerdito) | ✅ |
 | Push notifications de consumos detectados | ✅ |
+| Alarma de consumos pendientes: desde la hora que elige y hasta la medianoche, si quedan consumos sin registrar, suena cada 10 minutos (aunque el teléfono esté en silencio) hasta que los registre o toque "Apagar por hoy" | ✅ |
 | Analista IA de gastos (chat: cómo mejorar, dónde recortar, metas de ahorro; aplica a los presupuestos lo que recomienda si se lo pides; hasta 100 preguntas por mes) | ✅ |
 | Permiso para la IA: aviso antes de mandar datos a OpenAI por primera vez; se quita desde Configuración | ✅ |
 | Analizar: resumen del período (contra el anterior al mismo día, proyección de cierre, insights), tendencias de 6/12 meses, hábitos (finde vs semana, día de la semana, calendario, cada cuánto —"interdiario"—, quincenas, lo que se repite, pagos fijos) y detalle por categoría. Los números los calcula el backend | ✅ |
@@ -66,7 +67,8 @@ app/                        # Expo Router pages (file-based routing)
   email-sync.tsx            # "Sincronizar correo" (menú): tarjetas de Outlook (conectar) y de Gmail (cómo va el
                             #   reenvío, botón a sus pasos)
   email-forwarding.tsx      # "Conectar con Gmail": mandarse los pasos por correo, confirmación de Gmail y estado
-  settings.tsx              # Configuración (menú): permiso de la IA, política de privacidad y eliminar cuenta
+  settings.tsx              # Configuración (menú): alarma de pendientes, permiso de la IA, política de privacidad y
+                            #   eliminar cuenta
   +native-intent.tsx        # Ignora el deep link de regreso del permiso de Outlook (lo atiende openAuthSessionAsync)
   goals.tsx                 # "Ahorro y metas": ahorro total arriba y las metas con su progreso
   debtors.tsx               # "Me deben": cuánto te deben en total, lo vencido y cada deudor
@@ -118,6 +120,9 @@ features/
                             #   useFlushOnboardingData (sube la moneda)
   pending/                  # Cola de consumos detectados + pendingStore (notificador de cambios)
     components/PendingReview.tsx  # Revisión con el mazo de cards (pantalla /pending)
+  pendingAlarm/             # Alarma de consumos pendientes (ver "Alarma de consumos pendientes"): api, configuración
+                            #   guardada en el teléfono, usePendingAlarm, androidAlarm (la hace sonar), iosAlarm (la
+                            #   programa), pendingAlarmNotifications (iPhone sin alarma propia) y PendingAlarmSection
   notifications/
     foregroundHandler.ts    # Cómo se muestran las push con la app abierta (se importa en app/_layout)
     dailyReminder.ts        # Cancela el recordatorio diario de las 22:00 que quedó programado (ya no existe)
@@ -127,6 +132,8 @@ features/
                             #   confirmar el reenvío, /email-sync cuando hay que reconectar Outlook, /budgets con el
                             #   aviso de un presupuesto), y catch-up de Outlook al volver a foreground
 index.ts                    # Entry: expo-router + botones de las notificaciones y su tarea de background
+modules/pending-alarm/      # Módulo nativo local (Expo Modules, autolinkeado): la alarma en Android (Kotlin) y AlarmKit
+                            #   en el iPhone (Swift)
 components/                 # Componentes compartidos
   DrawerMenu.tsx            # Menú lateral animado
 lib/
@@ -153,8 +160,8 @@ constants/
 - **Stack** (con animación push/pop): categories, login
 - **DrawerMenu**: slide-out animado desde la derecha. Arriba y destacado en verde, "Sincronizar correo"; después
   Gastos, Ingresos, Ahorro y metas, Me deben, Analizar, Analista IA, ¿Puedo gastar?, Categorías, Medios de pago y
-  "Configuración" (`app/settings.tsx`: permiso de la IA, política de privacidad y eliminar cuenta). Abajo, Cerrar
-  sesión.
+  "Configuración" (`app/settings.tsx`: alarma de pendientes, permiso de la IA, política de privacidad y eliminar
+  cuenta). Abajo, Cerrar sesión.
 - **Agregar ("+")** (`ImportFromPhotoModal`, "Agregar gasto"): dos botones, "Agregar manualmente" (verde) y "Desde
   una foto" (lleva a la importación, con flecha para volver); justo debajo, siempre, una fila chica "¿Pagas con
   tarjeta? Sincroniza tu correo" (`EmailSyncHint`, lleva a "Sincronizar correo"), y después las plantillas. El
@@ -263,6 +270,56 @@ plano (handler de `foregroundHandler.ts`).
 **Arranque:** si el teléfono ya verificó al usuario como suscriptor, la app entra sin esperar a
 RevenueCat ni al backend y verifica por detrás (`SubscriptionContext`); si ya no está activo, el guard
 lo manda al paywall.
+
+## Alarma de consumos pendientes
+
+Para que no quede ningún consumo del correo sin registrar. En Configuración ("Alarma"): se activa y se elige desde qué
+hora (22:00 por defecto, hora del teléfono). Desde esa hora y hasta la medianoche, si hay consumos pendientes, suena
+cada 10 minutos. Dos botones:
+
+- **Revisar**: abre Cerdito en `/pending` (el alta rápida no se abre encima). Si sale con pendientes, vuelve a sonar a
+  los 10 minutos; con todo en cero, ya no suena.
+- **Apagar por hoy**: no suena más ese día. Los consumos no se tocan: siguen pendientes, y al día siguiente vuelve a
+  sonar. Volver a activarla en Configuración vale también para hoy.
+
+No hay "Guardar todos": un consumo sin categoría no se puede guardar sin revisarlo.
+
+**Android** (cualquier versión): decide el servidor. `PendingAlarmWorker` revisa cada minuto a los usuarios con la
+alarma y la suscripción activas; si ya es la hora en su zona horaria, no la apagó hoy, pasaron 10 minutos desde la
+anterior y hay pendientes, manda una push de datos (`action: 'pending-alarm'`, con un token firmado para apagarla). La
+tarea de `pendingActions.ts` llama al módulo nativo (`modules/pending-alarm`, `PendingAlarmNotifier.kt`), que la hace
+sonar como alarma: sonido de alarma con uso de alarma (suena en silencio y en No molestar), repetido durante 1 minuto
+(`FLAG_INSISTENT`) y, con el teléfono bloqueado, una pantalla de alarma (`PendingAlarmActivity`). Con Cerdito al frente
+no suena, y al volver a la app deja de sonar.
+- "Apagar por hoy" no abre la app: `PendingAlarmOffReceiver` manda el token a `POST /pending-alarm/off-today/by-token`
+  (sin sesión: el token dice de quién es y de qué día).
+- "Revisar" deja una marca (`consumeReviewRequest`) y abre la app, que va a `/pending`.
+- Desde Android 14 la pantalla de alarma con el teléfono bloqueado necesita un permiso que el usuario da una vez: la
+  sección de Configuración lo pide ("Permitir" lleva al ajuste). Sin él, igual suena y se ve arriba. Google Play pide
+  declarar el uso de `USE_FULL_SCREEN_INTENT` en la consola.
+- No suena para una cuenta que cerró sesión en ese teléfono.
+
+**iPhone con iOS 26** (iPhone 11 o posterior, y SE de 2.ª generación o posterior) y permiso de alarmas: AlarmKit, que
+suena aunque esté en silencio o en un modo de concentración. El iPhone no deja preguntar nada justo antes de sonar, así
+que la programa la app (`iosAlarm.ts`) todos los días a la hora elegida:
+- Si en las 2 horas antes de la alarma la app vio todo en cero, ese día no la programa y se lo dice al servidor
+  (`PUT /pending-alarm/skipped-today`). Si después llega un consumo, el servidor le manda a esa hora una sola
+  notificación urgente.
+- Si sonó y la app pasa a segundo plano con pendientes, programa otra a los 10 minutos (hasta la medianoche), salvo que
+  hayan tocado "Apagar por hoy" (el botón de detener de AlarmKit deja la hora en que se apagó).
+- "Revisar" es un App Intent del módulo (`ReviewPendingExpensesIntent`, abre la app). Si el iPhone tiene la alarma, se
+  registra con `hasOwnAlarm` en `POST /devices` y el servidor no le manda las notificaciones cada 10 minutos.
+- El título de la alarma es fijo ("Registra tus consumos en Cerdito"): cuando suena, la app no puede contar los pendientes.
+- Al cerrar sesión se quitan las alarmas programadas.
+
+**iPhone sin iOS 26** (XR, XS o anteriores, o sin actualizar) **o sin permiso de alarmas**: el servidor manda cada 10
+minutos una notificación urgente (`interruptionLevel: time-sensitive`, pasa los modos de concentración pero no suena
+con el iPhone en silencio) con el botón "Apagar por hoy" (categoría `pendingAlarm`), que abre la app un instante para
+llamar a `POST /pending-alarm/off-today`. El tap abre `/pending`. Necesita el entitlement Time Sensitive (`app.json`,
+EAS lo activa en el App ID).
+
+> El módulo nativo, el entitlement y `NSAlarmKitUsageDescription` requieren un build nuevo. Desplegar el backend (migración
+> `AddPendingAlarm`) antes de publicar la app: sin él, la sección de Configuración no puede guardar.
 
 ## Permiso para la IA
 
@@ -604,13 +661,17 @@ antepone `EXPO_PUBLIC_API_BASE_URL` (sin prefijo `/api`). Endpoints usados:
   - `GET /budgets/transfers?month=`, `POST /budgets/transfers` (`fromBudgetId`, `toBudgetId`, `amount`, `month`),
     `DELETE /budgets/transfers/{id}`
 - Settings: `GET /usersettings` (con `aiConsentAt`), `PUT /usersettings/ai-consent` con `{ accepted }`
+- Alarma de pendientes: `GET /pending-alarm` (`enabled`, `time` "HH:mm", `timeZone`, `offToday`),
+  `PUT /pending-alarm` (`enabled`, `time`, `timeZone` IANA del teléfono), `POST /pending-alarm/off-today`,
+  `POST /pending-alarm/off-today/by-token` (`token`, sin sesión: la alarma de Android),
+  `PUT /pending-alarm/skipped-today` (`skipped`, iPhone con alarma propia)
 - Reenvío de correos: `GET /email-forwarding` (crea la dirección la primera vez), `POST /email-forwarding/regenerate`,
   `POST /email-forwarding/confirmation-opened`
 - Outlook: `GET /outlook/status`, `POST /outlook/connect/start` (devuelve `consentUrl`), `DELETE /outlook/connect`,
   `POST /outlook/sync`
 - Pendientes: `GET /pending-expenses` (con `time` y `hasEmail`), `GET /pending-expenses/{id}/email`,
   `POST /pending-expenses/{id}/confirm`, `POST /pending-expenses/{id}/discard`
-- Dispositivos: `POST /devices` (Expo push token)
+- Dispositivos: `POST /devices` (Expo push token; `hasOwnAlarm`: iPhone con la alarma de AlarmKit)
 - Me deben (JSON de deudores y deudas en snake_case, el de pagos en camelCase; fechas `YYYY-MM-DD`):
   - Deudores: `GET /debtors`, `POST /debtors` (`name`, `phone` opcional), `PUT /debtors` (con `id`),
     `DELETE /debtors?debtorId=`, `GET /debtors/{id}/whatsapp-message?signature=false` (`phone`, `message`,

@@ -2,6 +2,7 @@ import Constants from 'expo-constants'
 import * as Notifications from 'expo-notifications'
 import { Platform } from 'react-native'
 import { apiClient } from '@/lib/apiClient'
+import { iosHasOwnAlarm } from '@/features/pendingAlarm/iosAlarm'
 
 // Token de Expo Push del dispositivo. A diferencia del recordatorio diario (que es local),
 // esto lo necesita el backend para avisar cuando llega un consumo por correo.
@@ -44,6 +45,8 @@ export async function registerPushToken(): Promise<void> {
     await apiClient.post('/devices', {
       token,
       platform: Platform.OS === 'ios' ? 'Ios' : 'Android',
+      // iPhone con la alarma de pendientes de AlarmKit: el servidor no le manda las notificaciones cada 10 minutos.
+      hasOwnAlarm: await iosHasOwnAlarm(),
     })
   } catch (e) {
     console.warn('[notifications] registerPushToken falló', e)

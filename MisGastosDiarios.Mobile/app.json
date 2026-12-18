@@ -19,7 +19,11 @@
       "bundleIdentifier": "com.mmvapps.misgastosdiarios",
       "buildNumber": "14",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSAlarmKitUsageDescription": "Cerdito suena como alarma a la hora que elegiste si te quedan consumos sin registrar."
+      },
+      "entitlements": {
+        "com.apple.developer.usernotifications.time-sensitive": true
       }
     },
     "android": {

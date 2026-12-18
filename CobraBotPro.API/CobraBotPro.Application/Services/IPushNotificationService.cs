@@ -1,3 +1,5 @@
+using CobraBotPro.Domain.Entities;
+
 namespace CobraBotPro.Application.Services;
 
 public interface IPushNotificationService
@@ -22,4 +24,16 @@ public interface IPushNotificationService
         string? categoryId = null,
         bool presentedByApp = false,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// La alarma de consumos pendientes, a estos dispositivos. En Android va silenciosa (solo datos) y la app la
+    /// hace sonar como alarma, con "Revisar" y "Apagar por hoy" (este usa <see cref="PendingAlarmPush.OffToken"/>).
+    /// En iOS va como aviso urgente (pasa el modo No molestar) con el botón "Apagar por hoy". Nunca lanza.
+    /// </summary>
+    Task SendPendingAlarmAsync(
+        IReadOnlyCollection<DeviceToken> devices,
+        PendingAlarmPush push,
+        CancellationToken cancellationToken = default);
 }
+
+public record PendingAlarmPush(string Title, string Body, string OffToken);

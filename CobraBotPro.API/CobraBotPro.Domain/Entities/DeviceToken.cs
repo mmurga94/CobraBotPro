@@ -20,12 +20,19 @@ public class DeviceToken : IHasUserId
 
     public DateTime UpdatedAt { get; private set; }
 
-    public static DeviceToken Create(string token, DevicePlatform platform)
-        => new() { Token = token, Platform = platform, UpdatedAt = DateTime.UtcNow };
+    /// <summary>
+    /// El teléfono hace sonar la alarma de pendientes por su cuenta (iPhone con iOS 26 y el permiso de alarmas):
+    /// el servidor no le manda los avisos de cada 10 minutos.
+    /// </summary>
+    public bool HasOwnAlarm { get; private set; }
 
-    public void Refresh(DevicePlatform platform)
+    public static DeviceToken Create(string token, DevicePlatform platform, bool hasOwnAlarm = false)
+        => new() { Token = token, Platform = platform, HasOwnAlarm = hasOwnAlarm, UpdatedAt = DateTime.UtcNow };
+
+    public void Refresh(DevicePlatform platform, bool hasOwnAlarm = false)
     {
         Platform = platform;
+        HasOwnAlarm = hasOwnAlarm;
         UpdatedAt = DateTime.UtcNow;
     }
 }

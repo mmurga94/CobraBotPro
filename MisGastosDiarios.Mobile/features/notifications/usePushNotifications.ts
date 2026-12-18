@@ -5,6 +5,11 @@ import { useRouter } from 'expo-router'
 import { suppressQuickAdd } from '@/features/expenses/quickAddLauncher'
 import { outlookApi } from '@/features/outlook/api/outlookApi'
 import { notifyPendingChanged } from '@/features/pending/pendingStore'
+import {
+  ALARM_OFF_ACTION,
+  PENDING_ALARM_ACTION,
+  turnOffPendingAlarmToday,
+} from '@/features/pendingAlarm/pendingAlarmNotifications'
 import { registerPushToken } from './pushToken'
 
 // El push es el camino principal; el sync al volver a foreground es solo la red de seguridad
@@ -36,6 +41,9 @@ function tapData(response: Notifications.NotificationResponse | null | undefined
   if (!response) return undefined
   const data = response.notification.request.content.data as TapData | undefined
   if (data?.action === 'review-pending' && OPEN_REVIEW_ACTIONS.includes(response.actionIdentifier)) return data
+  // La alarma de pendientes en un iPhone sin alarma propia: el toque abre la revisión y el botón la apaga por hoy.
+  if (data?.action === PENDING_ALARM_ACTION
+    && [Notifications.DEFAULT_ACTION_IDENTIFIER, ALARM_OFF_ACTION].includes(response.actionIdentifier)) return data
   if (data?.action && ACTION_SCREENS.has(data.action)
     && response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) return data
   return undefined
@@ -88,6 +96,11 @@ export function usePushNotifications(enabled: boolean) {
     if (!data || lastResponse.notification.request.identifier === handledResponseId) return
     handledResponseId = lastResponse.notification.request.identifier
     suppressQuickAdd()
+
+    if (data.action === PENDING_ALARM_ACTION && lastResponse.actionIdentifier === ALARM_OFF_ACTION) {
+      void turnOffPendingAlarmToday()
+      return
+    }
 
     const screen = data.action ? ACTION_SCREENS.get(data.action) : undefined
     if (screen) {

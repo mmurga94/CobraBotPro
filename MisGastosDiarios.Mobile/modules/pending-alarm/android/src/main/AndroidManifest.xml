@@ -1,0 +1,20 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- La pantalla de alarma con el teléfono bloqueado. Desde Android 14 el usuario la permite una vez (Configuración). -->
+  <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+  <uses-permission android:name="android.permission.VIBRATE" />
+
+  <application>
+    <activity
+      android:name="expo.modules.pendingalarm.PendingAlarmActivity"
+      android:exported="false"
+      android:excludeFromRecents="true"
+      android:taskAffinity=""
+      android:showWhenLocked="true"
+      android:turnScreenOn="true"
+      android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+    <receiver
+      android:name="expo.modules.pendingalarm.PendingAlarmOffReceiver"
+      android:exported="false" />
+  </application>
+</manifest>

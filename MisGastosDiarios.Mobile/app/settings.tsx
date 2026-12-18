@@ -8,11 +8,12 @@ import { PRIVACY_POLICY_URL } from '@/constants/legalLinks'
 import { useAuth } from '@/features/auth/AuthContext'
 import { hasAiConsent, revokeAiConsent } from '@/features/aiConsent/aiConsent'
 import { useAiConsent } from '@/features/aiConsent/useAiConsent'
+import { PendingAlarmSection } from '@/features/pendingAlarm/components/PendingAlarmSection'
 import { apiClient } from '@/lib/apiClient'
 
 /**
- * Configuración (desde el menú lateral): el permiso para la IA, la política de privacidad y eliminar la cuenta.
- * Lo que se usa poco y ocupaba lugar en el menú.
+ * Configuración (desde el menú lateral): la alarma de consumos pendientes, el permiso para la IA, la política de
+ * privacidad y eliminar la cuenta. Lo que se usa poco y ocupaba lugar en el menú.
  */
 export default function SettingsScreen() {
   const router = useRouter()
@@ -77,6 +78,8 @@ export default function SettingsScreen() {
       </View>
 
       <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 24 }]}>
+        <PendingAlarmSection />
+
         <Text style={styles.sectionTitle}>Privacidad</Text>
         <View style={styles.card}>
           {/* Permiso para mandar sus datos a la IA (features/aiConsent) */}

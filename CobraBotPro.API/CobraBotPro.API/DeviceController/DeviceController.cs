@@ -15,7 +15,12 @@ public class DeviceController(IMediator mediator) : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Register([FromBody] RegisterDeviceDto dto)
     {
-        var result = await mediator.Send(new RegisterDeviceRequest { Token = dto.Token, Platform = dto.Platform });
+        var result = await mediator.Send(new RegisterDeviceRequest
+        {
+            Token = dto.Token,
+            Platform = dto.Platform,
+            HasOwnAlarm = dto.HasOwnAlarm,
+        });
 
         if (result.IsFailure)
             return result.GetErrorResponse();
