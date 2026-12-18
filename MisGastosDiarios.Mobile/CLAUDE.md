@@ -112,7 +112,8 @@ features/
   debts/                    # "Me deben": debtsApi (deudores, cuentas por cobrar y pagos), useDebtsData, debtsStore,
                             #   cards (deudor, deuda, pago) y modales (deudor, deuda —con pasarla a otro deudor
                             #   (MoveDebtView) y eliminarla—, registrar pago, y
-                            #   ConsumptionDebtModal: "Me lo deben" de un consumo del correo); utils: vencimientos
+                            #   ConsumptionDebtModal: "Me lo deben" de un consumo del correo), DueDateFilter
+                            #   ("Vence hasta"); utils: vencimientos
   savings/                  # Ahorro total: api, useSavings (se recalcula al cambiar gastos/ingresos),
                             #   SavingsCard, InitialSavingsModal
   onboarding/               # Onboarding sin sesión: preguntas (answers), "Tu plan", demos del aviso y de la foto,
@@ -435,13 +436,21 @@ cuenta por cobrar. Todo en moneda local.
 
 - `/debtors` (menú "Me deben"): cuánto le deben en total, lo vencido y cuántas personas le deben; cada deudor con
   su saldo y lo vencido o la próxima fecha de pago. Primero los que tienen algo vencido, después los que más deben.
+- **"Vence hasta"** (`DueDateFilter`: Todas · Hoy · Fin de mes · otra fecha con el calendario): en `/debtors` el monto
+  grande pasa a ser lo que vence hasta esa fecha (con "Te deben en total" y cuántas deudas debajo) y solo quedan los
+  deudores con algo en ese rango, cada uno con ese monto. Lo vencido entra; las deudas sin fecha de pago no (se avisa
+  cuántas quedan fuera). Es el mismo criterio del backend (`DueDate <= fecha`). Se calcula en la app con
+  `GET /accounts-receivable?paid=false`. Al tocar un deudor, la fecha pasa a su detalle (`/debtor?id=&dueDate=`).
 - `/debtor?id=`: lo que le debe (con lo que ya pagó y lo vencido), llamar si tiene teléfono, "Nueva deuda" y
-  "Registrar pago"; abajo sus deudas (Pendientes, Pagadas, Todas) y sus pagos, con cómo se repartió cada uno.
+  "Registrar pago"; debajo "Vence hasta" (filtra sus deudas y los contadores de Pendientes / Pagadas, y muestra lo que
+  vence hasta esa fecha); abajo sus deudas (Pendientes, Pagadas, Todas) y sus pagos, con cómo se repartió cada uno.
 - Registrar pago: "Lo que debe, repartido solo" (`POST /payments/cascade`: el backend lo aplica primero a lo que
   vence antes y las deudas sin fecha al final) o a una deuda (`POST /payments/direct`). No deja pagar más de lo que
   debe. Se abre también desde el botón de cada deuda, con esa deuda elegida.
-- "Cobrar por WhatsApp" (en `/debtor` si tiene teléfono y algo pendiente): pide el mensaje al backend
-  (`GET /debtors/{id}/whatsapp-message?signature=false`) y abre el `whatsapp_url` que devuelve. Sin teléfono, se
+- "Cobrar S/X por WhatsApp" (en `/debtor` si tiene teléfono y algo pendiente): pide el mensaje al backend
+  (`GET /debtors/{id}/whatsapp-message?signature=false`, con `&dueDate=` si hay fecha en "Vence hasta": solo van las
+  deudas que vencen hasta esa fecha) y abre el `whatsapp_url` que devuelve. El monto del botón es el del mensaje; si
+  nada vence hasta esa fecha, el botón queda deshabilitado. Sin teléfono, se
   muestra "Agrega su teléfono para cobrarle por WhatsApp", que abre la edición del deudor.
   - `signature=false` saca la firma "Este mensaje fue enviado con CobraBotPro App." (la web no manda el parámetro y
     la mantiene). El monto va con el símbolo de la moneda local del usuario. Un backend sin este cambio ignora el
@@ -674,8 +683,8 @@ antepone `EXPO_PUBLIC_API_BASE_URL` (sin prefijo `/api`). Endpoints usados:
 - Dispositivos: `POST /devices` (Expo push token; `hasOwnAlarm`: iPhone con la alarma de AlarmKit)
 - Me deben (JSON de deudores y deudas en snake_case, el de pagos en camelCase; fechas `YYYY-MM-DD`):
   - Deudores: `GET /debtors`, `POST /debtors` (`name`, `phone` opcional), `PUT /debtors` (con `id`),
-    `DELETE /debtors?debtorId=`, `GET /debtors/{id}/whatsapp-message?signature=false` (`phone`, `message`,
-    `whatsapp_url`)
+    `DELETE /debtors?debtorId=`, `GET /debtors/{id}/whatsapp-message?signature=false&dueDate=` (`dueDate`
+    opcional: lo que vence hasta esa fecha; devuelve `phone`, `message`, `whatsapp_url`)
   - Deudas: `GET /accounts-receivable?paid=false` (lo vencido de la lista), `GET /accounts-receivable/debtor/{id}`,
     `POST /accounts-receivable` (`debtorId`, `description`, `amount`, `dueDate` opcional), `PUT /accounts-receivable`
     (con `id`; solo sin pagos), `PUT /accounts-receivable/{id}/debtor` (`debtorId`; pasarla a otro deudor, solo sin

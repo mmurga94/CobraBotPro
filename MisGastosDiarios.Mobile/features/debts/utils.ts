@@ -25,11 +25,51 @@ export function daysUntil(date: string, today = new Date()): number {
   return Math.round((target.getTime() - start.getTime()) / 86_400_000)
 }
 
+/** "1 deuda", "3 deudas". */
+export function countDebts(count: number): string {
+  return `${count} ${count === 1 ? 'deuda' : 'deudas'}`
+}
+
 /** La fecha local (yyyy-mm-dd) dentro de `days` días. */
 export function inDays(days: number): string {
   const date = new Date()
   date.setDate(date.getDate() + days)
   return toLocalIsoDate(date)
+}
+
+/** El último día del mes en curso (yyyy-mm-dd, local). */
+export function endOfMonth(today = new Date()): string {
+  return toLocalIsoDate(new Date(today.getFullYear(), today.getMonth() + 1, 0))
+}
+
+/**
+ * Si la deuda entra en el filtro "vence hasta `limit`" (yyyy-mm-dd): lo vencido también entra, las sin fecha de
+ * pago no. Es el mismo criterio del backend en el mensaje de WhatsApp (`dueDate`), así lo que se ve es lo que se
+ * cobra.
+ */
+export function isDueBy(debt: Pick<Debt, 'dueDate'>, limit: string | null): boolean {
+  if (!limit) return true
+  return !!debt.dueDate && debt.dueDate.slice(0, 10) <= limit
+}
+
+const MONTHS_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+
+/** "hoy" o "31 dic" (con el año si no es el actual): para "Vence hasta el …". */
+export function formatDueLimit(limit: string, today = new Date()): string {
+  if (limit === toLocalIsoDate(today)) return 'hoy'
+  const [y, m, d] = limit.split('-').map(Number)
+  return `${d} ${MONTHS_SHORT[m - 1]}${y !== today.getFullYear() ? ` ${y}` : ''}`
+}
+
+/** "Vence hasta hoy" / "Vence hasta el 31 dic". */
+export function dueLimitLabel(limit: string): string {
+  const formatted = formatDueLimit(limit)
+  return formatted === 'hoy' ? 'Vence hasta hoy' : `Vence hasta el ${formatted}`
+}
+
+/** Valida el `?dueDate=` de la ruta (yyyy-mm-dd); cualquier otra cosa es "sin filtro". */
+export function parseDueLimit(value: string | undefined): string | null {
+  return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null
 }
 
 /** La fecha local (yyyy-mm-dd) de un instante ISO del backend (los pagos llegan en UTC). */

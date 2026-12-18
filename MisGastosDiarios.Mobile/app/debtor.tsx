@@ -23,11 +23,21 @@ import { formatMoney } from '@/features/goals/utils'
 import { DebtCard } from '@/features/debts/components/DebtCard'
 import { DebtFormModal } from '@/features/debts/components/DebtFormModal'
 import { DebtorFormModal } from '@/features/debts/components/DebtorFormModal'
+import { DueDateFilter } from '@/features/debts/components/DueDateFilter'
 import { PaymentCard } from '@/features/debts/components/PaymentCard'
 import { PaymentFormModal } from '@/features/debts/components/PaymentFormModal'
 import { useDebtorDebts, useDebtorPayments, useDebtors } from '@/features/debts/hooks/useDebtsData'
 import { Debt } from '@/features/debts/types'
-import { errorMessage, sortDebts, summarizeDebts, toCents } from '@/features/debts/utils'
+import {
+  countDebts,
+  dueLimitLabel,
+  errorMessage,
+  isDueBy,
+  parseDueLimit,
+  sortDebts,
+  summarizeDebts,
+  toCents,
+} from '@/features/debts/utils'
 import { useUserSettings } from '@/features/settings/hooks/useUserSettings'
 
 type Tab = 'debts' | 'payments'
@@ -36,11 +46,12 @@ type Filter = 'pending' | 'paid' | 'all'
 /**
  * Detalle de un deudor (`?id=`): cuánto te debe, sus deudas (agregar, editar, registrar un pago a una) y los
  * pagos que te hizo. Un pago general se reparte solo entre sus deudas, primero lo que vence antes.
+ * "Vence hasta" (`?dueDate=`, viene de la lista) filtra sus deudas y decide qué va en el cobro por WhatsApp.
  */
 export default function DebtorScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
-  const { id } = useLocalSearchParams<{ id?: string }>()
+  const { id, dueDate } = useLocalSearchParams<{ id?: string; dueDate?: string }>()
   const debtorId = Number(id)
   const { localCurrency } = useUserSettings()
   const debtors = useDebtors()
@@ -49,6 +60,7 @@ export default function DebtorScreen() {
 
   const [view, setView] = useState<Tab>('debts')
   const [filter, setFilter] = useState<Filter>('pending')
+  const [dueLimit, setDueLimit] = useState<string | null>(() => parseDueLimit(dueDate))
   const [debtorFormOpen, setDebtorFormOpen] = useState(false)
   // Se guarda la deuda aunque se cierre, para que no cambie el contenido mientras baja el modal.
   const [debtForm, setDebtForm] = useState<{ open: boolean; debt?: Debt }>({ open: false })
@@ -60,10 +72,15 @@ export default function DebtorScreen() {
   const debtor = debtors.data.find(d => d.id === debtorId)
   const summary = useMemo(() => summarizeDebts(debts.data), [debts.data])
   const sorted = useMemo(() => sortDebts(debts.data), [debts.data])
-  const pendingCount = debts.data.filter(debt => !debt.paid).length
-  const paidCount = debts.data.length - pendingCount
   const canPay = debts.data.some(debt => !debt.paid && toCents(debt.balance) > 0)
-  const visibleDebts = sorted.filter(debt => filter === 'all' || (filter === 'paid') === debt.paid)
+  // Con "Vence hasta", la lista y los números de abajo son solo de esas deudas.
+  const datedDebts = sorted.filter(debt => isDueBy(debt, dueLimit))
+  const pendingCount = datedDebts.filter(debt => !debt.paid).length
+  const paidCount = datedDebts.length - pendingCount
+  const visibleDebts = datedDebts.filter(debt => filter === 'all' || (filter === 'paid') === debt.paid)
+  // Lo que se le cobra por WhatsApp: sus pendientes, o los que vencen hasta la fecha elegida.
+  const toCollect = datedDebts.filter(debt => !debt.paid && toCents(debt.balance) > 0)
+  const toCollectAmount = toCollect.reduce((sum, debt) => sum + toCents(debt.balance), 0) / 100
   const balance = debts.data.length > 0 ? summary.balance : debtor?.totalDebt ?? 0
   const progress = summary.total > 0 ? Math.min(summary.paid / summary.total, 1) : 0
 
@@ -83,7 +100,7 @@ export default function DebtorScreen() {
     setWhatsAppLoading(true)
     setWhatsAppError(null)
     try {
-      await Linking.openURL(await debtsApi.getWhatsAppUrl(debtorId))
+      await Linking.openURL(await debtsApi.getWhatsAppUrl(debtorId, dueLimit))
     } catch (e) {
       setWhatsAppError(errorMessage(e, 'No se pudo abrir WhatsApp. Intenta de nuevo.'))
     } finally {
@@ -231,19 +248,41 @@ export default function DebtorScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Cobrar por WhatsApp: con algo pendiente; sin teléfono, se ofrece agregarlo. */}
+        {/* "Vence hasta": filtra sus deudas y es lo que se cobra por WhatsApp (el backend arma el mensaje con
+            la misma fecha). */}
+        {debts.data.length > 0 && (
+          <View style={styles.collect}>
+            <DueDateFilter value={dueLimit} onChange={setDueLimit} />
+            {dueLimit && (
+              <View style={styles.collectSummary}>
+                <Text style={styles.collectLabel}>{dueLimitLabel(dueLimit)}</Text>
+                <Text style={[styles.collectValue, toCollect.length === 0 && styles.collectValueMuted]}>
+                  {toCollect.length > 0
+                    ? `${money(toCollectAmount, localCurrency)} · ${countDebts(toCollect.length)}`
+                    : 'Nada pendiente'}
+                </Text>
+              </View>
+            )}
+          </View>
+        )}
+
+        {/* Cobrar por WhatsApp: con algo pendiente (hasta la fecha elegida); sin teléfono, se ofrece agregarlo. */}
         {canPay && (debtor.phone ? (
           <>
             <TouchableOpacity
-              style={styles.whatsAppBtn}
+              style={[styles.whatsAppBtn, toCollect.length === 0 && styles.whatsAppBtnDisabled]}
               onPress={() => void remindByWhatsApp()}
-              disabled={whatsAppLoading}
+              disabled={whatsAppLoading || toCollect.length === 0}
               activeOpacity={0.8}
             >
               {whatsAppLoading
                 ? <ActivityIndicator color="#4ade80" />
-                : <FontAwesome name="whatsapp" size={18} color="#4ade80" />}
-              <Text style={styles.whatsAppBtnText}>Cobrar por WhatsApp</Text>
+                : <FontAwesome name="whatsapp" size={18} color={toCollect.length > 0 ? '#4ade80' : '#6b7280'} />}
+              <Text style={[styles.whatsAppBtnText, toCollect.length === 0 && styles.whatsAppBtnTextDisabled]}>
+                {toCollect.length > 0
+                  ? `Cobrar ${money(toCollectAmount, localCurrency)} por WhatsApp`
+                  : 'Nada que cobrar hasta esa fecha'}
+              </Text>
             </TouchableOpacity>
             {whatsAppError && <Text style={styles.whatsAppError}>{whatsAppError}</Text>}
           </>
@@ -301,7 +340,12 @@ export default function DebtorScreen() {
                 </View>
                 {visibleDebts.length === 0 ? (
                   <Text style={styles.filterEmpty}>
-                    {filter === 'pending' ? 'Ya te pagó todas sus deudas.' : 'Todavía no terminó de pagar ninguna deuda.'}
+                    {dueLimit
+                      ? `Ninguna deuda ${filter === 'paid' ? 'pagada ' : filter === 'pending' ? 'pendiente ' : ''}`
+                        + `${dueLimitLabel(dueLimit).toLowerCase()}.`
+                      : filter === 'pending'
+                        ? 'Ya te pagó todas sus deudas.'
+                        : 'Todavía no terminó de pagar ninguna deuda.'}
                   </Text>
                 ) : (
                   visibleDebts.map(debt => (
@@ -460,7 +504,20 @@ const styles = StyleSheet.create({
     borderColor: '#16a34a88',
     backgroundColor: '#16a34a1f',
   },
+  whatsAppBtnDisabled: { borderColor: 'rgba(255,255,255,0.10)', backgroundColor: 'transparent' },
   whatsAppBtnText: { color: '#4ade80', fontSize: 14, fontWeight: '600' },
+  whatsAppBtnTextDisabled: { color: '#6b7280' },
+  collect: { marginBottom: 12 },
+  collectSummary: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 10,
+    paddingHorizontal: 2,
+  },
+  collectLabel: { color: '#9ca3af', fontSize: 13 },
+  collectValue: { color: '#e5e7eb', fontSize: 14, fontWeight: '700' },
+  collectValueMuted: { color: '#6b7280', fontWeight: '600' },
   whatsAppError: { color: '#f87171', fontSize: 12, textAlign: 'center', marginTop: -8, marginBottom: 12 },
   addPhoneHint: {
     flexDirection: 'row',

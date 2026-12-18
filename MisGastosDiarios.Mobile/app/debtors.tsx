@@ -11,16 +11,26 @@ import { currencySymbol } from '@/features/expenses/components/ExpenseCardFields
 import { formatMoney } from '@/features/goals/utils'
 import { DebtorCard } from '@/features/debts/components/DebtorCard'
 import { DebtorFormModal } from '@/features/debts/components/DebtorFormModal'
+import { DueDateFilter } from '@/features/debts/components/DueDateFilter'
 import { useDebtors, useUnpaidDebts } from '@/features/debts/hooks/useDebtsData'
 import { Debtor } from '@/features/debts/types'
-import { isOverdue, toCents } from '@/features/debts/utils'
+import { dueLimitLabel, isDueBy, isOverdue, toCents } from '@/features/debts/utils'
 import { useUserSettings } from '@/features/settings/hooks/useUserSettings'
 
-type DebtorRow = { debtor: Debtor; overdue: number; nextDue: string | null }
+type DebtorRow = {
+  debtor: Debtor
+  /** Lo que te debe: todo, o con el filtro lo que vence hasta esa fecha. */
+  amount: number
+  /** Cuántas deudas pendientes entran en el filtro. */
+  debtCount: number
+  overdue: number
+  nextDue: string | null
+}
 
 /**
- * "Me deben": las personas que te deben plata, cuánto te debe cada una y lo vencido. Cada una abre su detalle
- * (`/debtor?id=`), con sus deudas y sus pagos.
+ * "Me deben": las personas que te deben plata, cuánto te debe cada una y lo vencido. Con "Vence hasta" se ve
+ * cuánto te tienen que pagar hasta una fecha (lo vencido incluido) y quiénes. Cada una abre su detalle
+ * (`/debtor?id=`, con la misma fecha), con sus deudas y sus pagos.
  */
 export default function DebtorsScreen() {
   const router = useRouter()
@@ -30,13 +40,18 @@ export default function DebtorsScreen() {
   const unpaid = useUnpaidDebts()
   const [formOpen, setFormOpen] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
+  // "Vence hasta" (yyyy-mm-dd); null: todo lo que te deben.
+  const [dueLimit, setDueLimit] = useState<string | null>(null)
 
-  // Lo vencido y la próxima fecha de pago de cada uno salen de sus deudas sin pagar.
+  // Lo de cada uno (con el filtro), lo vencido y la próxima fecha de pago salen de sus deudas sin pagar.
   const rows = useMemo<DebtorRow[]>(() => {
     const today = new Date()
-    const byDebtor = new Map<number, { overdueCents: number; nextDue: string | null }>()
+    const byDebtor = new Map<number, { cents: number; count: number; overdueCents: number; nextDue: string | null }>()
     for (const debt of unpaid.data) {
-      const entry = byDebtor.get(debt.debtorId) ?? { overdueCents: 0, nextDue: null }
+      if (!isDueBy(debt, dueLimit)) continue
+      const entry = byDebtor.get(debt.debtorId) ?? { cents: 0, count: 0, overdueCents: 0, nextDue: null }
+      entry.cents += toCents(debt.balance)
+      entry.count += 1
       if (isOverdue(debt, today)) entry.overdueCents += toCents(debt.balance)
       else if (debt.dueDate && (!entry.nextDue || debt.dueDate < entry.nextDue)) entry.nextDue = debt.dueDate
       byDebtor.set(debt.debtorId, entry)
@@ -44,18 +59,33 @@ export default function DebtorsScreen() {
     return debtors.data
       .map(debtor => {
         const entry = byDebtor.get(debtor.id)
-        return { debtor, overdue: (entry?.overdueCents ?? 0) / 100, nextDue: entry?.nextDue ?? null }
+        return {
+          debtor,
+          // Sin filtro, el saldo del backend (cuenta aunque la lista de deudas no haya cargado).
+          amount: dueLimit ? (entry?.cents ?? 0) / 100 : debtor.totalDebt,
+          debtCount: entry?.count ?? 0,
+          overdue: (entry?.overdueCents ?? 0) / 100,
+          nextDue: entry?.nextDue ?? null,
+        }
       })
+      // Con el filtro, solo los que tienen algo que vence hasta esa fecha.
+      .filter(row => !dueLimit || toCents(row.amount) > 0)
       // Primero los que tienen algo vencido, después los que más te deben; los que no te deben nada, al final.
       .sort((a, b) =>
         Number(b.overdue > 0) - Number(a.overdue > 0)
-        || toCents(b.debtor.totalDebt) - toCents(a.debtor.totalDebt)
+        || toCents(b.amount) - toCents(a.amount)
         || a.debtor.name.localeCompare(b.debtor.name, 'es'))
-  }, [debtors.data, unpaid.data])
+  }, [debtors.data, unpaid.data, dueLimit])
 
-  const totalOwed = rows.reduce((sum, row) => sum + toCents(row.debtor.totalDebt), 0) / 100
+  const totalOwed = debtors.data.reduce((sum, debtor) => sum + toCents(debtor.totalDebt), 0) / 100
+  const shownTotal = rows.reduce((sum, row) => sum + toCents(row.amount), 0) / 100
   const totalOverdue = rows.reduce((sum, row) => sum + toCents(row.overdue), 0) / 100
-  const owingCount = rows.filter(row => toCents(row.debtor.totalDebt) > 0).length
+  const owingCount = rows.filter(row => toCents(row.amount) > 0).length
+  const shownDebtCount = rows.reduce((sum, row) => sum + row.debtCount, 0)
+  // Con el filtro no entran: se avisa para que el total no confunda.
+  const undatedCount = dueLimit ? unpaid.data.filter(debt => !debt.dueDate).length : 0
+  // El filtro sale de las deudas: mientras cargan (o si fallaron) no hay números que mostrar.
+  const filterPending = !!dueLimit && unpaid.data.length === 0 && (unpaid.isLoading || !!unpaid.error)
 
   async function onRefresh() {
     setRefreshing(true)
@@ -64,7 +94,9 @@ export default function DebtorsScreen() {
   }
 
   function openDebtor(debtor: Debtor) {
-    router.push({ pathname: '/debtor', params: { id: String(debtor.id) } })
+    // Con la misma fecha: su detalle filtra sus deudas y el cobro por WhatsApp va con eso.
+    const params = dueLimit ? { id: String(debtor.id), dueDate: dueLimit } : { id: String(debtor.id) }
+    router.push({ pathname: '/debtor', params })
   }
 
   return (
@@ -100,7 +132,7 @@ export default function DebtorsScreen() {
               <Text style={styles.retryBtnText}>Reintentar</Text>
             </TouchableOpacity>
           </View>
-        ) : rows.length === 0 ? (
+        ) : debtors.data.length === 0 ? (
           <View style={styles.centered}>
             <View style={styles.emptyIcon}>
               <GradientIcon name="people-outline" size={34} />
@@ -119,18 +151,28 @@ export default function DebtorsScreen() {
             <HighlightCard style={styles.summaryCard}>
               <View style={styles.summaryHeader}>
                 <View style={styles.flex}>
-                  <Text style={styles.summaryLabel}>Te deben en total</Text>
-                  <GradientAmount
-                    symbol={currencySymbol(localCurrency)}
-                    value={formatMoney(totalOwed)}
-                    gradientId="debtors-total"
-                  />
+                  <Text style={styles.summaryLabel}>{dueLimit ? dueLimitLabel(dueLimit) : 'Te deben en total'}</Text>
+                  {filterPending ? (
+                    <ActivityIndicator color="#a78bfa" style={styles.summaryLoading} />
+                  ) : (
+                    <GradientAmount
+                      symbol={currencySymbol(localCurrency)}
+                      value={formatMoney(dueLimit ? shownTotal : totalOwed)}
+                      gradientId="debtors-total"
+                    />
+                  )}
                 </View>
                 <View style={styles.summaryIconCircle}>
                   <GradientIcon name="people-outline" size={28} />
                 </View>
               </View>
               <Separator />
+              {dueLimit && (
+                <View style={styles.summaryRow}>
+                  <Text style={styles.summaryRowLabel}>Te deben en total</Text>
+                  <Text style={styles.summaryRowValue}>{money(totalOwed, localCurrency)}</Text>
+                </View>
+              )}
               <View style={styles.summaryRow}>
                 <Text style={styles.summaryRowLabel}>Vencido</Text>
                 <Text style={[styles.summaryRowValue, totalOverdue > 0 && styles.overdue]}>
@@ -141,19 +183,52 @@ export default function DebtorsScreen() {
                 <Text style={styles.summaryRowLabel}>Personas con deuda</Text>
                 <Text style={styles.summaryRowValue}>{owingCount}</Text>
               </View>
+              {dueLimit && (
+                <View style={styles.summaryRow}>
+                  <Text style={styles.summaryRowLabel}>Deudas</Text>
+                  <Text style={styles.summaryRowValue}>{shownDebtCount}</Text>
+                </View>
+              )}
             </HighlightCard>
 
+            <View style={styles.filter}>
+              <DueDateFilter value={dueLimit} onChange={setDueLimit} />
+              {undatedCount > 0 && (
+                <Text style={styles.filterNote}>
+                  No incluye {undatedCount === 1 ? 'la deuda' : `las ${undatedCount} deudas`} sin fecha de pago.
+                </Text>
+              )}
+            </View>
+
             <Text style={styles.sectionTitle}>Deudores</Text>
-            {rows.map(row => (
-              <DebtorCard
-                key={row.debtor.id}
-                debtor={row.debtor}
-                overdue={row.overdue}
-                nextDue={row.nextDue}
-                localCurrency={localCurrency}
-                onPress={() => openDebtor(row.debtor)}
-              />
-            ))}
+            {filterPending ? (
+              unpaid.error ? (
+                <View style={styles.centered}>
+                  <Text style={styles.errorText}>No se pudieron cargar las deudas.</Text>
+                  <TouchableOpacity onPress={() => void onRefresh()} style={styles.retryBtn} activeOpacity={0.8}>
+                    <Text style={styles.retryBtnText}>Reintentar</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <ActivityIndicator color="#a78bfa" style={styles.listLoading} />
+              )
+            ) : rows.length === 0 ? (
+              // Sin filtro están todos los deudores: vacía solo puede quedar con una fecha.
+              dueLimit && <Text style={styles.filterEmpty}>Nada {dueLimitLabel(dueLimit).toLowerCase()}.</Text>
+            ) : (
+              rows.map(row => (
+                <DebtorCard
+                  key={row.debtor.id}
+                  debtor={row.debtor}
+                  amount={row.amount}
+                  debtCount={dueLimit ? row.debtCount : undefined}
+                  overdue={row.overdue}
+                  nextDue={row.nextDue}
+                  localCurrency={localCurrency}
+                  onPress={() => openDebtor(row.debtor)}
+                />
+              ))
+            )}
           </>
         )}
       </ScrollView>
@@ -205,10 +280,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  summaryLoading: { alignSelf: 'flex-start', marginVertical: 12 },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 2 },
   summaryRowLabel: { color: '#9ca3af', fontSize: 13 },
   summaryRowValue: { color: '#e5e7eb', fontSize: 13, fontWeight: '600' },
   overdue: { color: '#f87171' },
+  filter: { marginBottom: 16 },
+  filterNote: { color: '#6b7280', fontSize: 12, marginTop: 6, marginLeft: 2 },
+  filterEmpty: { color: '#6b7280', fontSize: 13, textAlign: 'center', marginTop: 16 },
+  listLoading: { marginTop: 24 },
   sectionTitle: { color: '#9ca3af', fontSize: 13, fontWeight: '600', marginBottom: 8, marginLeft: 2 },
   centered: { alignItems: 'center', justifyContent: 'center', paddingVertical: 48, paddingHorizontal: 24, gap: 8 },
   errorText: { color: '#f87171', fontSize: 14, textAlign: 'center' },

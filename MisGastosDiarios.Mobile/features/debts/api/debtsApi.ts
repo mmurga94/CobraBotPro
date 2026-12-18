@@ -87,10 +87,15 @@ export const debtsApi = {
   deleteDebtor: (id: number): Promise<void> =>
     apiClient.delete(`/debtors?debtorId=${id}`),
 
+  /**
+   * El mensaje de cobro con sus deudas pendientes y el enlace de WhatsApp (sin la firma de CobraBotPro). Con
+   * `dueDate` (yyyy-mm-dd), solo las que vencen hasta esa fecha (lo vencido incluido, las sin fecha no).
+   */
+  getWhatsAppUrl: async (debtorId: number, dueDate: string | null = null): Promise<string> => {
+    const query = `signature=false${dueDate ? `&dueDate=${dueDate}` : ''}`
+    return (await apiClient.get<WhatsAppMessageDto>(`/debtors/${debtorId}/whatsapp-message?${query}`)).whatsapp_url
+  },
   /** Las deudas sin pagar de todos los deudores: lo vencido y lo próximo de la lista. */
-  /** El mensaje de cobro con sus deudas pendientes y el enlace de WhatsApp (sin la firma de CobraBotPro). */
-  getWhatsAppUrl: async (debtorId: number): Promise<string> =>
-    (await apiClient.get<WhatsAppMessageDto>(`/debtors/${debtorId}/whatsapp-message?signature=false`)).whatsapp_url,
   getUnpaidDebts: async (): Promise<Debt[]> =>
     (await apiClient.get<DebtDto[]>('/accounts-receivable?paid=false')).map(toDebt),
   getDebtsByDebtor: async (debtorId: number): Promise<Debt[]> =>
