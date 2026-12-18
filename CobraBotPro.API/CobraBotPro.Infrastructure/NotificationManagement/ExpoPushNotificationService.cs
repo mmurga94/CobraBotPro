@@ -35,18 +35,7 @@ internal class ExpoPushNotificationService(
                 return;
             }
 
-            var payload = BuildMessages(tokens, title, body, data, badge, categoryId, presentedByApp);
-
-            var response = await httpClient.PostAsJsonAsync(ExpoPushEndpoint, payload, cancellationToken);
-            var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
-
-            if (!response.IsSuccessStatusCode)
-            {
-                logger.LogWarning("Expo Push respondió {StatusCode}: {Body}", (int)response.StatusCode, responseBody);
-                return;
-            }
-
-            await HandleTicketsAsync(tokens, responseBody);
+            await PostAsync(tokens, BuildMessages(tokens, title, body, data, badge, categoryId, presentedByApp), cancellationToken);
         }
         catch (Exception ex)
         {
@@ -54,6 +43,71 @@ internal class ExpoPushNotificationService(
             logger.LogError(ex, "Error enviando push notification.");
         }
     }
+
+    public async Task SendPendingAlarmAsync(
+        IReadOnlyCollection<DeviceToken> devices,
+        PendingAlarmPush push,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var tokens = devices.ToList();
+            await PostAsync(tokens, BuildPendingAlarmMessages(tokens, push), cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error enviando la alarma de pendientes.");
+        }
+    }
+
+    private async Task PostAsync(IReadOnlyList<DeviceToken> tokens, List<object> messages, CancellationToken cancellationToken)
+    {
+        var response = await httpClient.PostAsJsonAsync(ExpoPushEndpoint, messages, cancellationToken);
+        var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            logger.LogWarning("Expo Push respondió {StatusCode}: {Body}", (int)response.StatusCode, responseBody);
+            return;
+        }
+
+        await HandleTicketsAsync(tokens, responseBody);
+    }
+
+    /// <summary>
+    /// La alarma de pendientes, un mensaje por dispositivo. Vive 10 minutos (lo que tarda en volver a sonar): si el
+    /// teléfono estuvo sin señal, no suena tarde una que ya no corresponde.
+    /// </summary>
+    internal static List<object> BuildPendingAlarmMessages(IEnumerable<DeviceToken> tokens, PendingAlarmPush push)
+    {
+        const int ttlSeconds = 600;
+        return tokens.Select(t => t.Platform == DevicePlatform.Android
+            // Silenciosa, como la de los consumos: la app la hace sonar como alarma (pendingAlarm.ts).
+            ? (object)new
+            {
+                to = t.Token,
+                data = new { action = PendingAlarmAction, title = push.Title, body = push.Body, offToken = push.OffToken },
+                priority = "high",
+                ttl = ttlSeconds,
+            }
+            : new
+            {
+                to = t.Token,
+                title = push.Title,
+                body = push.Body,
+                sound = "default",
+                priority = "high",
+                // Pasa el modo No molestar (el iPhone en silencio igual solo vibra). La app tiene el permiso
+                // "Time Sensitive Notifications" (app.json).
+                interruptionLevel = "time-sensitive",
+                // Con el botón "Apagar por hoy" (pendingAlarm.ts).
+                categoryId = "pendingAlarm",
+                data = new { action = PendingAlarmAction },
+                ttl = ttlSeconds,
+            }).ToList();
+    }
+
+    internal const string PendingAlarmAction = "pending-alarm";
 
     /// <summary>Un mensaje de Expo Push por dispositivo, en el mismo orden que los tokens.</summary>
     internal static List<object> BuildMessages(

@@ -13,6 +13,7 @@ import { useFlushOnboardingData } from '@/features/onboarding/useFlushOnboarding
 import '@/features/notifications/foregroundHandler';
 import { removeDailyReminder } from '@/features/notifications/dailyReminder';
 import { usePushNotifications } from '@/features/notifications/usePushNotifications';
+import { usePendingAlarm } from '@/features/pendingAlarm/usePendingAlarm';
 import { requestQuickAdd } from '@/features/expenses/quickAddLauncher';
 import { hasAiConsent } from '@/features/aiConsent/aiConsent';
 import { initRevenueCat } from '@/lib/revenuecatClient';
@@ -119,7 +120,10 @@ function RootLayoutNav({ fontsLoaded }: { fontsLoaded: boolean }) {
 
   // Push de consumos detectados en el correo: solo con sesión activa y suscripción al día, y con
   // el Stack ya montado, porque el tap de una push navega (expo-router lanza si aún no hay navigator).
-  usePushNotifications(Boolean(session && isActive && firstSyncDone && fontsLoaded && !flushing));
+  const appReady = Boolean(session && isActive && firstSyncDone && fontsLoaded && !flushing);
+  usePushNotifications(appReady);
+  // La alarma de consumos pendientes: "Revisar" lleva a /pending (también navega) y el iPhone programa la suya.
+  usePendingAlarm(appReady);
 
   if (!fontsLoaded || initializing) {
     return null;

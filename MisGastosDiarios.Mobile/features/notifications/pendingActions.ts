@@ -4,8 +4,10 @@ import * as TaskManager from 'expo-task-manager'
 import { notifyExpensesChanged } from '@/features/expenses/expensesStore'
 import { pendingExpensesApi } from '@/features/pending/api/pendingExpensesApi'
 import { notifyPendingChanged } from '@/features/pending/pendingStore'
+import { PendingAlarmPush, ringPendingAlarm } from '@/features/pendingAlarm/androidAlarm'
 
-// Notificaciones de consumos detectados, con botones como las de WhatsApp (solo Android).
+// Notificaciones de consumos detectados, con botones como las de WhatsApp (solo Android). La misma tarea hace
+// sonar la alarma de consumos pendientes (features/pendingAlarm/androidAlarm.ts).
 //
 // Android no muestra botones en las push "normales" (con título) cuando la app está en segundo plano:
 // esas las pinta el sistema directamente. Por eso el backend manda a Android una push silenciosa, solo
@@ -161,10 +163,11 @@ TaskManager.defineTask<Notifications.NotificationTaskPayload>(BACKGROUND_TASK, a
     return
   }
 
-  // Llegó una push. Solo se arma la notificación de las silenciosas de consumos: las demás ya las
-  // muestra el sistema.
-  const push = readPendingPushData(data.data) as SilentPendingPush | undefined
+  // Llegó una push. Solo se arma la notificación de las silenciosas de consumos y de la alarma: las
+  // demás ya las muestra el sistema.
+  const push = readPendingPushData(data.data) as (SilentPendingPush & PendingAlarmPush) | undefined
   if (push?.action === 'review-pending' && push.title) await presentPendingNotification(push)
+  if (push?.action === 'pending-alarm') await ringPendingAlarm(push)
 })
 
 /**

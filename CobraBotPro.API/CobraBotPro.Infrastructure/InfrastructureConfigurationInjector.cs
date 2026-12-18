@@ -29,6 +29,7 @@ using CobraBotPro.Infrastructure.OutlookManagement;
 using CobraBotPro.Infrastructure.PendingExpenseManagement;
 using CobraBotPro.Infrastructure.UserUsageManagement;
 using CobraBotPro.Infrastructure.UserSettingsManagement;
+using CobraBotPro.Infrastructure.PendingAlarmManagement;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -99,6 +100,8 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<ICategoryAiAssignmentService, CategoryAiAssignmentService>();
         services.AddScoped<ITokenProtector, TokenProtector>();
         services.AddScoped<IOAuthStateService, OAuthStateService>();
+        services.AddScoped<IPendingAlarmTokenService, PendingAlarmTokenService>();
+        services.AddSingleton(TimeProvider.System);
         services.AddScoped<BankEmailIngestor>();
         services.AddScoped<IEmailForwardingDomain, EmailForwardingDomain>();
         services.AddScoped<InboundEmailWebhookService>();
@@ -115,6 +118,7 @@ public static class InfrastructureConfigurationInjector
         services.AddHostedService<OutlookSubscriptionRenewalService>();
         services.AddSingleton<ExpoPushReceiptQueue>();
         services.AddHostedService<ExpoPushReceiptWorker>();
+        services.AddHostedService<PendingAlarmWorker>();
         services.AddHttpClient<ISpeechToTextService, SpeechToTextService>();
         services.AddHttpClient<ILemonSqueezyApiService, LemonSqueezyApiService>();
         services.AddHttpClient<IRevenueCatApiService, RevenueCatApiService>();

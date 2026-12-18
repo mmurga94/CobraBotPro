@@ -12,6 +12,7 @@ import { ImportFromPhotoModal } from '@/features/expenses/components/ImportFromP
 import { subscribeQuickAddRequests, takeQuickAddRequest } from '@/features/expenses/quickAddLauncher';
 import { useAuth } from '@/features/auth/AuthContext';
 import { hasUnhandledNotificationTap } from '@/features/notifications/usePushNotifications';
+import { hasPendingAlarmReview } from '@/features/pendingAlarm/usePendingAlarm';
 import { usePendingCount } from '@/features/pending/hooks/usePendingCount';
 import { useUserSettings } from '@/features/settings/hooks/useUserSettings';
 
@@ -54,8 +55,9 @@ export default function TabLayout() {
       const reason = takeQuickAddRequest();
       if (!reason) return;
       // Recién logueado (login u onboarding en esta ejecución) no se interrumpe la primera vista, ni se
-      // tapa la pantalla que abrió el toque de una notificación (la revisión del consumo o el reenvío).
-      if (reason === 'launch' && (!sessionRestored || hasUnhandledNotificationTap())) return;
+      // tapa la pantalla que abrió el toque de una notificación (la revisión del consumo o el reenvío) ni
+      // la revisión que abrió "Revisar" en la alarma de pendientes.
+      if (reason === 'launch' && (!sessionRestored || hasUnhandledNotificationTap() || hasPendingAlarmReview())) return;
       // Tampoco se tapa una importación por foto a medias.
       if (importOpenRef.current) return;
       setCreateOpen(true);

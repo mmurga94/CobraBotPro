@@ -23,6 +23,12 @@ internal class UserSettingsConfiguration : IEntityTypeConfiguration<UserSettings
         builder.Property(u => u.InitialSavings)
             .HasPrecision(18, 2);
 
+        // Sin HasDefaultValue: con el 00:00 de valor por defecto de TimeOnly, EF no mandaría una alarma a medianoche.
+        // Las filas que ya existían quedan en 22:00 y "America/Lima" por la migración.
+        builder.Property(u => u.TimeZone)
+            .IsRequired()
+            .HasMaxLength(64);
+
         builder.HasIndex(u => u.UserId).IsUnique();
     }
 }

@@ -244,6 +244,9 @@ namespace CobraBotPro.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("HasOwnAlarm")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Platform")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -1018,8 +1021,28 @@ namespace CobraBotPro.Infrastructure.Migrations
                         .HasColumnType("character varying(5)")
                         .HasDefaultValue("PEN");
 
+                    b.Property<bool>("PendingAlarmEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("PendingAlarmLastRungAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly?>("PendingAlarmOffOn")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("PendingAlarmSkippedOn")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly>("PendingAlarmTime")
+                        .HasColumnType("time without time zone");
+
                     b.Property<DateTime?>("SavingsStartDate")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TimeZone")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");

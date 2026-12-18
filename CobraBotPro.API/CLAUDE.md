@@ -82,6 +82,11 @@ dotnet add package <PackageName> --project <ProjectName>
 - Correos salientes (los pasos para conectar Gmail, `SetupStepsEmail`: la guía web hecha correo) con Resend: `IEmailSender` → `ResendEmailSender`, con
   `Resend:ApiKey` y `Resend:From` (de un dominio verificado en Resend). Sin configurar, el envío lanza y la app
   arma el correo con `mailto:`
+- Alarma de consumos pendientes de la app mobile (`PendingAlarmServices`, `api/pending-alarm`): `PendingAlarmWorker`
+  revisa cada minuto a los usuarios con la alarma y la suscripción activas y, desde su hora (en la zona horaria del
+  teléfono) hasta la medianoche, si hay pendientes, manda la push cada 10 minutos (`RingPendingAlarmHandler`). "Apagar
+  por hoy" desde Android llega sin sesión, con un token firmado con `Auth:JwtSecret` (`PendingAlarmTokenService`). Los
+  iPhone con AlarmKit (`DeviceToken.HasOwnAlarm`) suenan solos. Detalle en `MisGastosDiarios.Mobile/CLAUDE.md`
 
 ### Request/Response Pattern
 - Requests implement IRequest<TResponse> from MediatR

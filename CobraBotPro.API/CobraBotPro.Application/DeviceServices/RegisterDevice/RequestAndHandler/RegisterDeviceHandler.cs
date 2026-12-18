@@ -26,7 +26,7 @@ public class RegisterDeviceHandler(
 
         if (existing is not null && existing.UserId == currentUserService.GetCurrentUserId())
         {
-            existing.Refresh(platform);
+            existing.Refresh(platform, request.HasOwnAlarm);
             await unitOfWork.SaveChangesAsync();
             return CommandResponse.Success(Unit.Value);
         }
@@ -35,7 +35,7 @@ public class RegisterDeviceHandler(
         if (existing is not null)
             await deviceTokenRepository.DeleteAsync(request.Token);
 
-        await deviceTokenRepository.CreateAsync(DeviceToken.Create(request.Token, platform));
+        await deviceTokenRepository.CreateAsync(DeviceToken.Create(request.Token, platform, request.HasOwnAlarm));
         await unitOfWork.SaveChangesAsync();
 
         return CommandResponse.Success(Unit.Value);
