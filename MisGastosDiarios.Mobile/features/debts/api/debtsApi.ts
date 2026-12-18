@@ -1,5 +1,5 @@
 import { apiClient } from '@/lib/apiClient'
-import { Debt, Debtor, Payment, SaveDebtDto, SaveDebtorDto } from '../types'
+import { Debt, Debtor, Payment, SaveDebtDto, SaveDebtorDto, SaveSplitTemplateDto, SplitTemplate } from '../types'
 
 // Son los mismos endpoints que usa CobraBotPro.Web. Deudores y deudas vienen en snake_case y los pagos en
 // camelCase: acá se pasa todo a los tipos de la app.
@@ -87,10 +87,15 @@ export const debtsApi = {
   deleteDebtor: (id: number): Promise<void> =>
     apiClient.delete(`/debtors?debtorId=${id}`),
 
+  /**
+   * El mensaje de cobro con sus deudas pendientes y el enlace de WhatsApp (sin la firma de CobraBotPro). Con
+   * `dueDate` (yyyy-mm-dd), solo las que vencen hasta esa fecha (lo vencido incluido, las sin fecha no).
+   */
+  getWhatsAppUrl: async (debtorId: number, dueDate: string | null = null): Promise<string> => {
+    const query = `signature=false${dueDate ? `&dueDate=${dueDate}` : ''}`
+    return (await apiClient.get<WhatsAppMessageDto>(`/debtors/${debtorId}/whatsapp-message?${query}`)).whatsapp_url
+  },
   /** Las deudas sin pagar de todos los deudores: lo vencido y lo próximo de la lista. */
-  /** El mensaje de cobro con sus deudas pendientes y el enlace de WhatsApp (sin la firma de CobraBotPro). */
-  getWhatsAppUrl: async (debtorId: number): Promise<string> =>
-    (await apiClient.get<WhatsAppMessageDto>(`/debtors/${debtorId}/whatsapp-message?signature=false`)).whatsapp_url,
   getUnpaidDebts: async (): Promise<Debt[]> =>
     (await apiClient.get<DebtDto[]>('/accounts-receivable?paid=false')).map(toDebt),
   getDebtsByDebtor: async (debtorId: number): Promise<Debt[]> =>
@@ -114,4 +119,14 @@ export const debtsApi = {
     apiClient.post('/payments/cascade', { debtorId, totalAmount: amount, description }),
   addPaymentToDebt: (debtorId: number, debtId: number, amount: number, description: string | null): Promise<void> =>
     apiClient.post('/payments/direct', { debtorId, accountsReceivableId: debtId, amount, description }),
+
+  // Plantillas de reparto ("Me lo deben" de un consumo entre varios). En camelCase, como los pagos.
+  getSplitTemplates: (): Promise<SplitTemplate[]> =>
+    apiClient.get<SplitTemplate[]>('/split-templates'),
+  createSplitTemplate: async (data: SaveSplitTemplateDto): Promise<number> =>
+    (await apiClient.post<{ id: number }>('/split-templates', data)).id,
+  updateSplitTemplate: (id: number, data: SaveSplitTemplateDto): Promise<void> =>
+    apiClient.put(`/split-templates/${id}`, data),
+  deleteSplitTemplate: (id: number): Promise<void> =>
+    apiClient.delete(`/split-templates/${id}`),
 }

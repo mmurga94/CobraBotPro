@@ -33,6 +33,8 @@ public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options
 
     public DbSet<ExpenseTemplate> ExpenseTemplates { get; set; }
 
+    public DbSet<SplitTemplate> SplitTemplates { get; set; }
+
     public DbSet<Income> Incomes { get; set; }
 
     public DbSet<SavingsGoal> SavingsGoals { get; set; }
@@ -74,6 +76,7 @@ public class CobraBotProDbContext(DbContextOptions<CobraBotProDbContext> options
         modelBuilder.Entity<UserSettings>().HasQueryFilter(s => s.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<ExpenseTag>().HasQueryFilter(t => t.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<ExpenseTemplate>().HasQueryFilter(t => t.UserId == currentUserService.GetCurrentUserId());
+        modelBuilder.Entity<SplitTemplate>().HasQueryFilter(t => t.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<Income>().HasQueryFilter(i => i.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<SavingsGoal>().HasQueryFilter(g => g.UserId == currentUserService.GetCurrentUserId());
         modelBuilder.Entity<ExpenseSuperCategory>().HasQueryFilter(c => c.UserId == currentUserService.GetCurrentUserId());

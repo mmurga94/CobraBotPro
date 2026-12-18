@@ -2,10 +2,14 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { GradientIcon } from '@/components/GradientIcon'
 import { money } from '@/features/analysis/utils/format'
 import { Debtor } from '../types'
-import { DueTone, dueStatus, initials, toCents, TONE_COLORS } from '../utils'
+import { countDebts, DueTone, dueStatus, initials, toCents, TONE_COLORS } from '../utils'
 
 interface Props {
   debtor: Debtor
+  /** Lo que se muestra a la derecha: lo que te debe, o lo que vence hasta la fecha del filtro. */
+  amount?: number
+  /** Con el filtro de fecha: cuántas de sus deudas entran (se muestra debajo del monto). */
+  debtCount?: number
   /** Lo que ya venció y no pagó. */
   overdue: number
   /** La fecha de pago más próxima de lo que no venció (yyyy-mm-dd). */
@@ -15,8 +19,8 @@ interface Props {
 }
 
 /** Fila de "Me deben": quién, cuánto te debe y si tiene algo vencido o cuándo vence lo próximo. */
-export function DebtorCard({ debtor, overdue, nextDue, localCurrency, onPress }: Props) {
-  const settled = toCents(debtor.totalDebt) <= 0
+export function DebtorCard({ debtor, amount = debtor.totalDebt, debtCount, overdue, nextDue, localCurrency, onPress }: Props) {
+  const settled = toCents(amount) <= 0
   const status: { text: string; tone: DueTone } = settled
     ? { text: 'No te debe nada', tone: 'paid' }
     : overdue > 0
@@ -35,9 +39,12 @@ export function DebtorCard({ debtor, overdue, nextDue, localCurrency, onPress }:
         <Text style={[styles.status, { color: TONE_COLORS[status.tone] }]} numberOfLines={1}>{status.text}</Text>
       </View>
       <View style={styles.right}>
-        <Text style={[styles.amount, settled && styles.amountSettled]} numberOfLines={1}>
-          {money(debtor.totalDebt, localCurrency)}
-        </Text>
+        <View style={styles.amountCol}>
+          <Text style={[styles.amount, settled && styles.amountSettled]} numberOfLines={1}>
+            {money(amount, localCurrency)}
+          </Text>
+          {debtCount !== undefined && <Text style={styles.count}>{countDebts(debtCount)}</Text>}
+        </View>
         <GradientIcon name="chevron-forward" size={14} />
       </View>
     </TouchableOpacity>
@@ -73,6 +80,8 @@ const styles = StyleSheet.create({
   name: { color: '#f9fafb', fontSize: 15, fontWeight: '600' },
   status: { fontSize: 12 },
   right: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 },
+  amountCol: { alignItems: 'flex-end', gap: 2 },
+  count: { color: '#6b7280', fontSize: 11 },
   amount: { color: '#e5e7eb', fontSize: 15, fontWeight: '700' },
   amountSettled: { color: '#6b7280', fontWeight: '600' },
 })

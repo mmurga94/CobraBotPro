@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { debtsApi } from '../api/debtsApi'
 import { subscribeDebtsChanged } from '../debtsStore'
-import { Debt, Debtor, Payment } from '../types'
+import { Debt, Debtor, Payment, SplitTemplate } from '../types'
 
 const NO_DEBTORS: Debtor[] = []
 const NO_DEBTS: Debt[] = []
 const NO_PAYMENTS: Payment[] = []
+const NO_TEMPLATES: SplitTemplate[] = []
 
 /**
  * GET de la feature: se pide al montar, al cambiar `key`, con `refetch` (devuelve la promesa, para el
@@ -61,4 +62,9 @@ export function useDebtorDebts(debtorId: number) {
 /** Sus pagos, del más nuevo al más viejo (así los ordena el backend). */
 export function useDebtorPayments(debtorId: number) {
   return useDebtsRequest(`payments:${debtorId}`, () => debtsApi.getPaymentsByDebtor(debtorId), NO_PAYMENTS)
+}
+
+/** Las plantillas de reparto ("Me lo deben" de un consumo entre varios). */
+export function useSplitTemplates() {
+  return useDebtsRequest('split-templates', debtsApi.getSplitTemplates, NO_TEMPLATES)
 }

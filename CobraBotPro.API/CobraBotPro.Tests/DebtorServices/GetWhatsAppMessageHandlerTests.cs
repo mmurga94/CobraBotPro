@@ -56,4 +56,17 @@ public class GetWhatsAppMessageHandlerTests
         response.Message.Should().EndWith("Total: MX$ 65.50.");
         response.Message.Should().NotContain("CobraBotPro");
     }
+
+    [Fact]
+    public async Task Con_fecha_pide_lo_que_vence_hasta_esa_fecha_y_lo_dice_asi()
+    {
+        var response = await CreateHandler().Handle(
+            new GetWhatsAppMessageRequest { DebtorId = 1, DueDate = new DateOnly(2026, 12, 31), IncludeSignature = false },
+            default);
+
+        _accounts.Verify(x => x.GetAccountsReceivableByDebtorIdAsync(It.Is<GetByDebtorIdParams>(p =>
+            p.DebtorId == 1 && p.DueDate == new DateOnly(2026, 12, 31) && p.IsPaid == false)));
+        response.Message.Should().Contain("Tienes 2 cuentas pendiente(s) que vencen hasta el 31/12/2026:");
+        response.Message.Should().EndWith("Total: S/ 65.50.");
+    }
 }

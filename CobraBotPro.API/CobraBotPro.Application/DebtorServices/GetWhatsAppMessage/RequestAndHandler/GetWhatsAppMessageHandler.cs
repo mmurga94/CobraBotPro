@@ -69,8 +69,10 @@ public class GetWhatsAppMessageHandler(
 
         if (dueDate.HasValue)
         {
+            // El filtro es "vence hasta" (lo vencido entra): el texto lo dice así, no como una sola fecha.
             string formattedDate = dueDate.Value.ToString("dd/MM/yyyy");
-            messageBuilder.AppendLine($"Tienes {accountCount} {accountText} con vencimiento {formattedDate} pendiente(s):");
+            string verb = accountCount == 1 ? "vence" : "vencen";
+            messageBuilder.AppendLine($"Tienes {accountCount} {accountText} pendiente(s) que {verb} hasta el {formattedDate}:");
         }
         else
         {

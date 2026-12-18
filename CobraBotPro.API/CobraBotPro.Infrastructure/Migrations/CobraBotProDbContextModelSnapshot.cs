@@ -961,6 +961,64 @@ namespace CobraBotPro.Infrastructure.Migrations
                     b.ToTable("SavingsGoals", (string)null);
                 });
 
+            modelBuilder.Entity("CobraBotPro.Domain.Entities.SplitTemplate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ConsumptionDescription")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<decimal>("MyAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("SplitTemplates", (string)null);
+                });
+
+            modelBuilder.Entity("CobraBotPro.Domain.Entities.SplitTemplatePart", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int>("DebtorId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SplitTemplateId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DebtorId");
+
+                    b.HasIndex("SplitTemplateId");
+
+                    b.ToTable("SplitTemplateParts", (string)null);
+                });
+
             modelBuilder.Entity("CobraBotPro.Domain.Entities.Subscription", b =>
                 {
                     b.Property<int>("Id")
@@ -1277,6 +1335,23 @@ namespace CobraBotPro.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("CobraBotPro.Domain.Entities.SplitTemplatePart", b =>
+                {
+                    b.HasOne("CobraBotPro.Domain.DebtorAggregate.Debtor", "Debtor")
+                        .WithMany()
+                        .HasForeignKey("DebtorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CobraBotPro.Domain.Entities.SplitTemplate", null)
+                        .WithMany("Parts")
+                        .HasForeignKey("SplitTemplateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Debtor");
+                });
+
             modelBuilder.Entity("ExpenseExpenseTag", b =>
                 {
                     b.HasOne("CobraBotPro.Domain.Entities.Expense", null)
@@ -1320,6 +1395,11 @@ namespace CobraBotPro.Infrastructure.Migrations
             modelBuilder.Entity("CobraBotPro.Domain.Entities.PendingExpense", b =>
                 {
                     b.Navigation("Email");
+                });
+
+            modelBuilder.Entity("CobraBotPro.Domain.Entities.SplitTemplate", b =>
+                {
+                    b.Navigation("Parts");
                 });
 #pragma warning restore 612, 618
         }
