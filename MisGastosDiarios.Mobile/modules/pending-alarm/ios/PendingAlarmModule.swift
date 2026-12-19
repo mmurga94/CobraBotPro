@@ -146,14 +146,15 @@ enum PendingAlarmKit {
 
     let alert = AlarmPresentation.Alert(
       title: LocalizedStringResource(stringLiteral: title),
-      stopButton: AlarmButton(text: "Apagar por hoy", textColor: .white, systemImageName: "moon.zzz"),
-      secondaryButton: AlarmButton(text: "Revisar", textColor: .white, systemImageName: "list.bullet"),
+      stopButton: AlarmButton(text: "Apagar por hoy", textColor: .white, systemImageName: "moon.zzz.fill"),
+      secondaryButton: AlarmButton(text: "Revisar", textColor: .white, systemImageName: "checklist"),
       secondaryButtonBehavior: .custom
     )
     let attributes = AlarmAttributes<PendingAlarmMetadata>(
       presentation: AlarmPresentation(alert: alert),
       metadata: PendingAlarmMetadata(),
-      tintColor: Color(red: 0.086, green: 0.639, blue: 0.290)
+      // El rosado del cerdito (#EC4899): el botón "Revisar" y los acentos de la alarma.
+      tintColor: Color(red: 0.925, green: 0.282, blue: 0.600)
     )
     let configuration = AlarmManager.AlarmConfiguration<PendingAlarmMetadata>(
       countdownDuration: nil,

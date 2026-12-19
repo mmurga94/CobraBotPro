@@ -16,7 +16,7 @@ const NEXT_WEEK_ID = 'CE4E7893-57F4-4F69-B08D-7B1DC409FFD6'
 const AGAIN_ID = 'CE190706-76B8-4639-87FE-CD5654D688A3'
 
 // La alarma del iPhone tiene un título fijo: cuando suena, la app no puede contar los pendientes.
-const TITLE = 'Registra tus consumos en Cerdito'
+const TITLE = '🐷 Registra tus consumos en Cerdito'
 
 const SKIP_WINDOW_MS = 2 * 60 * 60 * 1000
 const AGAIN_AFTER_MS = 10 * 60 * 1000

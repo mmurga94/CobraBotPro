@@ -291,7 +291,9 @@ alarma y la suscripción activas; si ya es la hora en su zona horaria, no la apa
 anterior y hay pendientes, manda una push de datos (`action: 'pending-alarm'`, con un token firmado para apagarla). La
 tarea de `pendingActions.ts` llama al módulo nativo (`modules/pending-alarm`, `PendingAlarmNotifier.kt`), que la hace
 sonar como alarma: sonido de alarma con uso de alarma (suena en silencio y en No molestar), repetido durante 1 minuto
-(`FLAG_INSISTENT`) y, con el teléfono bloqueado, una pantalla de alarma (`PendingAlarmActivity`). Con Cerdito al frente
+(`FLAG_INSISTENT`) y, con el teléfono bloqueado, una pantalla de alarma (`PendingAlarmActivity`: como la del
+reloj, con la hora grande, el cerdito sacudiéndose entre ondas —`res/drawable-nodpi/pending_alarm_pig.png`, el del ícono
+sin fondo— y los botones abajo; la vista se arma en código, sin XML). Con Cerdito al frente
 no suena, y al volver a la app deja de sonar.
 - "Apagar por hoy" no abre la app: `PendingAlarmOffReceiver` manda el token a `POST /pending-alarm/off-today/by-token`
   (sin sesión: el token dice de quién es y de qué día).
@@ -317,7 +319,9 @@ que la programa la app (`iosAlarm.ts`) todos los días a la hora elegida:
   hayan tocado "Apagar por hoy" (el botón de detener de AlarmKit deja la hora en que se apagó).
 - "Revisar" es un App Intent del módulo (`ReviewPendingExpensesIntent`, abre la app). Si el iPhone tiene la alarma, se
   registra con `hasOwnAlarm` en `POST /devices` y el servidor no le manda las notificaciones cada 10 minutos.
-- El título de la alarma es fijo ("Registra tus consumos en Cerdito"): cuando suena, la app no puede contar los pendientes.
+- El título de la alarma es fijo ("🐷 Registra tus consumos en Cerdito"): cuando suena, la app no puede contar los
+  pendientes. La pantalla la dibuja iOS (no se puede poner el logo): lo de Cerdito es el cerdito del título y el rosado
+  del cerdito (`tintColor` #EC4899) en el botón "Revisar".
 - Al cerrar sesión se quitan las alarmas programadas.
 
 **iPhone sin iOS 26** (XR, XS o anteriores, o sin actualizar) **o sin permiso de alarmas**: el servidor manda cada 10
