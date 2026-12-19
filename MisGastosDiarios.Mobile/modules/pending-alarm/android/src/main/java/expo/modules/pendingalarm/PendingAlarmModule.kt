@@ -41,6 +41,20 @@ class PendingAlarmModule : Module() {
         PendingAlarmNotifier.notificationManager(context).canUseFullScreenIntent()
     }
 
+    // Opcional: con el teléfono en uso, la pantalla de alarma solo se abre con "Mostrar sobre otras apps".
+    Function("canDrawOverlays") {
+      PendingAlarmNotifier.canDrawOverlays(context)
+    }
+
+    Function("openOverlaySettings") {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+        context.startActivity(
+          Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+      }
+    }
+
     Function("openFullScreenIntentSettings") {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
         context.startActivity(

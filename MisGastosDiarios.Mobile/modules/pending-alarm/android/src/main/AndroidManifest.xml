@@ -2,6 +2,9 @@
   <!-- La pantalla de alarma con el teléfono bloqueado. Desde Android 14 el usuario la permite una vez (Configuración). -->
   <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
   <uses-permission android:name="android.permission.VIBRATE" />
+  <!-- Opcional ("Mostrar sobre otras apps", Configuración): con el teléfono en uso, Android no abre la pantalla
+       completa de una notificación; con este permiso la alarma la abre igual, como la del reloj. -->
+  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
   <application>
     <activity

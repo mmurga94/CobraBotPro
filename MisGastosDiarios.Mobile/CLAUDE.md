@@ -299,6 +299,12 @@ no suena, y al volver a la app deja de sonar.
 - Desde Android 14 la pantalla de alarma con el teléfono bloqueado necesita un permiso que el usuario da una vez: la
   sección de Configuración lo pide ("Permitir" lleva al ajuste). Sin él, igual suena y se ve arriba. Google Play pide
   declarar el uso de `USE_FULL_SCREEN_INTENT` en la consola.
+- **Con el teléfono en uso** (pantalla encendida y desbloqueada) Android nunca abre la pantalla completa de una
+  notificación: la muestra arriba, como notificación (desde Android 10 una app en segundo plano no puede tapar lo que
+  se usa). Para que se abra igual, como la alarma del reloj, el usuario da "Mostrar sobre otras apps"
+  (`SYSTEM_ALERT_WINDOW`, opcional): Configuración lo ofrece ("Permitir" lleva al ajuste) y, con él,
+  `PendingAlarmNotifier` abre `PendingAlarmActivity` directamente después de la notificación. Sin él, todo sigue
+  igual. Bloqueado no lo usa: ahí la abre la notificación.
 - No suena para una cuenta que cerró sesión en ese teléfono.
 
 **iPhone con iOS 26** (iPhone 11 o posterior, y SE de 2.ª generación o posterior) y permiso de alarmas: AlarmKit, que
