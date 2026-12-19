@@ -31,11 +31,16 @@ export function PendingAlarmSection() {
   // iPhone: si puede sonar como alarma (iOS 26 y permiso). Android: si puede mostrarse con el teléfono bloqueado.
   const [iosAuthorization, setIosAuthorization] = useState<AlarmAuthorization | null>(null)
   const [fullScreenAllowed, setFullScreenAllowed] = useState(true)
+  // Android: si puede abrir la pantalla de alarma también con el teléfono en uso ("Mostrar sobre otras apps").
+  const [overlayAllowed, setOverlayAllowed] = useState(true)
 
   const checkPermissions = useCallback(() => {
     if (!PendingAlarm) return
     if (Platform.OS === 'ios') void PendingAlarm.alarmAuthorization().then(setIosAuthorization)
-    else setFullScreenAllowed(PendingAlarm.canUseFullScreenIntent())
+    else {
+      setFullScreenAllowed(PendingAlarm.canUseFullScreenIntent())
+      setOverlayAllowed(PendingAlarm.canDrawOverlays())
+    }
   }, [])
 
   useFocusEffect(useCallback(() => {
@@ -44,7 +49,7 @@ export function PendingAlarmSection() {
     checkPermissions()
   }, [checkPermissions]))
 
-  // Vuelve de los ajustes del teléfono (permiso de alarmas o de pantalla completa).
+  // Vuelve de los ajustes del teléfono (permiso de alarmas, de pantalla completa o de mostrarse sobre otras apps).
   useEffect(() => {
     const subscription = AppState.addEventListener('change', state => {
       if (state === 'active') checkPermissions()
@@ -169,6 +174,19 @@ export function PendingAlarmSection() {
                   de pantalla completa.
                 </Text>
                 <TouchableOpacity onPress={() => PendingAlarm!.openFullScreenIntentSettings()} style={styles.noticeBtn}>
+                  <Text style={styles.noticeBtnText}>Permitir</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+
+            {Platform.OS === 'android' && !overlayAllowed && (
+              <View style={styles.notice}>
+                <Text style={styles.noticeText}>
+                  Mientras usas el teléfono, Android muestra la alarma arriba, como una notificación. Para que ocupe
+                  toda la pantalla también ahí, como la alarma del reloj, permite que Cerdito se muestre sobre otras
+                  apps.
+                </Text>
+                <TouchableOpacity onPress={() => PendingAlarm!.openOverlaySettings()} style={styles.noticeBtn}>
                   <Text style={styles.noticeBtnText}>Permitir</Text>
                 </TouchableOpacity>
               </View>

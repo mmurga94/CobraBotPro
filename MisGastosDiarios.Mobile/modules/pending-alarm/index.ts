@@ -11,6 +11,9 @@ type PendingAlarmNativeModule = {
   stop(): void
   canUseFullScreenIntent(): boolean
   openFullScreenIntentSettings(): void
+  /** "Mostrar sobre otras apps": con el teléfono en uso, la alarma abre su pantalla encima (si no, solo aparece arriba). */
+  canDrawOverlays(): boolean
+  openOverlaySettings(): void
 
   // Android e iOS: tocaron "Revisar" en la alarma
   hasReviewRequest(): boolean

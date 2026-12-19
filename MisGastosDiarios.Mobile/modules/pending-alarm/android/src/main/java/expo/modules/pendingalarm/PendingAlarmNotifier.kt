@@ -1,5 +1,6 @@
 package expo.modules.pendingalarm
 
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -12,12 +13,16 @@ import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
 
 /**
  * La notificación que suena como alarma:
  * - canal con el sonido de alarma y uso de alarma: suena en silencio y en No molestar (las alarmas pasan);
  * - FLAG_INSISTENT: el sonido se repite hasta que la tocan o pasa RING_MILLIS (el servidor vuelve a sonar a los 10 min);
- * - con el teléfono bloqueado abre la pantalla de alarma (PendingAlarmActivity); en uso, se ve arriba con sus botones.
+ * - con el teléfono bloqueado abre la pantalla de alarma (PendingAlarmActivity); en uso, Android solo la muestra arriba
+ *   con sus botones, salvo que el usuario haya dado "Mostrar sobre otras apps": ahí la pantalla se abre encima de lo
+ *   que esté usando, como la alarma del reloj.
  */
 object PendingAlarmNotifier {
   const val RING_MILLIS = 60_000L
@@ -48,13 +53,10 @@ object PendingAlarmNotifier {
       putString(EXTRA_OFF_TOKEN, offToken)
     }
 
-    val alarmScreen = PendingIntent.getActivity(
-      context, 0,
-      Intent(context, PendingAlarmActivity::class.java)
-        .putExtras(extras)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION),
-      FLAGS,
-    )
+    val alarmIntent = Intent(context, PendingAlarmActivity::class.java)
+      .putExtras(extras)
+      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
+    val alarmScreen = PendingIntent.getActivity(context, 0, alarmIntent, FLAGS)
     val review = PendingIntent.getActivity(context, 1, PendingAlarmActivity.reviewIntent(context), FLAGS)
     val off = PendingIntent.getBroadcast(
       context, 2,
@@ -93,6 +95,28 @@ object PendingAlarmNotifier {
     }
 
     manager.notify(NOTIFICATION_ID, notification)
+
+    // Con el teléfono en uso Android no abre la pantalla completa (desde Android 10 una app en segundo plano no puede
+    // tapar lo que se está usando). Con "Mostrar sobre otras apps" sí puede: se abre igual. Bloqueado no hace falta,
+    // la abre la notificación.
+    if (isInUse(context) && canDrawOverlays(context)) {
+      try {
+        context.startActivity(alarmIntent)
+      } catch (e: Exception) {
+        // Si el sistema no la deja abrir, queda la notificación de arriba, que igual suena.
+      }
+    }
+  }
+
+  /** "Mostrar sobre otras apps": la alarma puede abrir su pantalla con el teléfono en uso. */
+  fun canDrawOverlays(context: Context): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(context)
+
+  /** Pantalla encendida y desbloqueada: alguien lo está usando. */
+  private fun isInUse(context: Context): Boolean {
+    val power = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+    val keyguard = context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+    return power.isInteractive && !keyguard.isKeyguardLocked
   }
 
   /** Deja de sonar y cierra la pantalla de alarma. */
