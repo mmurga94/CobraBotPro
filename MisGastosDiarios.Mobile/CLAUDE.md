@@ -291,7 +291,9 @@ alarma y la suscripción activas; si ya es la hora en su zona horaria, no la apa
 anterior y hay pendientes, manda una push de datos (`action: 'pending-alarm'`, con un token firmado para apagarla). La
 tarea de `pendingActions.ts` llama al módulo nativo (`modules/pending-alarm`, `PendingAlarmNotifier.kt`), que la hace
 sonar como alarma: sonido de alarma con uso de alarma (suena en silencio y en No molestar), repetido durante 1 minuto
-(`FLAG_INSISTENT`) y, con el teléfono bloqueado, una pantalla de alarma (`PendingAlarmActivity`). Con Cerdito al frente
+(`FLAG_INSISTENT`) y, con el teléfono bloqueado, una pantalla de alarma (`PendingAlarmActivity`: como la del
+reloj, con la hora grande, el cerdito sacudiéndose entre ondas —`res/drawable-nodpi/pending_alarm_pig.png`, el del ícono
+sin fondo— y los botones abajo; la vista se arma en código, sin XML). Con Cerdito al frente
 no suena, y al volver a la app deja de sonar.
 - "Apagar por hoy" no abre la app: `PendingAlarmOffReceiver` manda el token a `POST /pending-alarm/off-today/by-token`
   (sin sesión: el token dice de quién es y de qué día).
