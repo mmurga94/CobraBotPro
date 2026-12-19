@@ -319,7 +319,9 @@ que la programa la app (`iosAlarm.ts`) todos los días a la hora elegida:
   hayan tocado "Apagar por hoy" (el botón de detener de AlarmKit deja la hora en que se apagó).
 - "Revisar" es un App Intent del módulo (`ReviewPendingExpensesIntent`, abre la app). Si el iPhone tiene la alarma, se
   registra con `hasOwnAlarm` en `POST /devices` y el servidor no le manda las notificaciones cada 10 minutos.
-- El título de la alarma es fijo ("Registra tus consumos en Cerdito"): cuando suena, la app no puede contar los pendientes.
+- El título de la alarma es fijo ("🐷 Registra tus consumos en Cerdito"): cuando suena, la app no puede contar los
+  pendientes. La pantalla la dibuja iOS (no se puede poner el logo): lo de Cerdito es el cerdito del título y el rosado
+  del cerdito (`tintColor` #EC4899) en el botón "Revisar".
 - Al cerrar sesión se quitan las alarmas programadas.
 
 **iPhone sin iOS 26** (XR, XS o anteriores, o sin actualizar) **o sin permiso de alarmas**: el servidor manda cada 10
