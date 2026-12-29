@@ -1,3 +1,4 @@
+import { backgroundFetch } from './backgroundFetch';
 import { supabase } from './supabase';
 
 const BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL ?? ''
@@ -31,20 +32,29 @@ async function get<T>(path: string): Promise<T> {
   const { data: { session } } = await supabase.auth.getSession()
   const token = session?.access_token ?? ''
   console.log(`${BASE_URL}${path}`);
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const res = await backgroundFetch(`${BASE_URL}${path}`, {
     headers: { Authorization: `Bearer ${token}` },
   })
   await ensureOk(res)
   return res.json()
 }
 
-async function post<T>(path: string, body: unknown): Promise<T> {
+async function post<T>(path: string, body: unknown, timeoutMs?: number): Promise<T> {
   const { data: { session } } = await supabase.auth.getSession()
-  const token = session?.access_token ?? ''
-  const res = await fetch(`${BASE_URL}${path}`, {
+  return sendPost(path, body, { Authorization: `Bearer ${session?.access_token ?? ''}` }, timeoutMs)
+}
+
+/** Para los endpoints que no usan la sesión (reciben un token propio en el body): ni la espera ni la renueva. */
+async function postWithoutSession<T>(path: string, body: unknown, timeoutMs?: number): Promise<T> {
+  return sendPost(path, body, {}, timeoutMs)
+}
+
+async function sendPost<T>(path: string, body: unknown, auth: Record<string, string>, timeoutMs?: number): Promise<T> {
+  const res = await backgroundFetch(`${BASE_URL}${path}`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    headers: { ...auth, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+    timeoutMs,
   })
   await ensureOk(res)
   const contentType = res.headers.get('content-type')
@@ -69,7 +79,7 @@ async function postForm<T>(path: string, formData: FormData): Promise<T> {
 async function put<T>(path: string, body: unknown): Promise<T> {
   const { data: { session } } = await supabase.auth.getSession()
   const token = session?.access_token ?? ''
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const res = await backgroundFetch(`${BASE_URL}${path}`, {
     method: 'PUT',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -83,7 +93,7 @@ async function put<T>(path: string, body: unknown): Promise<T> {
 async function del<T>(path: string): Promise<T> {
   const { data: { session } } = await supabase.auth.getSession()
   const token = session?.access_token ?? ''
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const res = await backgroundFetch(`${BASE_URL}${path}`, {
     method: 'DELETE',
     headers: { Authorization: `Bearer ${token}` },
   })
@@ -93,4 +103,4 @@ async function del<T>(path: string): Promise<T> {
   return undefined as T
 }
 
-export const apiClient = { get, post, postForm, put, delete: del }
+export const apiClient = { get, post, postWithoutSession, postForm, put, delete: del }

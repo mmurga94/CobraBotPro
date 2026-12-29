@@ -26,9 +26,12 @@ type Props = {
   /** Cola a revisar. Cuando cambia la identidad del array, el mazo se reinicia. */
   rows: EditableExpenseRow[]
   localCurrency: string
-  /** Persiste el gasto de la card actual. Si lanza, se muestra el error y no se avanza. */
-  onSave: (row: EditableExpenseRow) => Promise<void>
-  /** Se llama al descartar. Si lanza, se muestra el error y no se avanza. */
+  /**
+   * Persiste el gasto de la card actual. Si devuelve una promesa se espera, y si falla se muestra el error y no se
+   * avanza; si no devuelve nada, pasa a la siguiente al instante.
+   */
+  onSave: (row: EditableExpenseRow) => Promise<void> | void
+  /** Se llama al descartar. Igual que `onSave`. */
   onDiscard?: (row: EditableExpenseRow) => Promise<void> | void
   /** Se llama cuando se procesó la última card. */
   onFinish: () => void
@@ -82,7 +85,8 @@ export function ExpenseCardDeck({
   const [confirmPosibleDuplicateVisible, setConfirmPosibleDuplicateVisible] = useState(false)
   const [posibleDuplicateExpense, setPosibleDuplicateExpense] = useState<EditableExpenseRow | null>(null)
 
-  // Mientras la card cambia (reordenar o saltar) no se acepta otro toque: movería la card equivocada.
+  // Mientras la card cambia no se acepta otro toque: caería en la card equivocada (un doble toque en Guardar también
+  // guardaría la siguiente, sin revisarla).
   const isSwapping = useRef(false)
   const cardOpacity = useRef(new Animated.Value(1)).current
   const cardTranslateY = useRef(new Animated.Value(0)).current
@@ -173,29 +177,34 @@ export function ExpenseCardDeck({
   }
 
   async function handleDiscardCurrent() {
-    if (isProcessing) return
+    if (isProcessing || isSwapping.current) return
     const row = rows[currentIndex]
     if (!row) return
 
-    if (!onDiscard) {
-      setCurrentIndex(i => i + 1)
+    await advanceAfter(onDiscard?.(row), 'No se pudo descartar este gasto. Intentá de nuevo.')
+  }
+
+  /** Pasa a la card siguiente; si hay algo que esperar, cuando termina bien. */
+  async function advanceAfter(work: Promise<void> | void, errorMessage: string) {
+    setError(null)
+    if (!work) {
+      animateCardSwap(() => setCurrentIndex(i => i + 1))
       return
     }
 
     setIsProcessing(true)
-    setError(null)
     try {
-      await onDiscard(row)
+      await work
       setCurrentIndex(i => i + 1)
     } catch {
-      setError('No se pudo descartar este gasto. Intentá de nuevo.')
+      setError(errorMessage)
     } finally {
       setIsProcessing(false)
     }
   }
 
   function handleMarkAsDebt() {
-    if (isProcessing || !onMarkAsDebt) return
+    if (isProcessing || isSwapping.current || !onMarkAsDebt) return
     const row = rows[currentIndex]
     if (!row) return
     Keyboard.dismiss()
@@ -222,7 +231,7 @@ export function ExpenseCardDeck({
     animateCardSwap(() => setRows(prev => [...prev.slice(0, index), ...prev.slice(index + 1), prev[index]]))
   }
 
-  /** La card actual se va y entra otra en su lugar (al reordenar o saltar). */
+  /** La card actual se va y entra otra en su lugar. */
   function animateCardSwap(change: () => void) {
     isSwapping.current = true
     Animated.parallel([
@@ -234,8 +243,7 @@ export function ExpenseCardDeck({
       Animated.parallel([
         Animated.timing(cardOpacity, { toValue: 1, duration: 200, useNativeDriver: true }),
         Animated.timing(cardTranslateY, { toValue: 0, duration: 200, useNativeDriver: true }),
-      ]).start()
-      isSwapping.current = false
+      ]).start(() => { isSwapping.current = false })
     })
   }
 
@@ -249,7 +257,7 @@ export function ExpenseCardDeck({
   }
 
   function handleSaveCurrent() {
-    if (isProcessing) return
+    if (isProcessing || isSwapping.current) return
     const row = rows[currentIndex]
     if (!row) return
     if (row.isDuplicate) {
@@ -270,17 +278,8 @@ export function ExpenseCardDeck({
 
   async function persistCurrent() {
     const row = rows[currentIndex]
-    if (!row) return
-    setIsProcessing(true)
-    setError(null)
-    try {
-      await onSave(row)
-      setCurrentIndex(i => i + 1)
-    } catch {
-      setError('No se pudo guardar este gasto. Intentá de nuevo.')
-    } finally {
-      setIsProcessing(false)
-    }
+    if (!row || isSwapping.current) return
+    await advanceAfter(onSave(row), 'No se pudo guardar este gasto. Intentá de nuevo.')
   }
 
   const currentRow: EditableExpenseRow | undefined = rows[currentIndex]

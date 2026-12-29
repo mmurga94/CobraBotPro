@@ -9,13 +9,12 @@ import {
 } from '@/features/debts/components/ConsumptionDebtModal'
 import { joinNames, parseAmount, toCents } from '@/features/debts/utils'
 import { ExpenseCardDeck } from '@/features/expenses/components/ExpenseCardDeck'
-import { notifyExpensesChanged } from '@/features/expenses/expensesStore'
 import { EditableExpenseRow } from '@/features/expenses/types'
 import { dismissPendingNotifications } from '@/features/notifications/pendingActions'
 import { useUserSettings } from '@/features/settings/hooks/useUserSettings'
-import { pendingExpensesApi } from '../api/pendingExpensesApi'
 import { usePendingExpenses } from '../hooks/usePendingExpenses'
 import { notifyPendingChanged } from '../pendingStore'
+import { resolvePending } from '../resolvePending'
 import { ConfirmPendingExpenseDto, PendingExpense } from '../types'
 import { PendingEmailModal } from './PendingEmailModal'
 
@@ -58,9 +57,6 @@ function toRow(p: PendingExpenseSeed): EditableExpenseRow {
   }
 }
 
-// Lo que responde el backend al confirmar un consumo que ya no está pendiente.
-const ALREADY_PROCESSED = 'Este gasto pendiente ya fue procesado.'
-
 function toConfirmDto(row: EditableExpenseRow): ConfirmPendingExpenseDto {
   return {
     categoryId: row.categoryId ? parseInt(row.categoryId) : undefined,
@@ -92,6 +88,8 @@ export function PendingReview({ focusId, seed, onFinish, onBack, title }: Props)
   // arranca solo con ese consumo (sin esperar al servidor) y al terminarlo sigue con el resto.
   const [deckRows, setDeckRows] = useState<EditableExpenseRow[] | null>(() => (seed ? [toRow(seed)] : null))
   const [showingSeed, setShowingSeed] = useState(!!seed)
+  // Se resolvió el de la notificación antes de que llegara la lista: falta saber si hay más.
+  const [waitingForRest, setWaitingForRest] = useState(false)
   const resolvedIds = useRef(new Set<string>())
   // Los que se saltaron: siguen pendientes y en esta revisión van al final.
   const skippedIds = useRef(new Set<string>())
@@ -104,8 +102,15 @@ export function PendingReview({ focusId, seed, onFinish, onBack, title }: Props)
   const splitPlans = useRef(new Map<string, DebtSplitPlan>())
 
   useEffect(() => {
-    if (deckRows === null && !isLoading && !error) setDeckRows(rows)
-  }, [deckRows, isLoading, error, rows])
+    if (deckRows === null && !waitingForRest && !isLoading && !error) setDeckRows(rows)
+  }, [deckRows, waitingForRest, isLoading, error, rows])
+
+  useEffect(() => {
+    if (!waitingForRest || isLoading) return
+    setWaitingForRest(false)
+    showRestOrFinish()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waitingForRest, isLoading])
 
   // El consumo de la notificación ya no está pendiente (se resolvió en otro lado): se pasa a la cola real.
   useEffect(() => {
@@ -116,17 +121,12 @@ export function PendingReview({ focusId, seed, onFinish, onBack, title }: Props)
     setDeckRows(rows)
   }, [seed, showingSeed, isLoading, error, data, rows])
 
-  async function handleSave(row: EditableExpenseRow) {
-    await pendingExpensesApi.confirm(Number(row.id), toConfirmDto(row))
-    resolvedIds.current.add(row.id)
-    notifyExpensesChanged()
-    void dismissPendingNotifications(Number(row.id))
-  }
-
-  async function handleDiscard(row: EditableExpenseRow) {
-    await pendingExpensesApi.discard(Number(row.id))
+  // Guardar y Descartar no esperan la respuesta: se pasa a la card siguiente y, si falla, el consumo vuelve a los
+  // pendientes (la lista, el badge y el banner de Gastos).
+  function resolve(row: EditableExpenseRow, dto: ConfirmPendingExpenseDto | null) {
     resolvedIds.current.add(row.id)
     void dismissPendingNotifications(Number(row.id))
+    resolvePending(Number(row.id), dto).catch(() => { resolvedIds.current.delete(row.id) })
   }
 
   function handleSkip(row: EditableExpenseRow) {
@@ -155,21 +155,15 @@ export function PendingReview({ focusId, seed, onFinish, onBack, title }: Props)
       const dto = toConfirmDto(row)
       const owed = plan.parts.reduce((sum, p) => sum + toCents(p.amount), 0) / 100
       const verb = plan.parts.length === 1 ? 'debe' : 'deben'
-      try {
-        await pendingExpensesApi.confirm(Number(row.id), {
-          ...dto,
-          amount: plan.mine,
-          // Para que se entienda por qué el gasto es menos que el consumo del banco (el detalle admite 200).
-          detail: dto.detail
-            ?? `${money(owed, localCurrency)} te lo ${verb} ${joinNames(plan.parts.map(p => p.debtorName))}`.slice(0, 200),
-        })
-      } catch (e) {
-        // Un reintento después de que se perdió la respuesta: el gasto ya se guardó la primera vez.
-        if (!(e instanceof Error && e.message === ALREADY_PROCESSED)) throw e
-      }
-      notifyExpensesChanged()
+      await resolvePending(Number(row.id), {
+        ...dto,
+        amount: plan.mine,
+        // Para que se entienda por qué el gasto es menos que el consumo del banco (el detalle admite 200).
+        detail: dto.detail
+          ?? `${money(owed, localCurrency)} te lo ${verb} ${joinNames(plan.parts.map(p => p.debtorName))}`.slice(0, 200),
+      })
     } else {
-      await pendingExpensesApi.discard(Number(row.id))
+      await resolvePending(Number(row.id), null)
     }
     resolvedIds.current.add(row.id)
     splitPlans.current.delete(row.id)
@@ -177,6 +171,15 @@ export function PendingReview({ focusId, seed, onFinish, onBack, title }: Props)
   }
 
   function handleFinish() {
+    if (showingSeed && isLoading && data.length === 0) {
+      setDeckRows(null)
+      setWaitingForRest(true)
+      return
+    }
+    showRestOrFinish()
+  }
+
+  function showRestOrFinish() {
     if (showingSeed) {
       const unresolved = rows.filter(r => !resolvedIds.current.has(r.id))
       const notSkipped = unresolved.filter(r => !skippedIds.current.has(r.id))
@@ -197,8 +200,8 @@ export function PendingReview({ focusId, seed, onFinish, onBack, title }: Props)
         <ExpenseCardDeck
           rows={deckRows}
           localCurrency={localCurrency}
-          onSave={handleSave}
-          onDiscard={handleDiscard}
+          onSave={row => resolve(row, toConfirmDto(row))}
+          onDiscard={row => resolve(row, null)}
           onFinish={handleFinish}
           onBack={onBack}
           title={title}

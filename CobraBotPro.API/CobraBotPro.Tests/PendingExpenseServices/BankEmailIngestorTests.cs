@@ -93,7 +93,8 @@ public class BankEmailIngestorTests
             expenses.Object,
             Mock.Of<IPaymentMethodRepository>(),
             Mock.Of<IUserSettingsRepository>(),
-            Mock.Of<IPushNotificationService>());
+            Mock.Of<IPushNotificationService>(),
+            Mock.Of<IPendingExpenseTokenService>());
 
         await ingestor.StageAsync(
             [new EmailMessage("<id@bcp>", "BCP <notificaciones@notificacionesbcp.com.pe>", subject, "cuerpo", DateTime.UtcNow, html)],

@@ -120,7 +120,8 @@ features/
   onboarding/               # Onboarding sin sesión: preguntas (answers), "Tu plan", demos del aviso y de la foto,
                             #   "Tu mes", onboardingStorage (moneda, metas y bancos hasta tener cuenta) y
                             #   useFlushOnboardingData (sube la moneda)
-  pending/                  # Cola de consumos detectados + pendingStore (notificador de cambios)
+  pending/                  # Cola de consumos detectados + pendingStore (notificador de cambios) + resolvePending
+                            #   (guarda o descarta sin que la pantalla espere la respuesta)
     components/PendingReview.tsx  # Revisión con el mazo de cards (pantalla /pending)
   pendingAlarm/             # Alarma de consumos pendientes (ver "Alarma de consumos pendientes"): api, configuración
                             #   guardada en el teléfono, usePendingAlarm, androidAlarm (la hace sonar), iosAlarm (la
@@ -140,6 +141,7 @@ components/                 # Componentes compartidos
   DrawerMenu.tsx            # Menú lateral animado
 lib/
   apiClient.ts              # Cliente HTTP base (incluye JWT de Supabase)
+  backgroundFetch.ts        # `fetch` que también termina en segundo plano; lo usan apiClient y supabase
   supabase.ts               # Cliente Supabase
 constants/
   Colors.ts                 # Paleta de colores (light/dark)
@@ -245,6 +247,13 @@ El refresco de datos ocurre por dos vías:
 `features/pending/pendingStore.ts` es el equivalente para la cola de consumos detectados:
 `notifyPendingChanged()` refresca el badge del tab de Gastos y el banner de la lista.
 
+**Guardar y Descartar un consumo detectado no esperan la respuesta** (`features/pending/resolvePending.ts`): la card
+pasa a la siguiente al instante y el consumo deja de contarse como pendiente. Si falla (o tras un minuto sin respuesta),
+vuelve a los pendientes como llegó del correo, sin lo que se haya editado en la card. Toda lista de pendientes pasa por
+`withoutResolved`, para que no reaparezca uno que se está guardando. "Me lo deben" sí espera, para poder reintentar.
+Volver a guardar uno no lo duplica: el backend confirma de a una petición por consumo (`ConfirmPendingExpenseHandler`
+bloquea la fila) y la segunda recibe "ya fue procesado", que la app toma como guardado.
+
 ## Push de consumos detectados (Android)
 
 El backend manda una push por consumo con texto y botones según el caso (`categoryId`):
@@ -260,7 +269,17 @@ plano, sin botones y con el tap yendo a MainActivity. Las push silenciosas no se
 plano (handler de `foregroundHandler.ts`).
 
 - **Guardar / Descartar** no abren nada: los resuelve `pendingActions.ts`, con la app cerrada vía
-  la task de `expo-task-manager` y con la app abierta vía listener.
+  la task de `expo-task-manager` y con la app abierta vía listener. Si falla, la notificación vuelve a aparecer.
+  **No usan la sesión** (dura una hora, y la notificación puede responderse mucho después): van con el `actionToken` que
+  trajo la push, firmado por el backend (`PendingExpenseTokenService`), a `POST /pending-expenses/confirm/by-token` y
+  `/discard/by-token`. Solo sirve para ese consumo mientras siga pendiente, y Guardar no admite cambios. Las push de un
+  backend anterior no lo traen y van con la sesión.
+- **En segundo plano no corren los timers** (`setTimeout`), y el `fetch` de React Native entrega la respuesta en uno: la
+  promesa no termina hasta abrir la app (así, "Guardar" se quedaba esperando la sesión nueva y no se enviaba).
+  Lo que corra ahí tiene que usar `lib/backgroundFetch.ts` (ya lo usan `apiClient`, salvo `postForm`, y Supabase) y
+  nada de `setTimeout`.
+- Con la app cerrada, `expo-task-manager` apaga el JS 2 s después de que termina la primera tarea, aunque haya otras a
+  medias: por eso las tareas de `pendingActions.ts` se esperan entre sí.
 - **Tap / Editar / Asignar categoría** abren la app en `/pending` con ese consumo primero. La push trae
   el consumo completo (`expense`) y la card se muestra al instante, sin esperar la lista; el resto de
   la cola carga por detrás. El alta rápida del arranque no se abre encima (`suppressQuickAdd`).
@@ -704,7 +723,8 @@ antepone `EXPO_PUBLIC_API_BASE_URL` (sin prefijo `/api`). Endpoints usados:
 - Outlook: `GET /outlook/status`, `POST /outlook/connect/start` (devuelve `consentUrl`), `DELETE /outlook/connect`,
   `POST /outlook/sync`
 - Pendientes: `GET /pending-expenses` (con `time` y `hasEmail`), `GET /pending-expenses/{id}/email`,
-  `POST /pending-expenses/{id}/confirm`, `POST /pending-expenses/{id}/discard`
+  `POST /pending-expenses/{id}/confirm`, `POST /pending-expenses/{id}/discard`,
+  `POST /pending-expenses/confirm/by-token` y `/discard/by-token` (`token`, sin sesión: los botones de la notificación)
 - Dispositivos: `POST /devices` (Expo push token; `hasOwnAlarm`: iPhone con la alarma de AlarmKit)
 - Me deben (JSON de deudores y deudas en snake_case, el de pagos en camelCase; fechas `YYYY-MM-DD`):
   - Deudores: `GET /debtors`, `POST /debtors` (`name`, `phone` opcional), `PUT /debtors` (con `id`),

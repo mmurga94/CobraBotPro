@@ -1,9 +1,8 @@
 import { Platform } from 'react-native'
 import * as Notifications from 'expo-notifications'
 import * as TaskManager from 'expo-task-manager'
-import { notifyExpensesChanged } from '@/features/expenses/expensesStore'
-import { pendingExpensesApi } from '@/features/pending/api/pendingExpensesApi'
 import { notifyPendingChanged } from '@/features/pending/pendingStore'
+import { resolvePending, resolvePendingByToken } from '@/features/pending/resolvePending'
 import { PendingAlarmPush, ringPendingAlarm } from '@/features/pendingAlarm/androidAlarm'
 
 // Notificaciones de consumos detectados, con botones como las de WhatsApp (solo Android). La misma tarea hace
@@ -32,7 +31,12 @@ const EXPENSES_CHANNEL_ID = 'expenses'
 
 const BACKGROUND_TASK = 'pending-expense-notification-actions'
 
-export type PendingPushData = { action?: string; pendingExpenseId?: number | null }
+export type PendingPushData = {
+  action?: string
+  pendingExpenseId?: number | null
+  /** Firmado por el servidor: guarda o descarta solo este consumo, aunque la sesión haya vencido. */
+  actionToken?: string | null
+}
 
 /**
  * Lo que manda el backend en la push silenciosa: además de los datos, cómo mostrarla y el consumo
@@ -70,7 +74,12 @@ async function presentPendingNotification(push: SilentPendingPush) {
     content: {
       title: push.title,
       body: push.body,
-      data: { action: push.action, pendingExpenseId: push.pendingExpenseId ?? null, expense: push.expense ?? null },
+      data: {
+        action: push.action,
+        pendingExpenseId: push.pendingExpenseId ?? null,
+        actionToken: push.actionToken ?? null,
+        expense: push.expense ?? null,
+      },
       categoryIdentifier: push.categoryId ?? undefined,
       sound: 'default',
     },
@@ -82,6 +91,18 @@ async function presentPendingNotification(push: SilentPendingPush) {
 // La misma respuesta puede llegar dos veces (tarea de background + listener, si el proceso seguía
 // vivo): se procesa una sola.
 const handledResponses = new Set<string>()
+
+// Lo que se está haciendo en segundo plano. Con la app cerrada, expo-task-manager apaga el JS 2 segundos después de que
+// termina la primera tarea, aunque haya otras a medias: tocar "Guardar" en dos notificaciones seguidas cortaba el
+// segundo. Por eso ninguna tarea termina hasta que no quede nada en curso.
+const inProgress = new Set<Promise<void>>()
+
+function track(work: Promise<void>) {
+  const tracked = work
+    .catch(e => console.warn('Notificación de consumo:', e))
+    .finally(() => { inProgress.delete(tracked) })
+  inProgress.add(tracked)
+}
 
 async function handleBackgroundAction(response: Notifications.NotificationResponse) {
   const { actionIdentifier, notification } = response
@@ -101,14 +122,14 @@ async function handleBackgroundAction(response: Notifications.NotificationRespon
   await Notifications.dismissNotificationAsync(identifier).catch(() => {})
 
   try {
-    if (actionIdentifier === ACTION_SAVE) {
-      // Sin body: el backend usa la categoría sugerida y los datos del correo.
-      await pendingExpensesApi.confirm(data.pendingExpenseId, {})
-      notifyExpensesChanged()
+    // Guardar va sin datos: el backend usa la categoría sugerida y los del correo.
+    const saves = actionIdentifier === ACTION_SAVE
+    if (data.actionToken) {
+      await resolvePendingByToken(data.pendingExpenseId, data.actionToken, saves ? 'save' : 'discard')
     } else {
-      await pendingExpensesApi.discard(data.pendingExpenseId)
+      // Las que mandó un backend anterior no traen token: van con la sesión.
+      await resolvePending(data.pendingExpenseId, saves ? {} : null)
     }
-    notifyPendingChanged()
   } catch {
     // Falló: vuelve a mostrarla para reintentar o tocarla y resolverlo en la revisión.
     handledResponses.delete(key)
@@ -155,8 +176,11 @@ export async function dismissResolvedPendingNotifications(pendingExpenseIds: num
 // Se define en el scope del módulo porque expo-task-manager lo exige: con la app cerrada, Android
 // levanta el bundle en background solo para correr esta tarea.
 TaskManager.defineTask<Notifications.NotificationTaskPayload>(BACKGROUND_TASK, async ({ data }) => {
-  if (!data) return
+  if (data) track(handleTask(data))
+  while (inProgress.size > 0) await Promise.all(inProgress)
+})
 
+async function handleTask(data: Notifications.NotificationTaskPayload) {
   // Tocaron un botón de la notificación.
   if ('actionIdentifier' in data) {
     await handleBackgroundAction(data)
@@ -168,7 +192,7 @@ TaskManager.defineTask<Notifications.NotificationTaskPayload>(BACKGROUND_TASK, a
   const push = readPendingPushData(data.data) as (SilentPendingPush & PendingAlarmPush) | undefined
   if (push?.action === 'review-pending' && push.title) await presentPendingNotification(push)
   if (push?.action === 'pending-alarm') await ringPendingAlarm(push)
-})
+}
 
 /**
  * Registra los botones y la tarea. Se llama al cargar el bundle (index.ts), incluso en background,
@@ -192,5 +216,5 @@ export function setupPendingNotificationActions() {
   // App cerrada o en background → tarea. App en primer plano → listener (con la app al frente,
   // expo-notifications no corre la tarea para los botones).
   void Notifications.registerTaskAsync(BACKGROUND_TASK)
-  Notifications.addNotificationResponseReceivedListener(response => void handleBackgroundAction(response))
+  Notifications.addNotificationResponseReceivedListener(response => track(handleBackgroundAction(response)))
 }

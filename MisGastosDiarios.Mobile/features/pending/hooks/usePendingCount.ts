@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { dismissResolvedPendingNotifications } from '@/features/notifications/pendingActions'
 import { pendingExpensesApi } from '../api/pendingExpensesApi'
 import { subscribePendingChanged } from '../pendingStore'
+import { withoutResolved } from '../resolvePending'
 
 /** Cuántos consumos detectados esperan revisión. Alimenta el badge y el banner de Gastos. */
 export function usePendingCount() {
@@ -10,9 +11,10 @@ export function usePendingCount() {
   const refetch = useCallback(() => {
     pendingExpensesApi.getPending()
       .then(d => {
-        setCount(d.length)
+        const pending = withoutResolved(d)
+        setCount(pending.length)
         // Al abrir la app (y en cada cambio) se limpian las notificaciones de consumos ya resueltos.
-        void dismissResolvedPendingNotifications(d.map(p => p.id))
+        void dismissResolvedPendingNotifications(pending.map(p => p.id))
       })
       .catch(() => {})
   }, [])

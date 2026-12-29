@@ -70,7 +70,8 @@ public class AiConsentTests
             expenses.Object,
             Mock.Of<IPaymentMethodRepository>(),
             SettingsRepository(),
-            Mock.Of<IPushNotificationService>());
+            Mock.Of<IPushNotificationService>(),
+            Mock.Of<IPendingExpenseTokenService>());
     }
 
     private IUserSettingsRepository SettingsRepository()

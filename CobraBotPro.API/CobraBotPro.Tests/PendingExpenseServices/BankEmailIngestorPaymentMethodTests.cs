@@ -77,7 +77,8 @@ public class BankEmailIngestorPaymentMethodTests
             expenses.Object,
             paymentMethodRepository.Object,
             Mock.Of<IUserSettingsRepository>(),
-            Mock.Of<IPushNotificationService>());
+            Mock.Of<IPushNotificationService>(),
+            Mock.Of<IPendingExpenseTokenService>());
 
         await ingestor.StageAsync(
             emails.Select(e => new EmailMessage(e.Id, "procesos@bbva.com.pe", "Consumo", e.Id, DateTime.UtcNow)).ToList(),

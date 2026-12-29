@@ -5,7 +5,11 @@ namespace CobraBotPro.Domain.RepositoryInterfaces;
 public interface IPendingExpenseRepository
 {
     Task<IEnumerable<PendingExpense>> GetPendingAsync();
-    Task<PendingExpense?> GetByIdAsync(int id);
+    /// <summary>
+    /// Para guardarlo o descartarlo: nadie más puede tomarlo ni cambiarlo hasta que termine la transacción. Otra petición
+    /// que lo pida espera, y lo recibe ya actualizado.
+    /// </summary>
+    Task<PendingExpense?> GetByIdForUpdateAsync(int id);
     Task<IEnumerable<string>> GetExistingExternalIdsAsync(IEnumerable<string> externalIds);
     Task<int> CountPendingAsync();
     Task CreateAsync(PendingExpense pendingExpense);
