@@ -15,18 +15,29 @@ const resolutions = new Map<number, Promise<void>>()
  * que no hace falta esperar la respuesta; si falla, lanza y el consumo vuelve a los pendientes.
  */
 export function resolvePending(id: number, dto: ConfirmPendingExpenseDto | null): Promise<void> {
+  return resolveOnce(id, !!dto, () => (dto ? pendingExpensesApi.confirm(id, dto) : pendingExpensesApi.discard(id)))
+}
+
+/** Igual, desde un botón de la notificación: con el token que trajo, que no depende de la sesión. */
+export function resolvePendingByToken(id: number, token: string, action: 'save' | 'discard'): Promise<void> {
+  return resolveOnce(id, action === 'save', () => (
+    action === 'save' ? pendingExpensesApi.confirmByToken(token) : pendingExpensesApi.discardByToken(token)
+  ))
+}
+
+function resolveOnce(id: number, savesExpense: boolean, request: () => Promise<void>): Promise<void> {
   // Ya se está resolviendo desde otro lado (p. ej. el botón de la notificación y la revisión a la vez).
   const current = resolutions.get(id)
   if (current) return current
 
-  const resolution = send(id, dto)
+  const resolution = send(id, savesExpense, request)
   resolutions.set(id, resolution)
   return resolution
 }
 
-async function send(id: number, dto: ConfirmPendingExpenseDto | null) {
+async function send(id: number, savesExpense: boolean, request: () => Promise<void>) {
   try {
-    await (dto ? pendingExpensesApi.confirm(id, dto) : pendingExpensesApi.discard(id))
+    await request()
   } catch (e) {
     // Un reintento después de que se perdió la respuesta: ya había quedado la primera vez.
     if (!(e instanceof Error && e.message === ALREADY_PROCESSED)) {
@@ -35,7 +46,7 @@ async function send(id: number, dto: ConfirmPendingExpenseDto | null) {
       throw e
     }
   }
-  if (dto) notifyExpensesChanged()
+  if (savesExpense) notifyExpensesChanged()
   notifyPendingChanged()
 }
 

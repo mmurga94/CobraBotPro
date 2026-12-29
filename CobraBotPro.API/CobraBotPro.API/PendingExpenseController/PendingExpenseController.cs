@@ -6,6 +6,7 @@ using CobraBotPro.Application.PendingExpenseServices.GetPendingExpenseEmail.Mode
 using CobraBotPro.Application.PendingExpenseServices.GetPendingExpenseEmail.RequestAndHandler;
 using CobraBotPro.Application.PendingExpenseServices.GetPendingExpenses.Models;
 using CobraBotPro.Application.PendingExpenseServices.GetPendingExpenses.RequestAndHandler;
+using CobraBotPro.Application.PendingExpenseServices.ResolvePendingExpenseByToken.RequestAndHandler;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -63,5 +64,26 @@ public class PendingExpenseController(IMediator mediator) : ControllerBase
             return result.GetErrorResponse();
 
         return NoContent();
+    }
+
+    /// <summary>
+    /// "Guardar" desde la notificación de Android, sin abrir la app y sin sesión: el token que trajo dice de quién es y
+    /// qué consumo.
+    /// </summary>
+    [HttpPost("confirm/by-token")]
+    [AllowAnonymous]
+    public Task<IActionResult> ConfirmByToken([FromBody] ResolvePendingExpenseByTokenDto dto)
+        => ResolveByToken(dto, discard: false);
+
+    /// <summary>"Descartar" desde la notificación, igual que <see cref="ConfirmByToken"/>.</summary>
+    [HttpPost("discard/by-token")]
+    [AllowAnonymous]
+    public Task<IActionResult> DiscardByToken([FromBody] ResolvePendingExpenseByTokenDto dto)
+        => ResolveByToken(dto, discard: true);
+
+    private async Task<IActionResult> ResolveByToken(ResolvePendingExpenseByTokenDto dto, bool discard)
+    {
+        var result = await mediator.Send(new ResolvePendingExpenseByTokenRequest { Token = dto.Token, Discard = discard });
+        return result.IsFailure ? result.GetErrorResponse() : NoContent();
     }
 }

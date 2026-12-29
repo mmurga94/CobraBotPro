@@ -12,6 +12,11 @@ export const pendingExpensesApi = {
     apiClient.post(`/pending-expenses/${id}/confirm`, data, RESOLVE_TIMEOUT_MS),
   discard: (id: number): Promise<void> =>
     apiClient.post(`/pending-expenses/${id}/discard`, {}, RESOLVE_TIMEOUT_MS),
+  // Desde la notificación: con el token que trajo (de ese consumo), sin sesión. Guardar usa los datos del correo.
+  confirmByToken: (token: string): Promise<void> =>
+    apiClient.postWithoutSession('/pending-expenses/confirm/by-token', { token }, RESOLVE_TIMEOUT_MS),
+  discardByToken: (token: string): Promise<void> =>
+    apiClient.postWithoutSession('/pending-expenses/discard/by-token', { token }, RESOLVE_TIMEOUT_MS),
   getEmail: (id: number): Promise<PendingExpenseEmail> =>
     apiClient.get(`/pending-expenses/${id}/email`),
 }

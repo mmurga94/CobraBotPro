@@ -2,7 +2,7 @@ import { Platform } from 'react-native'
 import * as Notifications from 'expo-notifications'
 import * as TaskManager from 'expo-task-manager'
 import { notifyPendingChanged } from '@/features/pending/pendingStore'
-import { resolvePending } from '@/features/pending/resolvePending'
+import { resolvePending, resolvePendingByToken } from '@/features/pending/resolvePending'
 import { PendingAlarmPush, ringPendingAlarm } from '@/features/pendingAlarm/androidAlarm'
 
 // Notificaciones de consumos detectados, con botones como las de WhatsApp (solo Android). La misma tarea hace
@@ -31,7 +31,12 @@ const EXPENSES_CHANNEL_ID = 'expenses'
 
 const BACKGROUND_TASK = 'pending-expense-notification-actions'
 
-export type PendingPushData = { action?: string; pendingExpenseId?: number | null }
+export type PendingPushData = {
+  action?: string
+  pendingExpenseId?: number | null
+  /** Firmado por el servidor: guarda o descarta solo este consumo, aunque la sesión haya vencido. */
+  actionToken?: string | null
+}
 
 /**
  * Lo que manda el backend en la push silenciosa: además de los datos, cómo mostrarla y el consumo
@@ -69,7 +74,12 @@ async function presentPendingNotification(push: SilentPendingPush) {
     content: {
       title: push.title,
       body: push.body,
-      data: { action: push.action, pendingExpenseId: push.pendingExpenseId ?? null, expense: push.expense ?? null },
+      data: {
+        action: push.action,
+        pendingExpenseId: push.pendingExpenseId ?? null,
+        actionToken: push.actionToken ?? null,
+        expense: push.expense ?? null,
+      },
       categoryIdentifier: push.categoryId ?? undefined,
       sound: 'default',
     },
@@ -113,7 +123,13 @@ async function handleBackgroundAction(response: Notifications.NotificationRespon
 
   try {
     // Guardar va sin datos: el backend usa la categoría sugerida y los del correo.
-    await resolvePending(data.pendingExpenseId, actionIdentifier === ACTION_SAVE ? {} : null)
+    const saves = actionIdentifier === ACTION_SAVE
+    if (data.actionToken) {
+      await resolvePendingByToken(data.pendingExpenseId, data.actionToken, saves ? 'save' : 'discard')
+    } else {
+      // Las que mandó un backend anterior no traen token: van con la sesión.
+      await resolvePending(data.pendingExpenseId, saves ? {} : null)
+    }
   } catch {
     // Falló: vuelve a mostrarla para reintentar o tocarla y resolverlo en la revisión.
     handledResponses.delete(key)

@@ -87,6 +87,9 @@ dotnet add package <PackageName> --project <ProjectName>
   teléfono) hasta la medianoche, si hay pendientes, manda la push cada 10 minutos (`RingPendingAlarmHandler`). "Apagar
   por hoy" desde Android llega sin sesión, con un token firmado con `Auth:JwtSecret` (`PendingAlarmTokenService`). Los
   iPhone con AlarmKit (`DeviceToken.HasOwnAlarm`) suenan solos. Detalle en `MisGastosDiarios.Mobile/CLAUDE.md`
+- "Guardar" y "Descartar" desde la notificación de un consumo también llegan sin sesión, con un token firmado que solo
+  sirve para ese consumo mientras siga pendiente (`PendingExpenseTokenService`, `ResolvePendingExpenseByTokenHandler`).
+  Cambiar `Auth:JwtSecret` invalida los de las notificaciones ya enviadas: esos consumos se resuelven en la app
 
 ### Request/Response Pattern
 - Requests implement IRequest<TResponse> from MediatR

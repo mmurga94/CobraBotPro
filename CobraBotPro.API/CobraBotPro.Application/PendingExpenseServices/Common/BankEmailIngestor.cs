@@ -23,7 +23,8 @@ public class BankEmailIngestor(
     IExpenseRepository expenseRepository,
     IPaymentMethodRepository paymentMethodRepository,
     IUserSettingsRepository userSettingsRepository,
-    IPushNotificationService pushNotificationService)
+    IPushNotificationService pushNotificationService,
+    IPendingExpenseTokenService tokenService)
 {
     // Más consumos que esto en una sola ingesta (p. ej. el primer sync de varios días) se resumen en
     // una sola push, para no llenar la bandeja de notificaciones.
@@ -157,6 +158,8 @@ public class BankEmailIngestor(
                 {
                     action = "review-pending",
                     pendingExpenseId = pending.Id,
+                    // Para "Guardar" y "Descartar" desde la notificación, sin depender de la sesión.
+                    actionToken = tokenService.Create(pending.UserId, pending.Id),
                     // El consumo completo: al tocar la push la app muestra la card al instante, sin
                     // esperar a pedir la lista de pendientes.
                     expense = new

@@ -162,7 +162,8 @@ public class SyncOutlookInboxHandlerTests
             expenses.Object,
             Mock.Of<IPaymentMethodRepository>(),
             Mock.Of<IUserSettingsRepository>(),
-            push);
+            push,
+            Mock.Of<IPendingExpenseTokenService>());
 
         var handler = new SyncOutlookInboxHandler(
             connections.Object,

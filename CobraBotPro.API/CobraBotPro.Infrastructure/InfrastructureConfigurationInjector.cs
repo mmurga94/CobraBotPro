@@ -102,6 +102,7 @@ public static class InfrastructureConfigurationInjector
         services.AddScoped<ITokenProtector, TokenProtector>();
         services.AddScoped<IOAuthStateService, OAuthStateService>();
         services.AddScoped<IPendingAlarmTokenService, PendingAlarmTokenService>();
+        services.AddScoped<IPendingExpenseTokenService, PendingExpenseTokenService>();
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<BankEmailIngestor>();
         services.AddScoped<IEmailForwardingDomain, EmailForwardingDomain>();

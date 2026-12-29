@@ -108,7 +108,8 @@ public class IngestForwardedEmailHandlerTests
             expenses.Object,
             Mock.Of<IPaymentMethodRepository>(),
             Mock.Of<IUserSettingsRepository>(),
-            push.Object);
+            push.Object,
+            Mock.Of<IPendingExpenseTokenService>());
 
         var handler = new IngestForwardedEmailHandler(
             addresses.Object,
