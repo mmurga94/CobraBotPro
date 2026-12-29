@@ -22,6 +22,9 @@ public class ConfirmPendingExpenseHandler(
         if (pending.Status != PendingExpenseStatus.Pending)
             return CommandResponse.Failure<Unit>("Este gasto pendiente ya fue procesado.", ErrorType.BadRequest);
 
+        // Sin el token de la petición: la app no espera la respuesta y puede cerrarse antes. Si se cancelara entre crear
+        // el gasto y confirmar el pendiente, el consumo seguiría pendiente y se guardaría dos veces.
+        //
         // El cálculo de tipo de cambio y el manejo de tags viven en CreateExpense; no se duplican aquí.
         var result = await mediator.Send(new CreateExpenseRequest
         {
@@ -38,7 +41,7 @@ public class ConfirmPendingExpenseHandler(
             Currency = pending.Currency.ToString(),
             Detail = request.Detail,
             TagIds = request.TagIds,
-        }, cancellationToken);
+        }, CancellationToken.None);
 
         if (result.IsFailure)
             return CommandResponse.Failure<Unit>(result.ErrorMessage!, result.ErrorType ?? ErrorType.BadRequest);

@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router'
 import { suppressQuickAdd } from '@/features/expenses/quickAddLauncher'
 import { pendingExpensesApi } from '@/features/pending/api/pendingExpensesApi'
 import { subscribePendingChanged } from '@/features/pending/pendingStore'
+import { withoutResolved } from '@/features/pending/resolvePending'
 import { PendingAlarm } from '@/modules/pending-alarm'
 import { PendingAlarmSettings } from './api/pendingAlarmApi'
 import { cancelIosAlarmAgain, scheduleIosAlarm, scheduleIosAlarmAgain } from './iosAlarm'
@@ -39,7 +40,7 @@ export function usePendingAlarm(enabled: boolean) {
 
     async function countPending() {
       if (!ios) return
-      pendingCount = await pendingExpensesApi.getPending().then(p => p.length, () => null)
+      pendingCount = await pendingExpensesApi.getPending().then(p => withoutResolved(p).length, () => null)
       await scheduleIosAlarm(settings, pendingCount)
     }
 

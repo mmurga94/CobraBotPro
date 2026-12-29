@@ -1,3 +1,4 @@
+import { backgroundFetch } from './backgroundFetch';
 import { supabase } from './supabase';
 
 const BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL ?? ''
@@ -31,20 +32,21 @@ async function get<T>(path: string): Promise<T> {
   const { data: { session } } = await supabase.auth.getSession()
   const token = session?.access_token ?? ''
   console.log(`${BASE_URL}${path}`);
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const res = await backgroundFetch(`${BASE_URL}${path}`, {
     headers: { Authorization: `Bearer ${token}` },
   })
   await ensureOk(res)
   return res.json()
 }
 
-async function post<T>(path: string, body: unknown): Promise<T> {
+async function post<T>(path: string, body: unknown, timeoutMs?: number): Promise<T> {
   const { data: { session } } = await supabase.auth.getSession()
   const token = session?.access_token ?? ''
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const res = await backgroundFetch(`${BASE_URL}${path}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+    timeoutMs,
   })
   await ensureOk(res)
   const contentType = res.headers.get('content-type')
@@ -69,7 +71,7 @@ async function postForm<T>(path: string, formData: FormData): Promise<T> {
 async function put<T>(path: string, body: unknown): Promise<T> {
   const { data: { session } } = await supabase.auth.getSession()
   const token = session?.access_token ?? ''
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const res = await backgroundFetch(`${BASE_URL}${path}`, {
     method: 'PUT',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -83,7 +85,7 @@ async function put<T>(path: string, body: unknown): Promise<T> {
 async function del<T>(path: string): Promise<T> {
   const { data: { session } } = await supabase.auth.getSession()
   const token = session?.access_token ?? ''
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const res = await backgroundFetch(`${BASE_URL}${path}`, {
     method: 'DELETE',
     headers: { Authorization: `Bearer ${token}` },
   })

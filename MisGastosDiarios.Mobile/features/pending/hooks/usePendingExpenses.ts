@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { pendingExpensesApi } from '../api/pendingExpensesApi'
 import { subscribePendingChanged } from '../pendingStore'
+import { withoutResolved } from '../resolvePending'
 import { PendingExpense } from '../types'
 
 export function usePendingExpenses() {
@@ -14,7 +15,7 @@ export function usePendingExpenses() {
     setIsLoading(true)
     setError(null)
     pendingExpensesApi.getPending()
-      .then(d => { if (!cancelled) setData(d) })
+      .then(d => { if (!cancelled) setData(withoutResolved(d)) })
       .catch(e => { if (!cancelled) setError(e.message) })
       .finally(() => { if (!cancelled) setIsLoading(false) })
     return () => { cancelled = true }
