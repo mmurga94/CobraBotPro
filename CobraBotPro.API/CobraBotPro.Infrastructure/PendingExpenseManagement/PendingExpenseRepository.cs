@@ -17,6 +17,11 @@ internal class PendingExpenseRepository(CobraBotProDbContext dbContext) : IPendi
     public async Task<PendingExpense?> GetByIdAsync(int id)
         => await dbContext.PendingExpenses.FirstOrDefaultAsync(p => p.Id == id);
 
+    public async Task<PendingExpense?> GetByIdForUpdateAsync(int id)
+        => await dbContext.PendingExpenses
+            .FromSql($"""SELECT * FROM "PendingExpenses" WHERE "Id" = {id} FOR UPDATE""")
+            .FirstOrDefaultAsync();
+
     public async Task<IEnumerable<string>> GetExistingExternalIdsAsync(IEnumerable<string> externalIds)
         => await dbContext.PendingExpenses
             .Where(p => externalIds.Contains(p.ExternalId))

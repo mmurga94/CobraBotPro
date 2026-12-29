@@ -251,6 +251,8 @@ El refresco de datos ocurre por dos vías:
 pasa a la siguiente al instante y el consumo deja de contarse como pendiente. Si falla (o tras un minuto sin respuesta),
 vuelve a los pendientes como llegó del correo, sin lo que se haya editado en la card. Toda lista de pendientes pasa por
 `withoutResolved`, para que no reaparezca uno que se está guardando. "Me lo deben" sí espera, para poder reintentar.
+Volver a guardar uno no lo duplica: el backend confirma de a una petición por consumo (`ConfirmPendingExpenseHandler`
+bloquea la fila) y la segunda recibe "ya fue procesado", que la app toma como guardado.
 
 ## Push de consumos detectados (Android)
 

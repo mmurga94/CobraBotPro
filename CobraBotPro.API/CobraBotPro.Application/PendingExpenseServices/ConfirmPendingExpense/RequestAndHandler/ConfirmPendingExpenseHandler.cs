@@ -13,17 +13,21 @@ public class ConfirmPendingExpenseHandler(
     IUnitOfWork unitOfWork)
     : IRequestHandler<ConfirmPendingExpenseRequest, CommandResponse<Unit>>
 {
-    public async Task<CommandResponse<Unit>> Handle(ConfirmPendingExpenseRequest request, CancellationToken cancellationToken)
+    // Se confirma de a una vez: si llega otro "Guardar" del mismo consumo mientras este todavía se guarda, espera y
+    // recibe "ya fue procesado" en vez de crear el gasto dos veces.
+    public Task<CommandResponse<Unit>> Handle(ConfirmPendingExpenseRequest request, CancellationToken cancellationToken)
+        => unitOfWork.ExecuteInTransactionAsync(() => ConfirmAsync(request));
+
+    private async Task<CommandResponse<Unit>> ConfirmAsync(ConfirmPendingExpenseRequest request)
     {
-        var pending = await pendingExpenseRepository.GetByIdAsync(request.PendingExpenseId);
+        var pending = await pendingExpenseRepository.GetByIdForUpdateAsync(request.PendingExpenseId);
         if (pending is null)
             return CommandResponse.Failure<Unit>("El gasto pendiente no existe.", ErrorType.NotFound);
 
         if (pending.Status != PendingExpenseStatus.Pending)
             return CommandResponse.Failure<Unit>("Este gasto pendiente ya fue procesado.", ErrorType.BadRequest);
 
-        // Sin el token de la petición: la app no espera la respuesta y puede cerrarse antes. Si se cancelara entre crear
-        // el gasto y confirmar el pendiente, el consumo seguiría pendiente y se guardaría dos veces.
+        // Sin el token de la petición: la app no espera la respuesta y puede cerrarse antes, y el gasto se guarda igual.
         //
         // El cálculo de tipo de cambio y el manejo de tags viven en CreateExpense; no se duplican aquí.
         var result = await mediator.Send(new CreateExpenseRequest
