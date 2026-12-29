@@ -1,8 +1,9 @@
 import { apiClient } from '@/lib/apiClient'
 import { ConfirmPendingExpenseDto, PendingExpense, PendingExpenseEmail } from '../types'
 
-// Se envían sin que el usuario espere la respuesta: sin límite, con mala señal nunca se sabría que fallaron.
-const RESOLVE_TIMEOUT_MS = 30_000
+// Se envían sin que el usuario espere la respuesta: sin límite, con mala señal nunca se sabría que fallaron. Un minuto
+// y no menos: si el consumo vuelve a los pendientes mientras el servidor todavía lo guarda, se podría guardar dos veces.
+const RESOLVE_TIMEOUT_MS = 60_000
 
 export const pendingExpensesApi = {
   getPending: (): Promise<PendingExpense[]> =>

@@ -20,7 +20,7 @@ export const supabase = createClient(
         method: init?.method,
         headers: init?.headers,
         body: init?.body,
-        timeoutMs: 30_000,
+        timeoutMs: 60_000,
       }),
     },
   }

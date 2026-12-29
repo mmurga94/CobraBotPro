@@ -248,7 +248,7 @@ El refresco de datos ocurre por dos vías:
 `notifyPendingChanged()` refresca el badge del tab de Gastos y el banner de la lista.
 
 **Guardar y Descartar un consumo detectado no esperan la respuesta** (`features/pending/resolvePending.ts`): la card
-pasa a la siguiente al instante y el consumo deja de contarse como pendiente. Si falla (o a los 30 s sin respuesta),
+pasa a la siguiente al instante y el consumo deja de contarse como pendiente. Si falla (o tras un minuto sin respuesta),
 vuelve a los pendientes como llegó del correo, sin lo que se haya editado en la card. Toda lista de pendientes pasa por
 `withoutResolved`, para que no reaparezca uno que se está guardando. "Me lo deben" sí espera, para poder reintentar.
 
